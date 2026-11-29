@@ -1350,14 +1350,14 @@ async function completeReview(){
             if (support === "verified_extension") {
                 const handoff = await handoffToAutofillExtension(portal);
                 if (handoff !== "stored") {
-                    const proceed = confirm("The autofill extension is not connected. The official portal will open WITHOUT automatic filling. Continue with manual-assisted steps?");
+                    const proceed = await askPortalContinue("The autofill extension is not connected. The official portal will open without automatic filling. Continue with the manual-assisted steps?");
                     if (!proceed) return;
                 }
             } else {
                 const reason = support === "manual_only"
                     ? "This portal is marked as manual-assisted only. Your details are prepared in Form Fill Mitra, but automatic filling is unavailable."
                     : "Automatic filling has not been verified for this portal. Your details are prepared, but no automatic transfer will be attempted.";
-                const proceed = confirm(reason + "\n\nOpen the official portal and use Copy reviewed details / manual-assisted steps?");
+                const proceed = await askPortalContinue(reason + " Open the official portal and use Copy reviewed details / manual-assisted steps?");
                 if (!proceed) return;
             }
             // Keep Final Review available on touch/mobile devices so users can
