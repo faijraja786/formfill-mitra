@@ -1,0 +1,138 @@
+/* FormFill Mitra — post-login workspace redesign v1
+   Light editorial UI: warm ivory, forest green, graphite. No sky-blue accents. */
+:root{
+ --ffm-green:#23624f;--ffm-green-2:#174b3b;--ffm-forest:#202b29;
+ --ffm-paper:#f7f6f0;--ffm-white:#fffefa;--ffm-stroke:#e3e5dc;
+ --ffm-text:#202b29;--ffm-sub:#6b7772;--ffm-gold:#c49a63;
+}
+html{background:var(--ffm-paper)!important}
+body{background:var(--ffm-paper)!important;color:var(--ffm-text)!important;font-family:Inter,"DM Sans",Arial,sans-serif!important}
+body *{box-sizing:border-box}
+h1,h2,h3,h4{color:var(--ffm-text)!important;letter-spacing:-.025em}
+p,small,.muted,.subtitle,.description{color:var(--ffm-sub)}
+a{color:var(--ffm-green)!important}
+a:hover{color:var(--ffm-green-2)!important}
+button,.btn,.btn-primary,.primary-btn,.submit-btn,.primary,.continue,.add,input[type=submit]{
+ border-radius:10px!important;font-weight:700!important;box-shadow:none!important;transition:background .16s ease,border-color .16s ease,transform .16s ease!important
+}
+button:hover,.btn:hover,.btn-primary:hover,.primary-btn:hover,.submit-btn:hover,.primary:hover,.continue:hover,input[type=submit]:hover{transform:translateY(-1px)!important}
+.btn-primary,.primary-btn,.submit-btn,.primary,.continue,input[type=submit],button.primary{
+ background:var(--ffm-green)!important;background-image:none!important;color:#fffefa!important;border:1px solid var(--ffm-green)!important
+}
+.btn-primary:hover,.primary-btn:hover,.submit-btn:hover,.primary:hover,.continue:hover,input[type=submit]:hover{background:var(--ffm-green-2)!important}
+.btn-secondary,.secondary-btn,.btn-outline,button.secondary,.btn-secondary:hover{
+ background:#f0f1e9!important;color:#34443d!important;border:1px solid #dfe2d8!important
+}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{
+ background:#fffefa!important;color:#202b29!important;border:1px solid #d9ded5!important;border-radius:10px!important
+}
+input:focus,select:focus,textarea:focus{border-color:#548b72!important;outline:3px solid rgba(35,98,79,.12)!important;box-shadow:0 0 0 3px rgba(35,98,79,.08)!important}
+label{color:#43544a!important}
+header,.header,.topbar,.navbar,.app-header{
+ background:#fffefa!important;color:#202b29!important;border:0!important;border-bottom:1px solid var(--ffm-stroke)!important;
+ box-shadow:0 3px 16px rgba(32,43,41,.045)!important
+}
+header h1,header h2,header h3,header p,header small,header a,
+.header h1,.header h2,.header h3,.header p,.header a,.topbar a,
+.brand,.brand h2,.logo{color:#202b29!important}
+header .muted,.header .muted{color:#6b7772!important}
+.logo span,.brand span{color:var(--ffm-green)!important}
+.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.content-card,.feature-card,.catalog-card,.application-card,.workspace-card,.upload-card,.document-card,.form-card,.client-card,.empty-state,.review-card,.summary-card,.metric-card,.step-card,.result-card,.modal-content,.dialog,.drawer,.settings-card,.table-wrap{
+ background:var(--ffm-white)!important;border:1px solid var(--ffm-stroke)!important;border-radius:16px!important;box-shadow:0 5px 20px rgba(32,43,41,.045)!important
+}
+.card:hover,.panel:hover,.nav-card:hover,.catalog-card:hover,.feature-card:hover{border-color:#c7d5c9!important;box-shadow:0 10px 25px rgba(32,43,41,.07)!important}
+th{background:#edf0e8!important;color:#43544a!important}
+.badge,.tag,.chip,.pill,.status{border-radius:999px!important}
+.notice,.security-notice,.alert{border-radius:12px!important}
+.form-info,.security-notice{background:#edf2ec!important;border-left:3px solid #548b72!important}
+.notice{background:#f8f0e3!important;border-left:3px solid var(--ffm-gold)!important}
+.progress-fill,.progress-bar{background:#548b72!important}
+::selection{background:#dcebe3!important;color:#202b29!important}
+
+/* Personal / professional dashboard: elevated welcome panel and action grid */
+.header.ffm-app-header,.ffm-app-header{
+ min-height:68px!important;padding:12px clamp(16px,3vw,30px)!important;display:flex!important;align-items:center!important;gap:14px!important
+}
+.ffm-app-header .menu-trigger{background:#f0f1e9!important;color:#34443d!important;border:1px solid #dfe2d8!important;border-radius:10px!important}
+.ffm-app-header .logo{background:#23624f!important;color:#fffefa!important;border-radius:11px!important}
+.ffm-app-header .brand h2{font-size:18px!important;font-weight:800!important}
+.ffm-app-header .brand small{color:#6b7772!important}
+.header-right{gap:10px!important}
+.profile-name,.user-name,.ffm-account-identity{background:#f0f1e9!important;color:#34443d!important;border:1px solid #e1e3da!important;border-radius:12px!important}
+.logout-btn,.logout,.fm-logout-item{background:#202b29!important;color:#fffefa!important;border:0!important;border-radius:9px!important}
+.container{max-width:1220px!important;padding:28px clamp(15px,3vw,28px) 54px!important}
+.welcome{
+ background:linear-gradient(120deg,#203b31 0%,#2e5d49 65%,#47765d 100%)!important;
+ color:#fffefa!important;border:0!important;border-radius:20px!important;padding:clamp(22px,4vw,34px)!important;
+ box-shadow:0 14px 30px rgba(32,59,49,.12)!important;position:relative;overflow:hidden
+}
+.welcome:after{content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-65px;top:-95px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+.welcome h1,.welcome h2,.welcome p,.welcome small{color:#fffefa!important;position:relative;z-index:1}
+.welcome h1{font-size:clamp(24px,3.2vw,34px)!important;font-weight:800!important;margin-bottom:8px!important}
+.welcome p{opacity:.82!important;font-size:14px!important}
+.stats{gap:14px!important;margin:18px 0 24px!important}
+.stat{padding:19px!important;min-height:110px!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
+.stat-title,.stat-label{color:#758178!important;font-size:12px!important;font-weight:700!important}
+.stat-value,.stat-number{color:#23624f!important;font-size:clamp(23px,2.5vw,30px)!important;font-weight:800!important;line-height:1.2!important}
+.quick-grid,.forms-grid{gap:16px!important}
+.quick-card,.form-card{border-radius:15px!important;padding:17px!important;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease!important}
+.quick-card:hover,.form-card:hover{transform:translateY(-2px)!important;border-color:#c7d5c9!important}
+.quick-icon{background:#edf2ec!important;color:#23624f!important;border-radius:12px!important}
+.section-head{margin:28px 0 16px!important}
+.section-head h2{font-size:20px!important}
+.category,.filter{background:#f0f1e9!important;color:#46554b!important;border:1px solid #dfe2d8!important;border-radius:999px!important}
+.category.active,.filter.active{background:#23624f!important;color:#fffefa!important;border-color:#23624f!important}
+.open-btn,.payment-btn,.primary-btn{background:#23624f!important;color:#fffefa!important;border-color:#23624f!important}
+.subscription-box{background:#fffefa!important;border:1px solid #e3e5dc!important;border-radius:15px!important;padding:18px!important}
+.subscription-status{background:#edf2ec!important;color:#23624f!important;border-radius:999px!important}
+.task,.application{padding:15px!important;border-radius:13px!important}
+.status{padding:5px 9px!important;background:#edf2ec!important;color:#23624f!important}
+
+/* Admin dashboard and administration pages */
+.topbar.ffm-admin-header{background:#fffefa!important;border-bottom:1px solid #e3e5dc!important;padding:14px 22px!important}
+.ffm-admin-header .menu-toggle{background:#f0f1e9!important;color:#34443d!important;border:1px solid #dfe2d8!important;border-radius:10px!important}
+.admin-name{color:#6b7772!important}
+.nav-grid{gap:14px!important}
+.nav-card{padding:18px!important;text-align:left!important;min-height:110px!important}
+.nav-card h3,.nav-card strong{color:#202b29!important}
+.panel{padding:22px!important}
+.panel h2,.stat-number,.builder-title{color:#23624f!important}
+.forms-list,.builder-item,.doc-item{border:1px solid #e3e5dc!important;border-radius:12px!important;background:#fffefa!important}
+.btn-delete,.logout-btn{border-radius:9px!important}
+
+/* Catalog, vault, application list, workflow pages */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.catalog-card{padding:21px!important;min-height:230px!important}
+.catalog-tag{background:#edf2ec!important;color:#23624f!important}
+.empty-state{border-color:#cbd4c9!important;background:#fffefa!important}
+.top-card{padding:22px!important}
+.filter.active{background:#23624f!important}
+.progress-box{padding:18px 20px!important}
+.progress-title{color:#43544a!important}
+.actions{gap:10px!important;flex-wrap:wrap!important}
+.back-arrow-btn{color:#23624f!important;background:#fffefa!important;border-color:#d9ded5!important}
+.btn-dark,.btn-success{background:#23624f!important;color:#fffefa!important;border-color:#23624f!important}
+.btn-danger{background:#fff1ee!important;color:#a43b2b!important;border:1px solid #f0d1ca!important}
+footer{color:#788179!important}
+
+/* Drawer and navigation: tidy, legible, consistent */
+.fm-drawer,.admin-drawer{background:#fffefa!important;border-color:#e3e5dc!important;box-shadow:12px 0 35px rgba(32,43,41,.12)!important}
+.fm-drawer-head,.drawer-heading{border-bottom:1px solid #e3e5dc!important}
+.fm-menu-item,.drawer-nav a{border-radius:10px!important;color:#43544a!important}
+.fm-menu-item:hover,.fm-menu-item.active,.drawer-nav a:hover{background:#edf2ec!important;color:#23624f!important}
+.fm-menu-note{color:#6b7772!important}
+.fm-overlay,.drawer-backdrop{background:rgba(32,43,41,.36)!important}
+@media(max-width:850px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .quick-grid,.forms-grid,.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .welcome{padding:22px!important}
+ .container{padding:20px 14px 40px!important}
+}
+@media(max-width:540px){
+ .stats,.quick-grid,.forms-grid,.catalog-grid{grid-template-columns:1fr!important}
+ .header-right{gap:7px!important}
+ .profile-name,.user-name{font-size:11px!important;padding:7px 9px!important}
+ .welcome{border-radius:15px!important}
+ .stat{min-height:82px!important}
+ .page-head{align-items:flex-start!important;flex-direction:column!important}
+}
