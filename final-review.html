@@ -1034,13 +1034,19 @@ function loadPortal(){
     const isBiharIncome = selectedForm && selectedForm.id === "bihar-income-certificate";
     const guidance = isBiharIncome
         ? "On the official portal, choose Apply Online → RTPS Services → General Administration Department → Issuance of Income Certificate, then select the correct Block, Sub-Division or District level."
-        : "This link opens the official service entry point. Follow the selected service's instructions and verify every field before submission.";
+        : "This link opens the official service entry point. Follow the selected service instructions and verify every field before submission.";
+    const support = selectedForm.portalSupport || "needs_testing";
+    const supportText = support === "verified_extension"
+        ? "Admin marked this portal as tested with the browser extension. This does not guarantee every browser, mobile device, field or portal session will work."
+        : support === "manual_only"
+        ? "Automatic portal filling is not available for this service. Use the guided manual-assisted steps and copy/paste the reviewed details."
+        : "Automatic portal filling has not been verified for this service yet. Do not assume your details have transferred; use the guided manual-assisted steps.";
 
     box.innerHTML = `
         <div class="warning">
-            <strong>Important:</strong> This opens the official portal entry page, not a pre-filled government form. FormFill Mitra does not claim to have transferred your details into the government website.
+            <strong>Portal support:</strong> ${escapeHTML(supportText)}
             <p>${escapeHTML(guidance)}</p>
-            <p>Enter or verify the details on the official portal yourself. Complete CAPTCHA and OTP there, and submit only after checking the final application.</p>
+            <p>Only use extension autofill if it is installed and available. Otherwise follow the manual-assisted steps. Verify every field on the official portal. Complete CAPTCHA and OTP there, and submit only after checking the final application.</p>
         </div>
         <a href="${escapeHTML(validURL)}" target="_blank" rel="noopener noreferrer">
             Open Official ${escapeHTML(selectedForm.name || "Service")} Portal ↗
