@@ -19,14 +19,7 @@ jobs:
       - name: Package portal autofill extension for download
         run: |
           mkdir -p downloads
-          zip -j downloads/form-fill-mitra-autofill.zip \\
-            browser-extension/manifest.json \\
-            browser-extension/background.js \\
-            browser-extension/bridge.js \\
-            browser-extension/popup.html \\
-            browser-extension/popup.js \\
-            browser-extension/portal-autofill.js \\
-            browser-extension/README.md
+          zip -j downloads/form-fill-mitra-autofill.zip browser-extension/manifest.json browser-extension/background.js browser-extension/bridge.js browser-extension/popup.html browser-extension/popup.js browser-extension/portal-autofill.js browser-extension/README.md
 
       - name: Inject latest UI stylesheets on every frontend page
         env:
