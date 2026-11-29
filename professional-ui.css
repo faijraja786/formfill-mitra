@@ -282,3 +282,138 @@ img{max-width:100%;height:auto}
   table{display:block;overflow-x:auto;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+
+/* FORM FILL MITRA — coherent product UI layer (all screens) */
+:root{
+  --ffm-ink:#14263d;--ffm-muted:#687b91;--ffm-line:#e1e8f0;
+  --ffm-canvas:#f5f7fb;--ffm-surface:#fff;--ffm-primary:#2479d8;
+  --ffm-primary-hover:#155db2;--ffm-navy:#12243b;--ffm-soft:#edf5ff;
+  --ffm-radius:14px;--ffm-shadow:0 6px 22px rgba(20,38,61,.055);
+}
+html{background:var(--ffm-canvas);scroll-padding-top:84px}
+body{background:var(--ffm-canvas)!important;color:var(--ffm-ink)!important;font-family:Inter,"Segoe UI",system-ui,sans-serif!important;font-size:14px!important;line-height:1.55!important}
+body *{box-sizing:border-box}
+h1,h2,h3,h4{font-family:Inter,"Segoe UI",system-ui,sans-serif!important;color:var(--ffm-ink)!important;letter-spacing:-.025em!important;line-height:1.25}
+h1{font-size:clamp(24px,3vw,34px)!important;font-weight:780!important}
+h2{font-size:clamp(19px,2vw,24px)!important;font-weight:740!important}
+h3{font-size:16px!important;font-weight:720!important}
+p{line-height:1.65}
+small,.muted,.subtitle,.sub,.description,.help{color:var(--ffm-muted)!important}
+a{color:var(--ffm-primary);text-underline-offset:3px}
+a:hover{color:var(--ffm-primary-hover)}
+::selection{background:#d9eaff;color:#173d70}
+
+/* Quiet, consistent app headers; preserve brand identity */
+header,.header,.topbar,.navbar,.app-header{
+  color:#f8fbff!important;background:linear-gradient(112deg,#12243b 0%,#1d3859 100%)!important;
+  border:0!important;box-shadow:0 5px 18px rgba(18,36,59,.11)!important
+}
+header h1,header h2,header h3,header p,header small,
+.header h1,.header h2,.header h3,.header p,.header small,
+.topbar h1,.topbar h2,.topbar p,header a,.header a,.topbar a{color:#f8fbff!important}
+header small,.header small{opacity:.78}
+header .muted,.header .muted{color:#d5e3f3!important}
+.logo,.brand,.brand h2{color:#fff!important}
+.logo span,.brand span{color:#8bc5ff!important}
+
+/* Common page width and spacing */
+main,.container,.page-container,.content,.dashboard-content,.main-content{
+  max-width:1200px
+}
+.container{width:min(100% - 36px,1200px)!important;margin-inline:auto!important}
+main.container{padding-block:26px!important}
+.page-head,.page-header,.section-head{margin:22px 0 18px}
+.page-head p,.page-header p{margin-top:5px}
+
+/* Surface system */
+.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,
+.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,
+.content-card,.feature-card,.catalog-card,.application-card,.workspace-card,
+.upload-card,.document-card,.form-card,.client-card,.empty-state,.review-card,
+.summary-card,.metric-card,.step-card,.result-card,.modal-content,.dialog,
+.drawer,.settings-card,.table-wrap{
+  background:var(--ffm-surface)!important;border:1px solid var(--ffm-line)!important;
+  border-radius:var(--ffm-radius)!important;box-shadow:var(--ffm-shadow)!important
+}
+.card,.panel,.content-card,.form-card,.review-card,.summary-card{padding:clamp(16px,2.4vw,24px)!important}
+.card:hover,.panel:hover,.nav-card:hover,.catalog-card:hover,.feature-card:hover{
+  border-color:#c5d9ef!important;box-shadow:0 10px 26px rgba(20,38,61,.08)!important
+}
+.grid,.cards-grid,.catalog-grid,.nav-grid,.stats,.form-grid{gap:16px}
+
+/* Compact, consistent controls */
+button,.btn,.btn-primary,.primary-btn,.submit-btn,.header-btn,input[type=submit],
+input[type=button],.primary,.continue,.add,.logout-btn{
+  min-height:38px!important;padding:8px 14px!important;border-radius:9px!important;
+  font:700 13px/1.35 Inter,"Segoe UI",system-ui,sans-serif!important;
+  box-shadow:none!important;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease!important
+}
+button:hover,.btn:hover,.btn-primary:hover,.primary-btn:hover,.submit-btn:hover,
+input[type=submit]:hover,.primary:hover,.continue:hover,.add:hover{
+  transform:translateY(-1px);box-shadow:0 5px 13px rgba(36,121,216,.14)!important
+}
+.btn-primary,.primary-btn,.submit-btn,input[type=submit],.primary,.continue,
+button.primary,.catalog-card button:not(:disabled){
+  color:#fff!important;background:linear-gradient(110deg,#287fe0,#1765bd)!important;border:1px solid #2479d8!important
+}
+.btn-secondary,.secondary-btn,.btn-outline,button.secondary{
+  color:#294866!important;background:#f4f8fd!important;border:1px solid #d8e4f0!important
+}
+button:disabled,.btn:disabled,input:disabled{opacity:.58;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid rgba(36,121,216,.22)!important;outline-offset:2px
+}
+
+/* Inputs and labels */
+input:not([type=checkbox]):not([type=radio]):not([type=file]),
+select,textarea{
+  min-height:40px!important;padding:9px 12px!important;border:1px solid #d4dfeb!important;
+  border-radius:9px!important;background:#fff!important;color:#172c44!important;
+  font:500 14px Inter,"Segoe UI",system-ui,sans-serif!important;box-shadow:none!important
+}
+textarea{min-height:100px!important;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:#3988dc!important;box-shadow:0 0 0 3px rgba(36,121,216,.10)!important}
+label,.field label{color:#38516b!important;font-size:13px!important;font-weight:700!important}
+.field{gap:7px}
+
+/* Tables, status, notices */
+table{width:100%;border-collapse:separate!important;border-spacing:0!important;border:1px solid var(--ffm-line)!important;border-radius:12px!important;background:#fff;overflow:hidden}
+th{background:#f0f5fb!important;color:#334f6d!important;font-size:11px!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.045em}
+th,td{padding:11px 13px!important;border-bottom:1px solid #e9eef5!important}
+tr:last-child td{border-bottom:0!important}
+.badge,.tag,.chip,.pill,.status,.catalog-tag{border-radius:999px!important;font-size:11px!important;font-weight:750!important}
+.notice,.security-notice,.alert{border-radius:10px!important;padding:12px 15px!important;line-height:1.55}
+.progress,.progress-bar,.progress-fill{border-radius:999px!important;overflow:hidden}
+hr{border:0;border-top:1px solid var(--ffm-line)}
+
+/* Form workflow pages: calm progress and clear next action */
+.progress-box{padding:17px 19px!important}
+.progress-title{color:#304b68}
+.form-info,.security-notice{background:#f1f7ff!important;border-left:3px solid #4b93df!important}
+.notice{background:#fff8e9!important;border-left:3px solid #e4ad4c!important}
+.actions{gap:10px;flex-wrap:wrap}
+.empty,.empty-state{color:var(--ffm-muted)!important}
+
+/* Dialogs and overlays */
+.modal,.modal-backdrop,.overlay{backdrop-filter:blur(4px)}
+.modal-content,.dialog{padding:22px!important}
+.close-btn,.icon-btn,.menu-toggle,.toggle-password{min-width:34px!important;min-height:34px!important;padding:6px!important}
+
+/* Mobile: preserve content, avoid cramped two-column forms */
+@media(max-width:760px){
+  body{font-size:14px!important}
+  .container{width:calc(100% - 28px)!important;padding:16px 0!important}
+  main.container{padding-block:18px!important}
+  .form-grid,.grid,.form-layout{grid-template-columns:1fr!important}
+  .field.full{grid-column:auto!important}
+  .page-head,.page-header{align-items:flex-start!important;flex-direction:column!important}
+  .actions{justify-content:stretch!important}
+  .actions button,.actions .btn{flex:1 1 auto}
+  table{display:block;overflow-x:auto;white-space:nowrap}
+  .card,.panel,.content-card,.form-card{padding:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
