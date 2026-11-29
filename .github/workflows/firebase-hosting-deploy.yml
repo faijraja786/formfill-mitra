@@ -28,6 +28,33 @@ jobs:
             browser-extension/portal-autofill.js \
             browser-extension/README.md
 
+      - name: Apply shared UI stylesheet and cache-bust every frontend page
+        env:
+          UI_VERSION: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, os
+          version = os.environ["UI_VERSION"]
+          link = f'<link rel="stylesheet" href="professional-ui.css?v={version}">'
+          for page in Path(".").glob("*.html"):
+              html = page.read_text(encoding="utf-8")
+              if "professional-ui.css" in html:
+                  html = re.sub(
+                      r'href=(["\'])[^"\']*professional-ui\.css(?:\?[^"\']*)?\1',
+                      f'href="professional-ui.css?v={version}"',
+                      html,
+                      flags=re.I
+                  )
+              elif re.search(r'</head>', html, flags=re.I):
+                  html = re.sub(r'</head>', link + '\\n</head>', html, count=1, flags=re.I)
+              elif re.search(r'<html[^>]*>', html, flags=re.I):
+                  html = re.sub(r'<html[^>]*>', lambda m: m.group(0) + '<head>' + link + '</head>', html, count=1, flags=re.I)
+              else:
+                  continue
+              page.write_text(html, encoding="utf-8")
+          PY
+
       - name: Deploy Hosting to Firebase
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
