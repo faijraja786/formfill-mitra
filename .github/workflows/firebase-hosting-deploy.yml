@@ -19,16 +19,16 @@ jobs:
       - name: Package portal autofill extension for download
         run: |
           mkdir -p downloads
-          zip -j downloads/form-fill-mitra-autofill.zip \
-            browser-extension/manifest.json \
-            browser-extension/background.js \
-            browser-extension/bridge.js \
-            browser-extension/popup.html \
-            browser-extension/popup.js \
-            browser-extension/portal-autofill.js \
+          zip -j downloads/form-fill-mitra-autofill.zip \\
+            browser-extension/manifest.json \\
+            browser-extension/background.js \\
+            browser-extension/bridge.js \\
+            browser-extension/popup.html \\
+            browser-extension/popup.js \\
+            browser-extension/portal-autofill.js \\
             browser-extension/README.md
 
-      - name: Apply shared UI stylesheet and cache-bust every frontend page
+      - name: Inject and cache-bust shared UI stylesheets on every frontend page
         env:
           UI_VERSION: ${{ github.sha }}
         run: |
@@ -36,22 +36,18 @@ jobs:
           from pathlib import Path
           import re, os
           version = os.environ["UI_VERSION"]
-          link = f'<link rel="stylesheet" href="professional-ui.css?v={version}">'
+          styles = ("professional-ui.css", "workspace-ui.css")
           for page in Path(".").glob("*.html"):
               html = page.read_text(encoding="utf-8")
-              if "professional-ui.css" in html:
-                  html = re.sub(
-                      r'href=(["\'])[^"\']*professional-ui\.css(?:\?[^"\']*)?\1',
-                      f'href="professional-ui.css?v={version}"',
-                      html,
-                      flags=re.I
-                  )
-              elif re.search(r'</head>', html, flags=re.I):
-                  html = re.sub(r'</head>', link + '\n</head>', html, count=1, flags=re.I)
-              elif re.search(r'<html[^>]*>', html, flags=re.I):
-                  html = re.sub(r'<html[^>]*>', lambda m: m.group(0) + '<head>' + link + '</head>', html, count=1, flags=re.I)
-              else:
-                  continue
+              for name in styles:
+                  pattern = rf'href=(["\\'])[^"\\']*{re.escape(name)}(?:\\?[^"\\']*)?\\1'
+                  link = f'<link rel="stylesheet" href="{name}?v={version}">'
+                  if re.search(pattern, html, flags=re.I):
+                      html = re.sub(pattern, f'href="{name}?v={version}"', html, flags=re.I)
+                  elif re.search(r'</head>', html, flags=re.I):
+                      html = re.sub(r'</head>', link + '\\n</head>', html, count=1, flags=re.I)
+                  elif re.search(r'<html[^>]*>', html, flags=re.I):
+                      html = re.sub(r'<html[^>]*>', lambda m: m.group(0) + '<head>' + link + '</head>', html, count=1, flags=re.I)
               page.write_text(html, encoding="utf-8")
           PY
 
