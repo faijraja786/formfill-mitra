@@ -1196,6 +1196,52 @@ function checkRequiredFormFields(){
     return missing;
 }
 
+async function getOnlyAvailableUploadedDocuments(){
+    const stored = getJSON("uploadedDocuments", {});
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+    const available = {};
+    let db = null;
+    try {
+        const request = indexedDB.open("FormFillMitraDB", 1);
+        db = await new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        if (!db.objectStoreNames.contains("documents")) {
+            localStorage.setItem("uploadedDocuments", "{}");
+            localStorage.setItem("documentsUploaded", "false");
+            return {};
+        }
+        for (const [key, meta] of Object.entries(stored)) {
+            const record = await new Promise((resolve, reject) => {
+                const tx = db.transaction("documents", "readonly");
+                const read = tx.objectStore("documents").get("current_" + key);
+                read.onsuccess = () => resolve(read.result);
+                read.onerror = () => reject(read.error);
+            });
+            // Metadata alone is not an upload. Only a real Blob is counted.
+            if (record && record.file instanceof Blob && record.file.size > 0) {
+                available[key] = {
+                    ...(meta && typeof meta === "object" ? meta : {}),
+                    name: record.name || (meta && meta.name) || key,
+                    type: record.type || (meta && meta.type) || record.file.type || "",
+                    size: record.size || (meta && meta.size) || record.file.size,
+                    documentKey: record.documentKey || (meta && meta.documentKey) || key
+                };
+            }
+        }
+    } catch (error) {
+        console.warn("Could not verify local document files; continuing with applicant details:", error);
+    } finally {
+        if (db) db.close();
+    }
+    // Remove ghost entries such as file_3 when only two real files exist.
+    localStorage.setItem("uploadedDocuments", JSON.stringify(available));
+    localStorage.setItem("documentsUploaded", Object.keys(available).length ? "true" : "false");
+    return available;
+}
+
+
 async function completeReview(){
 
     const missingFields = checkRequiredFormFields();
@@ -1218,8 +1264,10 @@ async function completeReview(){
         return;
     }
 
-    const uploaded = getJSON("uploadedDocuments", {});
-    const documentKeys = Object.keys(uploaded || {});
+    // Process only files that the applicant actually selected and that still
+    // exist as Blobs in local IndexedDB. Stale metadata is silently ignored.
+    const uploaded = await getOnlyAvailableUploadedDocuments();
+    const documentKeys = Object.keys(uploaded);
     const vaultDocumentIds = getJSON("selectedVaultDocumentIds", []);
     if((documentKeys.length || vaultDocumentIds.length) && !consent.checked){
         showStatus("Please provide consent before securely uploading your documents.", "error");
@@ -1377,15 +1425,9 @@ async function completeReview(){
         }
 
         if (missingDocuments.length) {
-            const uniqueMissing = [...new Set(missingDocuments)];
-            const proceed = await askPortalContinue(
-                "These selected file(s) could not be found in this browser: " + uniqueMissing.join(", ") + ". Your applicant details and available documents are saved. Missing files are NOT attached. Choose Back to upload to add them, or Continue with available files if they are not needed.",
-                { title: "Some documents are unavailable", cancelLabel: "Back to upload", proceedLabel: "Continue with available" }
-            );
-            if (!proceed) {
-                location.href = "form-details.html";
-                return;
-            }
+            // A missing optional upload must not block the applicant's completed
+            // details or force an upload they never selected/need.
+            console.info("Skipped unavailable optional document(s):", [...new Set(missingDocuments)]);
         }
 
         localStorage.removeItem("currentApplicant");
@@ -1397,7 +1439,7 @@ async function completeReview(){
         localStorage.setItem("applicationReviewStatus", "preparation");
         localStorage.setItem("finalReviewCompleted", "true");
         showStatus(
-            "Preparation record and " + uploadedDocumentCount + " available document(s) saved securely. Reference: " + applicationId + ". " + (missingDocuments.length ? missingDocuments.length + " missing file(s) were skipped; you can attach them on the official portal if required. " : "") + "Government submission is NOT complete yet.",
+            "Your details and " + uploadedDocumentCount + " uploaded document(s) have been saved. Reference: " + applicationId + ". You can continue without adding any document you did not select. Government submission is NOT complete yet.",
             "success"
         );
         if(button){ button.disabled = true; button.textContent = "Preparation Saved"; }
