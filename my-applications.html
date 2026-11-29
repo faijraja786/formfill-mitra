@@ -1208,74 +1208,50 @@ function viewCompleted(id){
    Delete
 --------------------------------------------------------- */
 
-function deleteApplication(id){
+async function deleteApplication(id){
+    const app = findApplication(id);
+    if(!app) return;
 
-    const app =
-        findApplication(id);
-
-
-    if(!app){
-        return;
-    }
-
-
-    const name =
-        app.formName ||
-        "this application";
-
-
-    const confirmed =
-        confirm(
-            `Delete ${name}?`
-        );
-
-
-    if(!confirmed){
-        return;
-    }
-
-
-    applications =
-        applications.filter(
-            item =>
-                String(item.id) !==
-                String(id)
-        );
-
-
-    localStorage.setItem(
-        "ffm_applications",
-        JSON.stringify(applications)
+    const name = app.formName || "this application";
+    const confirmed = confirm(
+        "Permanently delete " + name + " and its temporary uploaded files from Form Fill Mitra's server? Your local browser draft and saved document vault will remain on this device."
     );
+    if(!confirmed) return;
 
+    try {
+        const [{ auth }, { onAuthStateChanged }, { apiRequest }] = await Promise.all([
+            import("./firebase-init.js"),
+            import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js"),
+            import("./api-client.js")
+        ]);
+        if(!auth.currentUser){
+            await new Promise((resolve,reject)=>{
+                let stop=()=>{};
+                stop=onAuthStateChanged(auth,user=>{stop();user?resolve(user):reject(new Error("Please sign in again."));},reject);
+            });
+        }
+        if(!auth.currentUser) throw new Error("Please sign in again.");
 
-    /*
-       If deleted application is current,
-       clear current ID.
-    */
+        const result = await apiRequest("/api/applications/" + encodeURIComponent(id), { method:"DELETE" });
+        if(!result || result.deleted !== true) throw new Error("The server did not confirm application deletion.");
 
-    if(
-        String(
-            localStorage.getItem(
-                "currentApplicationId"
-            )
-        ) ===
-        String(id)
-    ){
+        applications = applications.filter(item => String(item.id) !== String(id));
+        localStorage.setItem("ffm_applications", JSON.stringify(applications));
 
-        localStorage.removeItem(
-            "currentApplicationId"
-        );
+        if(String(localStorage.getItem("currentApplicationId")) === String(id)){
+            localStorage.removeItem("currentApplicationId");
+            localStorage.removeItem("currentApplicationFormId");
+            localStorage.removeItem("finalReviewCompleted");
+            localStorage.removeItem("applicationReviewStatus");
+        }
 
-        localStorage.removeItem(
-            "selectedForm"
-        );
+        updateStats();
+        renderApplications();
+        alert("Application and temporary server documents deleted. Your local browser draft and saved document vault remain on this device.");
+    } catch(error) {
+        console.error("Application deletion failed:", error);
+        alert(error.message || "Application could not be deleted from the server. Please retry.");
     }
-
-
-    updateStats();
-
-    renderApplications();
 }
 
 
