@@ -560,6 +560,8 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
     officialLink: clean(body.officialLink).slice(0, 1000),
     verificationInstructions: clean(body.verificationInstructions).slice(0, 3000),
     paymentInstructions: clean(body.paymentInstructions).slice(0, 2000),
+    portalSupport: ["needs_testing","verified_extension","manual_only"].includes(body.portalSupport) ? body.portalSupport : "needs_testing",
+    portalSupportNote: clean(body.portalSupportNote).slice(0, 500),
     fields, documents,
     status, version: 1, createdBy: req.user.uid, updatedBy: req.user.uid,
     createdAt: now(), updatedAt: now()
@@ -577,12 +579,15 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
 app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
   const updates = {};
-  for (const key of ["name", "category", "description", "officialLink", "verificationInstructions", "paymentInstructions", "fields", "documents", "status"]) {
+  for (const key of ["name", "category", "description", "officialLink", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "fields", "documents", "status"]) {
     if (body[key] !== undefined) updates[key] = body[key];
   }
   if (updates.name !== undefined && (!clean(updates.name) || clean(updates.name).length > 180)) return fail(res, 400, "Invalid form name.");
   if (updates.verificationInstructions !== undefined) updates.verificationInstructions = clean(updates.verificationInstructions).slice(0, 3000);
   if (updates.paymentInstructions !== undefined) updates.paymentInstructions = clean(updates.paymentInstructions).slice(0, 2000);
+  if (updates.portalSupport !== undefined && !["needs_testing","verified_extension","manual_only"].includes(updates.portalSupport)) return fail(res, 400, "Invalid portal support status.");
+  if (updates.portalSupportNote !== undefined) updates.portalSupportNote = clean(updates.portalSupportNote).slice(0, 500);
+  if (updates.portalSupport === "verified_extension" && !clean(updates.portalSupportNote || (await db.collection("forms").doc(req.params.id).get()).data()?.portalSupportNote)) return fail(res, 400, "Add compatibility test notes before marking this portal verified.");
   if (updates.category !== undefined && (!clean(updates.category) || clean(updates.category).length > 100)) return fail(res, 400, "Invalid form category.");
   if (updates.fields !== undefined && !validFields(updates.fields)) return fail(res, 400, "Invalid form fields.");
   if (updates.documents !== undefined && !validDocuments(updates.documents)) return fail(res, 400, "Invalid document checklist.");
