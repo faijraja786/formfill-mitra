@@ -149,3 +149,13 @@ input,select,textarea{font-size:14px!important}
 .account-vault-list{display:grid;gap:9px}.account-vault-row{display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid #e1eaf6;border-radius:11px;background:#fbfdff}.account-vault-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:9px;background:#edf4ff}.account-vault-name{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.account-vault-name strong{font-size:13px;overflow-wrap:anywhere;color:#1e3658}.account-vault-name small{font-size:11px;color:#6b7f99}.account-vault-status{font-size:11px;font-weight:700;color:#168a58;background:#eaf8f0;padding:5px 8px;border-radius:20px}
 .vault-manage-link{font-size:13px;font-weight:700;color:#1769e8;text-decoration:none;white-space:nowrap}.vault-manage-link:hover{text-decoration:underline}
 @media(max-width:600px){.back-arrow-btn{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;flex-basis:38px!important;font-size:25px!important}.account-vault-row{padding:10px}.account-vault-status{font-size:10px}}
+
+
+/* Compact, consistent finishing layer — applied across all workflow pages. */
+:root{--ffm-primary:#258fe0;--ffm-primary-dark:#176fae;--ffm-sky:#eaf7ff;--ffm-ink:#1b2c3d;--ffm-muted:#6d7e8e;--ffm-line:#e1edf5;--ffm-bg:#f7fbfe;--ffm-radius:14px}
+body{font-family:"DM Sans",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important}
+button,.btn,.header-btn,.primary,.add,.continue,.btn-primary,.submit-btn,.mode-btn{min-height:38px!important;padding:8px 14px!important;border-radius:9px!important;font-size:13px!important;box-shadow:none}
+button:not(.google):not(.toggle-password):not(.menu-toggle):not(.icon-btn):not(.close-btn){min-height:38px}
+input,select,textarea{border-radius:9px!important}
+.card,.panel,.section,.content-card,.application,.document,.doc,.form-info,.smart-box{border-radius:14px!important}
+@media(max-width:640px){button,.btn,.header-btn,.primary,.add,.continue,.btn-primary,.submit-btn{min-height:40px!important;padding:9px 12px!important;font-size:13px!important}}

@@ -2,66 +2,78 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1769e8"><meta name="description" content="FormFill Mitra helps individuals and service professionals organize forms, applications and documents in one organized workspace.">
-<title>FormFill Mitra | Smart Form & Application Management</title>
-<link rel="stylesheet" href="professional-ui.css?v=20261124">
+<meta name="theme-color" content="#f4faff">
+<meta name="description" content="FormFill Mitra helps you organize applications, documents and form-filling tasks in one simple workspace.">
+<title>FormFill Mitra | Your forms, made simpler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="professional-ui.css?v=20261129-home-refresh">
 <style>
-:root{--brand:#1769e8;--ink:#172b4d;--muted:#667892}
-body{margin:0;background:#f4f8ff;color:var(--ink)}
-.site-header{height:76px;padding:0 clamp(18px,5vw,72px);display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #dce7f7;position:sticky;top:0;z-index:20}
-.site-brand{font-size:23px;font-weight:850;letter-spacing:-.7px;color:#17345f}.site-brand span{color:var(--brand)}
-.header-actions{display:flex;align-items:center;gap:12px}.header-link{color:#315477;text-decoration:none;font-weight:650;padding:10px 13px;border-radius:9px}.header-link:hover{background:#edf5ff;color:var(--brand)}
-.hero{max-width:1180px;margin:0 auto;padding:88px 24px 58px;text-align:center}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;background:#e8f2ff;color:#1559b7;font-weight:750;font-size:13px}
-.hero h1{max-width:850px;margin:22px auto 16px;font-size:clamp(38px,6vw,66px);line-height:1.06;letter-spacing:-2.8px;color:#142c4c}
-.hero h1 span{color:var(--brand)}.hero p{max-width:690px;margin:0 auto;color:var(--muted);font-size:18px;line-height:1.75}
-.mode-grid{max-width:980px;margin:24px auto 86px;padding:0 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
-.mode-card{background:#fff;border:1px solid #dce7f7;border-radius:20px;padding:30px;box-shadow:0 12px 34px rgba(23,72,130,.07);text-align:left;transition:.2s}
-.mode-card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(23,72,130,.12);border-color:#a9ccfa}
-.mode-icon{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;background:#edf5ff;font-size:26px}
-.mode-card h2{margin:20px 0 8px;font-size:23px}.mode-card p{color:var(--muted);line-height:1.65;min-height:52px}
-.mode-btn{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;margin-top:22px;border-radius:11px;background:var(--brand);color:#fff;text-decoration:none;font-weight:750}
-.mode-btn:hover{background:#0d47a1;color:#fff}
-.features{max-width:1120px;margin:0 auto 86px;padding:0 24px}.section-heading{text-align:center;margin-bottom:28px}.section-heading h2{font-size:32px;margin:0 0 8px}.section-heading p{color:var(--muted);margin:0}
-.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.feature{background:#fff;border:1px solid #dce7f7;border-radius:15px;padding:23px}.feature h3{margin:0 0 8px;font-size:17px}.feature p{margin:0;color:var(--muted);line-height:1.6;font-size:14px}
-.site-footer{text-align:center;padding:26px 20px;background:#fff;border-top:1px solid #dce7f7;color:#718096;font-size:13px}
-.site-menu-toggle{width:44px;height:44px;border:1px solid #dce7f7;border-radius:12px;background:#edf5ff;color:#1769e8;font-size:23px;cursor:pointer;display:grid;place-items:center}
-.site-header{justify-content:space-between}.site-menu{position:fixed;z-index:51;inset:0 auto 0 0;width:min(300px,86vw);background:#fff;padding:20px;box-shadow:12px 0 34px rgba(20,55,100,.16);transform:translateX(-110%);transition:transform .22s ease;display:flex;flex-direction:column;gap:8px}
-.site-menu.open{transform:translateX(0)}.site-menu a{padding:13px 12px;border-radius:10px;text-decoration:none;color:#29415f;font-weight:700}.site-menu a:hover{background:#edf5ff;color:#1769e8}
-.site-menu-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #e7eef8;margin-bottom:10px}
-.site-menu-head button{width:36px;height:36px;border:0;border-radius:9px;background:#f1f5fb;color:#526783;font-size:24px;cursor:pointer}
-.site-menu-backdrop{position:fixed;z-index:50;inset:0;background:rgba(15,35,65,.34);opacity:0;visibility:hidden;transition:.2s}
-.site-menu-backdrop.open{opacity:1;visibility:visible}
-@media(max-width:700px){.site-header{height:66px;padding:0 17px}.header-link{padding:8px}.hero{padding:62px 20px 34px}.hero h1{letter-spacing:-1.5px}.hero p{font-size:16px}.mode-grid,.feature-grid{grid-template-columns:1fr}.mode-grid{margin-bottom:60px}.mode-card p{min-height:0}.features{margin-bottom:60px}}
+:root{--blue:#258fe0;--deep:#173b5b;--ink:#1b2c3d;--muted:#6d7e8e;--line:#e1edf5;--pale:#f3faff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:var(--ink);font-family:"DM Sans",sans-serif}
+a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 44px));margin:auto}
+.topbar{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #edf2f6;background:rgba(255,255,255,.94);position:sticky;top:0;z-index:30;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:10px;font:800 21px Manrope,sans-serif;letter-spacing:-.8px;color:#1d3b56}.brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#8ed4ff,#278fe0);display:grid;place-items:center;color:#fff;font-size:18px;box-shadow:0 5px 13px #258fe033}.brand span{color:#258fe0}
+.navlinks{display:flex;align-items:center;gap:26px;color:#5d7081;font-size:14px;font-weight:650}.navlinks a:hover{color:var(--blue)}
+.navright{display:flex;align-items:center;gap:10px}.small-btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border:1px solid #d8e8f4;border-radius:9px;font-size:13px;font-weight:700;transition:.18s}.small-btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px #1a75b21a}.small-btn.primary{background:#258fe0;color:#fff;border-color:#258fe0}.small-btn.ghost{background:#fff;color:#2c5c7e}
+.menu-toggle{display:none;border:1px solid var(--line);background:#fff;border-radius:9px;width:39px;height:38px;font-size:20px;color:#276c9f}
+.hero{padding:76px 0 62px;background:radial-gradient(ellipse at 80% 18%,#eaf7ff 0,transparent 38%),linear-gradient(180deg,#fbfdff,#fff)}
+.hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:54px;align-items:center}
+.kicker{display:inline-flex;align-items:center;gap:8px;border:1px solid #d9efff;background:#f1faff;color:#237ab5;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.2px}
+.kicker i{width:7px;height:7px;border-radius:50%;background:#30b77a;display:inline-block}
+h1{font:800 clamp(38px,5.2vw,61px)/1.1 Manrope,sans-serif;letter-spacing:-2.5px;color:#183750;margin:19px 0 17px}
+h1 em{font-style:normal;color:#258fe0}.hero-copy{font-size:16px;line-height:1.8;color:#6b7d8e;max-width:520px;margin:0}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}.hero-actions .small-btn{min-height:43px;padding:0 17px}
+.trustline{display:flex;align-items:center;gap:13px;margin-top:25px;color:#7a8b99;font-size:12px}.trust-dots{display:flex}.trust-dots span{width:25px;height:25px;border-radius:50%;border:2px solid white;margin-left:-6px;background:#d6edff;display:grid;place-items:center;font-size:11px}.trust-dots span:first-child{margin-left:0}
+.hero-art{position:relative;min-height:420px}.photo-main{position:absolute;right:12px;top:0;width:75%;height:340px;border-radius:25px;overflow:hidden;box-shadow:0 20px 48px #235b8026;background:#e8f5fc}.photo-main img{width:100%;height:100%;object-fit:cover;display:block}.photo-main:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#0c2f4c70)}
+.float-panel{position:absolute;left:0;bottom:16px;width:57%;background:#fff;border:1px solid #e4edf4;border-radius:16px;padding:16px;box-shadow:0 15px 38px #204e6c1f}
+.float-title{font-size:12px;color:#7b8b98;font-weight:700}.file-row{display:flex;align-items:center;gap:10px;margin-top:12px}.file-icon{width:36px;height:40px;border-radius:8px;background:#e9f6ff;color:#258fe0;display:grid;place-items:center;font-size:18px}.file-meta b{display:block;font-size:12px;color:#28465e}.file-meta small{font-size:10px;color:#82919d}.file-check{margin-left:auto;color:#25a66c;font-weight:800}
+.status-chip{position:absolute;right:0;bottom:42px;border-radius:12px;background:#fff;padding:11px 14px;box-shadow:0 12px 30px #204e6c20;font-size:11px;font-weight:800;color:#237f59}.status-chip span{display:block;color:#8a9aa6;font-weight:500;margin-top:3px}
+.section{padding:70px 0}.section.tint{background:#f6fbff}.section-head{text-align:center;max-width:620px;margin:0 auto 32px}.eyebrow{font-size:11px;color:#258fe0;font-weight:800;text-transform:uppercase;letter-spacing:1.1px}.section-head h2{font:800 clamp(26px,3vw,36px)/1.2 Manrope,sans-serif;color:#1c3d57;letter-spacing:-1.2px;margin:9px 0}.section-head p{font-size:14px;line-height:1.7;color:#7a8996;margin:0}
+.workspace-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;max-width:900px;margin:auto}.workspace{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center;background:#fff;border:1px solid #e1edf5;border-radius:17px;padding:16px;box-shadow:0 7px 24px #1e5a8010;transition:.2s}.workspace:hover{transform:translateY(-3px);border-color:#acd9f7;box-shadow:0 14px 30px #1e5a8018}.workspace img{width:120px;height:128px;object-fit:cover;border-radius:12px}.workspace h3{font:800 17px Manrope,sans-serif;margin:0 0 6px;color:#25455e}.workspace p{font-size:12px;line-height:1.55;color:#7b8995;margin:0 0 13px}.text-link{font-size:12px;font-weight:800;color:#2189d0}.text-link span{font-size:16px;margin-left:4px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}.step{padding:22px;border:1px solid #e2edf5;background:white;border-radius:15px}.step-no{width:31px;height:31px;border-radius:9px;background:#eaf6ff;color:#248bd1;display:grid;place-items:center;font-weight:800;font-size:12px}.step h3{font:800 15px Manrope;margin:14px 0 6px;color:#25445d}.step p{font-size:12px;line-height:1.65;color:#7b8995;margin:0}
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.feature{border:1px solid #e3edf4;border-radius:14px;padding:19px;background:#fff}.feature-icon{width:37px;height:37px;border-radius:10px;background:#eff8ff;color:#258fe0;display:grid;place-items:center;font-size:17px}.feature h3{font:800 14px Manrope;color:#294b64;margin:12px 0 5px}.feature p{font-size:12px;line-height:1.6;color:#7d8b97;margin:0}
+.bottom-cta{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:27px 30px;border-radius:17px;background:linear-gradient(110deg,#e9f7ff,#f5fbff);border:1px solid #d8edf9}.bottom-cta h2{font:800 21px Manrope;color:#21445e;margin:0 0 5px}.bottom-cta p{font-size:12px;color:#718493;margin:0}
+.footer{border-top:1px solid #eaf0f5;padding:25px 0;color:#8997a2;font-size:11px}.footer-inner{display:flex;justify-content:space-between;gap:20px;align-items:center}.footer-links{display:flex;gap:18px}
+@media(max-width:800px){.hero{padding:55px 0 45px}.hero-grid{grid-template-columns:1fr;gap:34px}.hero-art{min-height:350px;max-width:540px;width:100%;margin:auto}.photo-main{height:300px}.workspace-grid{grid-template-columns:1fr;max-width:560px}.steps,.feature-grid{grid-template-columns:1fr 1fr}.navlinks{display:none;position:absolute;top:71px;left:0;right:0;background:white;border-bottom:1px solid var(--line);padding:15px 22px;flex-direction:column;align-items:flex-start;gap:16px}.navlinks.open{display:flex}.menu-toggle{display:block}.navright .ghost{display:none}}
+@media(max-width:520px){.wrap{width:min(100% - 30px,1160px)}.topbar{height:64px}.brand{font-size:19px}.hero{padding:43px 0 35px}h1{font-size:39px;letter-spacing:-1.7px}.hero-copy{font-size:14px}.hero-art{min-height:295px}.photo-main{width:82%;height:245px;right:0}.float-panel{width:67%;padding:12px;bottom:0}.status-chip{bottom:23px;font-size:10px}.section{padding:49px 0}.workspace{grid-template-columns:92px 1fr;padding:12px;gap:13px}.workspace img{width:92px;height:108px}.steps,.feature-grid{grid-template-columns:1fr}.bottom-cta{align-items:flex-start;flex-direction:column;padding:21px}.footer-inner{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap}}
 </style>
 </head>
 <body>
-<header class="site-header">
-<button class="site-menu-toggle" id="siteMenuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false">☰</button>
-<a class="site-brand" href="index.html" aria-label="FormFill Mitra Home">FormFill <span>Mitra</span></a>
-</header>
-<div class="site-menu-backdrop" id="siteMenuBackdrop"></div>
-<aside class="site-menu" id="siteMenu" aria-label="Main navigation">
-<div class="site-menu-head"><strong>Navigation</strong><button type="button" id="siteMenuClose" aria-label="Close menu">×</button></div>
-<a href="index.html">Home</a><a href="#features">Features</a><a href="personal-login.html">Personal Sign In</a><a href="professional-login.html">Professional Sign In</a>
-</aside>
+<header class="topbar"><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:100%">
+<a class="brand" href="index.html"><span class="brand-mark">F</span>FormFill <span>Mitra</span></a>
+<nav class="navlinks" id="navlinks"><a href="#workspaces">Workspaces</a><a href="#how-it-works">How it works</a><a href="#features">Features</a></nav>
+<div class="navright"><a class="small-btn ghost" href="personal-login.html">Sign in</a><a class="small-btn primary" href="#workspaces">Get started</a><button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">☰</button></div>
+</div></header>
 <main>
-<section class="hero">
-<span class="eyebrow" id="siteEyebrow">A smarter way to manage applications</span>
-<h1><span id="siteHeroTitle">Every form. Every document.</span><br><span id="siteHeroHighlight">One organized workspace.</span></h1>
-<p id="siteHeroDescription">Manage applications, keep important documents organized, and simplify your form-filling workflow with FormFill Mitra.</p>
-</section>
-<section class="mode-grid" aria-label="Choose your workspace">
-<article class="mode-card"><div class="mode-icon" aria-hidden="true">👤</div><h2 id="sitePersonalTitle">Personal Workspace</h2><p id="sitePersonalDescription">Keep your applications, personal documents and progress organized in one place.</p><a class="mode-btn" href="personal-login.html">Continue as Personal <span aria-hidden="true">&nbsp;→</span></a></article>
-<article class="mode-card"><div class="mode-icon" aria-hidden="true">💼</div><h2 id="siteProfessionalTitle">Professional Workspace</h2><p id="siteProfessionalDescription">Manage client applications, organize work, and coordinate your professional workflow.</p><a class="mode-btn" href="professional-login.html">Continue as Professional <span aria-hidden="true">&nbsp;→</span></a></article>
-</section>
-<section class="features" id="features"><div class="section-heading"><h2 id="siteFeatureHeading">Everything in its place</h2><p id="siteFeatureSubheading">Tools designed to make application management clearer and easier.</p></div>
-<div class="feature-grid"><article class="feature"><h3 id="siteFeature1Title">Application Management</h3><p id="siteFeature1Description">Track your applications and keep important details accessible.</p></article><article class="feature"><h3 id="siteFeature2Title">Document Organization</h3><p id="siteFeature2Description">Keep essential documents organized for your application workflow.</p></article><article class="feature"><h3 id="siteFeature3Title">Professional Workspace</h3><p id="siteFeature3Description">Coordinate tasks and manage client work through a dedicated workspace.</p></article></div></section>
+<section class="hero"><div class="wrap hero-grid">
+<div><span class="kicker"><i></i> A simpler way to handle applications</span>
+<h1>Forms made easier.<br><em>Life made simpler.</em></h1>
+<p class="hero-copy">Keep your application details and documents organized, prepare forms with less repetitive work, and review everything before you continue to the official portal.</p>
+<div class="hero-actions"><a class="small-btn primary" href="#workspaces">Explore workspaces <span style="margin-left:8px">→</span></a><a class="small-btn ghost" href="#how-it-works">See how it works</a></div>
+<div class="trustline"><div class="trust-dots"><span>✓</span><span>▤</span><span>↗</span></div><span>Organized applications · Clear review · You stay in control</span></div>
+</div>
+<div class="hero-art" aria-label="Organized paperwork and digital application workspace">
+<div class="photo-main"><img src="https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1000&q=85" alt="Neatly arranged paperwork on a desk"></div>
+<div class="float-panel"><div class="float-title">YOUR APPLICATION WORKSPACE</div><div class="file-row"><div class="file-icon">▤</div><div class="file-meta"><b>Application details</b><small>Reviewed and organized</small></div><span class="file-check">✓</span></div><div class="file-row"><div class="file-icon">▧</div><div class="file-meta"><b>Supporting documents</b><small>Ready for your review</small></div><span class="file-check">✓</span></div></div>
+<div class="status-chip">✓ Review checklist<span>Check before official submission</span></div>
+</div>
+</div></section>
+<section class="section tint" id="workspaces"><div class="wrap"><div class="section-head"><span class="eyebrow">Choose your workspace</span><h2>Made for the way you work</h2><p>Whether you are managing your own applications or helping clients, start with a workspace that fits your needs.</p></div>
+<div class="workspace-grid">
+<article class="workspace"><img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80" alt="Person organizing work at a laptop"><div><h3>Personal Workspace</h3><p>Keep your applications, saved details and document checklist together.</p><a class="text-link" href="personal-login.html">Open personal workspace <span>→</span></a></div></article>
+<article class="workspace"><img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=500&q=80" alt="Small team collaborating at a desk"><div><h3>Professional Workspace</h3><p>Organize client applications and keep service work moving smoothly.</p><a class="text-link" href="professional-login.html">Open professional workspace <span>→</span></a></div></article>
+</div></div></section>
+<section class="section" id="how-it-works"><div class="wrap"><div class="section-head"><span class="eyebrow">A clear process</span><h2>From details to final review</h2><p>A guided flow helps you stay organized at every stage. Official submission and verification remain under your control.</p></div>
+<div class="steps"><article class="step"><span class="step-no">01</span><h3>Choose an application</h3><p>Find the form or service you need and check its instructions and official website.</p></article><article class="step"><span class="step-no">02</span><h3>Add details and documents</h3><p>Enter the required information and add only the supporting documents requested for that application.</p></article><article class="step"><span class="step-no">03</span><h3>Review before continuing</h3><p>Check your information, then continue to the official portal for any required verification and submission.</p></article></div>
+</div></section>
+<section class="section tint" id="features"><div class="wrap"><div class="section-head"><span class="eyebrow">Useful tools, thoughtfully arranged</span><h2>Everything stays organized</h2><p>Simple tools to reduce confusion and make application preparation easier.</p></div>
+<div class="feature-grid"><article class="feature"><div class="feature-icon">▤</div><h3>Application tracking</h3><p>Keep your application progress and important details easy to find.</p></article><article class="feature"><div class="feature-icon">▧</div><h3>Document organization</h3><p>Keep supporting documents grouped with the application they belong to.</p></article><article class="feature"><div class="feature-icon">✓</div><h3>Review checklist</h3><p>Review information before opening the relevant official service website.</p></article></div>
+</div></section>
+<section class="section"><div class="wrap"><div class="bottom-cta"><div><h2>Ready to get your paperwork organized?</h2><p>Choose a workspace and start with the application you need.</p></div><a class="small-btn primary" href="#workspaces">Choose workspace <span style="margin-left:7px">→</span></a></div></div></section>
 </main>
-<footer class="site-footer">© 2026 FormFill Mitra. All rights reserved.</footer>
+<footer class="footer"><div class="wrap footer-inner"><span>© 2026 FormFill Mitra. All rights reserved.</span><div class="footer-links"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="contact.html">Contact</a></div></div></footer>
 <script>
-(()=>{const menu=document.getElementById("siteMenu"),backdrop=document.getElementById("siteMenuBackdrop"),toggle=document.getElementById("siteMenuToggle");const close=()=>{menu.classList.remove("open");backdrop.classList.remove("open");toggle.setAttribute("aria-expanded","false")};toggle.addEventListener("click",()=>{menu.classList.add("open");backdrop.classList.add("open");toggle.setAttribute("aria-expanded","true")});document.getElementById("siteMenuClose").addEventListener("click",close);backdrop.addEventListener("click",close);menu.querySelectorAll("a").forEach(link=>link.addEventListener("click",close));document.addEventListener("keydown",e=>{if(e.key==="Escape")close()})})();
-</script><script>
-(async()=>{try{const r=await fetch("https://form-fill-mitra-api.onrender.com/api/site-content");if(!r.ok)return;const c=(await r.json()).content||{};const m={siteEyebrow:"eyebrow",siteHeroTitle:"heroTitle",siteHeroHighlight:"heroHighlight",siteHeroDescription:"heroDescription",sitePersonalTitle:"personalTitle",sitePersonalDescription:"personalDescription",siteProfessionalTitle:"professionalTitle",siteProfessionalDescription:"professionalDescription",siteFeatureHeading:"featureHeading",siteFeatureSubheading:"featureSubheading",siteFeature1Title:"feature1Title",siteFeature1Description:"feature1Description",siteFeature2Title:"feature2Title",siteFeature2Description:"feature2Description",siteFeature3Title:"feature3Title",siteFeature3Description:"feature3Description"};Object.entries(m).forEach(([id,key])=>{const el=document.getElementById(id);if(el&&typeof c[key]==="string"&&c[key].trim())el.textContent=c[key];});}catch(e){console.info("Using default homepage content.");}})();
+(()=>{const toggle=document.getElementById("menuToggle"),nav=document.getElementById("navlinks");if(!toggle||!nav)return;toggle.addEventListener("click",()=>{const open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open));toggle.textContent=open?"×":"☰"});nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");toggle.setAttribute("aria-expanded","false");toggle.textContent="☰"}));})();
 </script>
 </body></html>
