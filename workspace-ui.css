@@ -171,3 +171,22 @@ footer{color:#788179!important}
 .ffm-professional-hero .ffm-visual-sheet{width:70%}
 @media(max-width:900px){.ffm-dashboard-hero{grid-template-columns:1fr!important;gap:24px!important}.ffm-dashboard-copy{max-width:none}.ffm-dashboard-visual{justify-self:start;max-width:560px;width:calc(100% - 12px);margin:0 12px 8px 0}}
 @media(max-width:560px){.ffm-dashboard-hero{padding:22px!important;min-height:0!important}.ffm-dashboard-hero .ffm-dashboard-copy h1{font-size:29px!important}.ffm-dashboard-visual{min-height:210px}.ffm-dashboard-visual>img{height:210px}.ffm-visual-sheet{left:-7px;bottom:10px;width:72%;padding:10px}.ffm-visual-caption{right:-7px;top:10px;padding:8px 9px}.ffm-visual-caption small{display:none}.ffm-sheet-status span{font-size:7px;padding:4px 5px}}
+
+/* Image-led catalog, application tracking and workflow headers */
+.ffm-page-eyebrow{display:inline-block;font-size:10px;font-weight:900;letter-spacing:1.2px;color:#548b72;margin-bottom:12px}
+.ffm-catalog-hero,.ffm-applications-hero,.ffm-process-banner,.ffm-vault-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.72fr);gap:30px;align-items:center;padding:clamp(22px,4vw,38px);margin:0 0 22px;background:#e9eee6;border:1px solid #dce4d9;border-radius:22px;overflow:hidden}
+.ffm-catalog-copy h1,.ffm-applications-copy h1,.ffm-process-banner h1,.ffm-vault-hero h1{font-size:clamp(28px,3.6vw,42px);line-height:1.08;letter-spacing:-1.5px;margin:0 0 12px;color:#203b31!important}
+.ffm-catalog-copy p,.ffm-process-banner p,.ffm-vault-hero p{max-width:530px;font-size:14px;line-height:1.75;color:#63736a;margin:0}
+.ffm-catalog-art,.ffm-applications-art{position:relative;min-height:190px;border-radius:16px;overflow:hidden}
+.ffm-catalog-art img,.ffm-applications-art img,.ffm-process-banner img,.ffm-vault-hero img{width:100%;height:100%;min-height:190px;display:block;object-fit:cover;border-radius:16px}
+.ffm-catalog-art:after,.ffm-applications-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(22,39,28,.4))}
+.ffm-catalog-art-label{position:absolute;z-index:1;left:13px;bottom:13px;padding:10px 12px;background:#fffefa;border-radius:10px;box-shadow:0 6px 18px #203b3118}
+.ffm-catalog-art-label b,.ffm-catalog-art-label small{display:block}.ffm-catalog-art-label b{font-size:12px;color:#203b31}.ffm-catalog-art-label small{font-size:10px;color:#788179;margin-top:3px}
+.ffm-catalog-pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}.ffm-catalog-pills span{font-size:10px;font-weight:800;color:#46614f;background:#f9fbf6;border:1px solid #dbe5d9;border-radius:999px;padding:7px 9px}
+.ffm-applications-hero{background:#f3eee5;border-color:#e6ded0}.ffm-applications-copy h1{color:#3b352b!important}.ffm-applications-copy .subtitle{font-size:13px;line-height:1.65;color:#756d61}
+.ffm-applications-art{min-height:165px}.ffm-applications-art img{min-height:165px}
+.ffm-art-stamp{position:absolute;z-index:2;right:13px;bottom:13px;padding:9px 11px;background:#fffefa;border-radius:9px;font-size:9px;font-weight:900;letter-spacing:1px;line-height:1.5;color:#3b5a46;box-shadow:0 5px 15px #203b3118}
+.ffm-process-banner{grid-template-columns:minmax(0,1fr) 180px;background:#edf1e9;border-color:#dfe6dc;padding:22px 25px}.ffm-process-banner img{height:145px;min-height:145px}.ffm-process-banner h1{font-size:clamp(24px,3vw,32px)}
+.ffm-review-banner{background:#f3eee5;border-color:#e6ded0}.ffm-review-banner .ffm-page-eyebrow{color:#a27a49}
+.ffm-vault-hero{background:#e9eee6;grid-template-columns:minmax(0,1fr) 240px}.ffm-vault-hero img{height:180px;min-height:180px}.ffm-vault-hero .btn{margin-top:16px}
+@media(max-width:700px){.ffm-catalog-hero,.ffm-applications-hero,.ffm-process-banner,.ffm-vault-hero{grid-template-columns:1fr;gap:18px;padding:20px;border-radius:17px}.ffm-catalog-art,.ffm-applications-art{min-height:155px}.ffm-catalog-art img,.ffm-applications-art img{min-height:155px}.ffm-process-banner img{height:120px;min-height:120px}.ffm-vault-hero img{height:150px;min-height:150px}.ffm-catalog-copy h1,.ffm-applications-copy h1,.ffm-process-banner h1,.ffm-vault-hero h1{font-size:30px}}
