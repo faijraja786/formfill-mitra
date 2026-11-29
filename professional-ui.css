@@ -159,3 +159,41 @@ button:not(.google):not(.toggle-password):not(.menu-toggle):not(.icon-btn):not(.
 input,select,textarea{border-radius:9px!important}
 .card,.panel,.section,.content-card,.application,.document,.doc,.form-info,.smart-box{border-radius:14px!important}
 @media(max-width:640px){button,.btn,.header-btn,.primary,.add,.continue,.btn-primary,.submit-btn{min-height:40px!important;padding:9px 12px!important;font-size:13px!important}}
+
+
+/* Auth screens: bring Personal and Professional sign-in into the same light brand. */
+body:has(> main.card){
+  min-height:100svh!important;
+  padding:22px!important;
+  background:radial-gradient(ellipse at 15% 10%,#eaf7ff 0,transparent 42%),linear-gradient(180deg,#f8fcff,#eef7fd)!important;
+  color:#1b2c3d!important;
+}
+body:has(> main.card) > main.card{
+  width:min(100%,430px)!important;
+  padding:clamp(22px,5vw,34px)!important;
+  border:1px solid #dfedf6!important;
+  border-radius:18px!important;
+  box-shadow:0 14px 38px rgba(33,92,130,.09)!important;
+}
+body:has(> main.card) .logo{font:800 23px Manrope,ui-sans-serif,sans-serif!important;color:#1d3b56!important;letter-spacing:-.7px}
+body:has(> main.card) .logo span{color:#258fe0!important}
+body:has(> main.card) h1{font:800 23px/1.25 Manrope,ui-sans-serif,sans-serif!important;color:#1d3b56!important;margin:20px 0 6px!important}
+body:has(> main.card) .sub{font-size:13px!important;color:#718493!important;margin-bottom:22px!important}
+body:has(> main.card) label{font-size:12px!important;font-weight:700!important;color:#40576b!important;margin:14px 0 7px!important}
+body:has(> main.card) input{width:100%!important;min-height:43px!important;padding:10px 12px!important;border:1px solid #d8e6ef!important;border-radius:9px!important;font-size:14px!important}
+body:has(> main.card) input:focus{border-color:#258fe0!important;outline:3px solid rgba(37,143,224,.12)!important}
+body:has(> main.card) .password-wrap input{padding-right:52px!important}
+body:has(> main.card) .toggle-password{width:36px!important;height:34px!important;min-height:34px!important;padding:0!important;border:0!important;background:#eef8ff!important;color:#258fe0!important}
+body:has(> main.card) #authForm>button,
+body:has(> main.card) .google{width:100%!important;min-height:40px!important;margin-top:14px!important;padding:9px 13px!important;border-radius:9px!important;font-size:13px!important;font-weight:700!important}
+body:has(> main.card) #authForm>button{background:#258fe0!important;color:#fff!important}
+body:has(> main.card) .google{background:#fff!important;color:#31536d!important;border:1px solid #dceaf3!important}
+body:has(> main.card) .forgot,
+body:has(> main.card) .links,
+body:has(> main.card) .back{font-size:12px!important}
+body:has(> main.card) .forgot{color:#258fe0!important}
+body:has(> main.card) .message{border:1px solid #dceaf3!important;border-radius:10px!important}
+@media(max-width:480px){
+  body:has(> main.card){padding:14px!important}
+  body:has(> main.card) > main.card{padding:22px 18px!important}
+}
