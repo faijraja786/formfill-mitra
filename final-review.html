@@ -1046,7 +1046,7 @@ function loadPortal(){
     const answers = getJSON("formData", {});
     const applicantData = applicant || {};
     const normalize = value => String(value ?? "").toLowerCase().normalize("NFD")
-        .replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9\\u0900-\\u097f]+/g,"_").replace(/^_+|_+$/g,"");
+        .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\u0900-\u097f]+/g,"_").replace(/^_+|_+$/g,"");
     const getReviewedValue = field => {
         const key = field.key || field.name || "";
         const auto = field.autofill || field.autofillKey || "";
