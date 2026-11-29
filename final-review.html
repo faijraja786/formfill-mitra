@@ -960,33 +960,11 @@ function loadPortal(){
         );
 
     const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
-    if (isPAN) {
-        box.innerHTML = '<div class="warning"><strong>Individual PAN application:</strong> For an Indian individual, choose “New Application” and “Individual” on the official Protean page (Form 93 under the current rules). Do not choose a company/entity category. Review the details, complete verification, and pay only on the official provider website. FormFill Mitra cannot transfer your draft into that website or submit the government application.</div><a href="https://onlineservices.proteantech.in/paam/endUserRegisterContact.html" target="_blank" rel="noopener noreferrer">Open official Protean PAN application ↗</a><p class="small">The provider may ask you to enter the details again. Current fee is shown by the provider. Do not apply if a PAN has already been allotted.</p>';
-        return;
-    }
-
-    const link =
-        selectedForm &&
-        (selectedForm.officialLink || selectedForm.link)
-        ? (selectedForm.officialLink || selectedForm.link)
-        : "";
-
-
-    if(!link){
-
-        box.innerHTML = `
-
-            <div class="empty">
-
-                Official portal link is not configured
-                by Admin yet.
-
-            </div>
-
-        `;
-
-        return;
-    }
+    const link = isPAN
+        ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"
+        : (selectedForm && (selectedForm.officialLink || selectedForm.link)
+            ? (selectedForm.officialLink || selectedForm.link)
+            : "");
 
 
     /*
@@ -1032,7 +1010,9 @@ function loadPortal(){
 
 
     const isBiharIncome = selectedForm && selectedForm.id === "bihar-income-certificate";
-    const guidance = isBiharIncome
+    const guidance = isPAN
+        ? "For an individual PAN application, select the correct individual application option on the official Protean portal. Verify every value there; payment and final submission remain on the official provider website."
+        : isBiharIncome
         ? "On the official portal, choose Apply Online → RTPS Services → General Administration Department → Issuance of Income Certificate, then select the correct Block, Sub-Division or District level."
         : "This link opens the official service entry point. Follow the selected service instructions and verify every field before submission.";
     const support = selectedForm.portalSupport || "needs_testing";
@@ -1099,7 +1079,7 @@ function loadPortal(){
     if(copyButton) copyButton.addEventListener("click", async () => {
         const lines = mobileRows.map(item => item.label + ": " + item.value);
         try {
-            await navigator.clipboard.writeText(lines.join("\\n"));
+            await navigator.clipboard.writeText(lines.join("\n"));
             copyButton.textContent = "All details copied — paste into the official form";
         } catch (_) {
             copyButton.textContent = "Clipboard unavailable. Copy individual fields below.";
