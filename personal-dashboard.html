@@ -503,8 +503,25 @@ body{background:#f3f7ff;color:#172b4d}
 
 <main class="container">
 
-    <section class="welcome">
-        <h1>Your workspace</h1><p>Forms, applications and documents — organized in one place.</p>
+    <section class="welcome ffm-dashboard-hero">
+        <div class="ffm-dashboard-copy">
+            <span class="ffm-hero-eyebrow">PERSONAL WORKSPACE</span>
+            <h1>Your applications,<br>organized beautifully.</h1>
+            <p>Keep forms, documents and application progress together. Start with what you need and review each step clearly.</p>
+            <div class="ffm-hero-actions">
+                <button type="button" class="ffm-hero-primary" onclick="goForms()">Browse forms <span aria-hidden="true">→</span></button>
+                <button type="button" class="ffm-hero-secondary" onclick="goApplications()">My applications</button>
+            </div>
+        </div>
+        <div class="ffm-dashboard-visual" aria-label="Document workspace preview">
+            <img src="https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1000&q=85" alt="Documents and paperwork arranged on a desk">
+            <div class="ffm-visual-sheet">
+                <div class="ffm-sheet-top"><span>APPLICATION CHECKLIST</span><b>✓</b></div>
+                <div class="ffm-sheet-line strong"></div><div class="ffm-sheet-line"></div><div class="ffm-sheet-line short"></div>
+                <div class="ffm-sheet-status"><span>Details</span><span>Documents</span><span>Review</span></div>
+            </div>
+            <div class="ffm-visual-caption"><span class="ffm-caption-check">✓</span><div><b>Ready for review</b><small>Check before continuing</small></div></div>
+        </div>
     </section>
 
 
