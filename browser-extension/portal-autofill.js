@@ -14,8 +14,8 @@
   }
   const norm = value => String(value ?? "")
     .replace(/([a-z0-9])([A-Z])/g,"$1_$2")
-    .toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
-    .replace(/[^a-z0-9\\u0900-\\u097f]+/g,"_").replace(/^_+|_+$/g,"");
+    .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9\u0900-\u097f]+/g,"_").replace(/^_+|_+$/g,"");
   const data = { ...(payload.applicant || {}), ...(payload.answers || {}) };
   const dataEntries = Object.entries(data).map(([key,value]) => [norm(key),value]);
   const lookupData = key => {
@@ -24,7 +24,7 @@
     return entry ? entry[1] : undefined;
   };
   const aliasGroups = {
-    full_name:["full_name","fullname","name","applicant_name","name_of_applicant","candidate_name","name_of_candidate","आवेदक_का_नाम","आवेदिका_का_नाम"],
+    full_name:["full_name","fullname","name","applicant_name","name_of_applicant","candidate_name","name_of_candidate","आवेदक_का_नाम","आवेदिका_का_नाम","आवेदक_आवेदिका_का_नाम"],
     father_name:["father_name","fathername","guardian_name","name_of_father","पिता_का_नाम"],
     mother_name:["mother_name","mothername","name_of_mother","माता_का_नाम"],
     husband_name:["husband_name","husbandname","पति_का_नाम"],
@@ -57,7 +57,7 @@
     return undefined;
   }
   const aliases = {
-    name:["applicant name","name of applicant","candidate name","name of candidate","full name","applicant full name","आवेदक का नाम","आवेदिका का नाम"],
+    name:["applicant name","name of applicant","candidate name","name of candidate","full name","applicant full name","आवेदक का नाम","आवेदिका का नाम","आवेदक / आवेदिका का नाम"],
     father:["father name","name of father","father full name","पिता का नाम","पिता"],
     mother:["mother name","name of mother","mother full name","माता का नाम","माता"],
     husband:["husband name","name of husband","पति का नाम"],
@@ -74,8 +74,21 @@
     const idname = norm([el.name,el.id,el.getAttribute("placeholder"),el.getAttribute("aria-label")].filter(Boolean).join(" "));
     const labels = [];
     if (el.labels) for (const label of el.labels) labels.push(label.innerText || label.textContent || "");
-    const parent = el.closest("label"); if(parent) labels.push(parent.innerText || parent.textContent || "");
-    const prev = el.previousElementSibling; if(prev && /^(LABEL|SPAN|DIV|P)$/.test(prev.tagName)) labels.push(prev.innerText || prev.textContent || "");
+    const parentLabel = el.closest("label");
+    if(parentLabel) labels.push(parentLabel.innerText || parentLabel.textContent || "");
+    const labelledBy = (el.getAttribute("aria-labelledby") || "").split(/\\s+/).filter(Boolean);
+    for (const id of labelledBy) {
+      const node = document.getElementById(id);
+      if (node) labels.push(node.innerText || node.textContent || "");
+    }
+    const prev = el.previousElementSibling;
+    if(prev && /^(LABEL|SPAN|DIV|P)$/.test(prev.tagName)) labels.push(prev.innerText || prev.textContent || "");
+    const group = el.closest(".form-group,.form-field,.field,.form-row,.input-group,.mb-3,td");
+    if(group) {
+      const groupLabel = group.querySelector("label,.form-label,.control-label,[data-label]");
+      if(groupLabel) labels.push(groupLabel.innerText || groupLabel.textContent || "");
+      else if(group.children.length <= 3) labels.push(group.innerText || group.textContent || "");
+    }
     const text = norm(labels.join(" "));
     const candidates = [idname,text].filter(Boolean);
     // Exact normalized profile/answer keys must win before broad alias matching.

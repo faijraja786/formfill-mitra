@@ -1042,31 +1042,80 @@ function loadPortal(){
         ? "Automatic portal filling is not available for this service. Use the guided manual-assisted steps and copy/paste the reviewed details."
         : "Automatic portal filling has not been verified for this service yet. Do not assume your details have transferred; use the guided manual-assisted steps.";
 
+    const formFields = Array.isArray(selectedForm.fields) ? selectedForm.fields : [];
+    const answers = getJSON("formData", {});
+    const applicantData = applicant || {};
+    const normalize = value => String(value ?? "").toLowerCase().normalize("NFD")
+        .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\u0900-\u097f]+/g,"_").replace(/^_+|_+$/g,"");
+    const getReviewedValue = field => {
+        const key = field.key || field.name || "";
+        const auto = field.autofill || field.autofillKey || "";
+        const candidates = [key,auto,field.label,field.name].map(normalize).filter(Boolean);
+        for (const source of [answers,applicantData]) {
+            for (const [sourceKey,value] of Object.entries(source || {})) {
+                if (candidates.includes(normalize(sourceKey)) && value != null && String(value).trim()) return String(value);
+            }
+        }
+        const label = normalize([key,auto,field.label,field.name].join(" "));
+        const profileAliases = [
+            {match:["full_name","applicant_name","name_of_applicant","आवेदक_का_नाम","आवेदिका_का_नाम","आवेदक_आवेदिका_का_नाम"],keys:["fullName","name","full_name"]},
+            {match:["father_name","name_of_father","पिता_का_नाम"],keys:["fatherName","father_name","guardianName"]},
+            {match:["mother_name","name_of_mother","माता_का_नाम"],keys:["motherName","mother_name"]},
+            {match:["mobile","mobile_number","phone","contact_number"],keys:["mobile","mobileNumber","phone"]},
+            {match:["email","email_address"],keys:["email"]},
+            {match:["dob","date_of_birth","जन्म_तिथि"],keys:["dob","dateOfBirth"]}
+        ];
+        for (const group of profileAliases) {
+            if (group.match.some(alias => label.includes(normalize(alias)))) {
+                for (const key of group.keys) if (applicantData[key] != null && String(applicantData[key]).trim()) return String(applicantData[key]);
+            }
+        }
+        return "";
+    };
+    const mobileRows = formFields.map(field => ({
+        label: field.label || field.name || field.key || "Application field",
+        value: getReviewedValue(field)
+    })).filter(item => item.value !== "");
     box.innerHTML = `
         <div class="warning">
             <strong>Portal support:</strong> ${escapeHTML(supportText)}
             <p>${escapeHTML(guidance)}</p>
-            <p>Only use extension autofill if it is installed and available. Otherwise follow the manual-assisted steps. Verify every field on the official portal. Complete CAPTCHA and OTP there, and submit only after checking the final application.</p>
+            <p>Desktop autofill requires the Form Fill Mitra browser extension and permission for this official portal. On Android/mobile, use the field-by-field copy assistant below; a normal website cannot type directly into another app or browser tab.</p>
+            <p>Verify every field on the official portal. Complete CAPTCHA and OTP there, and submit only after checking the final application.</p>
         </div>
-        ${support === "verified_extension" ? "" : '<button type="button" id="copyPortalDetails" class="btn-secondary" style="margin:10px 0;padding:11px 16px;border:0;border-radius:8px;cursor:pointer">Copy reviewed details</button>'}
+        <button type="button" id="copyPortalDetails" class="btn-secondary" style="margin:10px 0;padding:11px 16px;border:0;border-radius:8px;cursor:pointer">Copy all reviewed details</button>
+        <section class="security" style="margin:12px 0;padding:14px;border-radius:10px">
+            <h3 style="margin:0 0 8px">Mobile field-by-field assistant</h3>
+            <p style="margin:0 0 12px">Open the official portal, return to this page for each field, tap Copy, then paste into the matching field. Your data stays in this browser session.</p>
+            <div id="mobileCopyFields">
+                ${mobileRows.length ? mobileRows.map((item,index) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #dbe5f2"><div style="min-width:0;overflow-wrap:anywhere"><strong>${escapeHTML(item.label)}</strong><div style="font-size:14px;margin-top:4px">${escapeHTML(item.value)}</div></div><button type="button" class="btn-secondary" data-copy-index="${index}" style="padding:8px 12px;flex:0 0 auto">Copy</button></div>`).join("") : '<p>No reviewed field values were found. Return to Application Details and save your answers first.</p>'}
+            </div>
+        </section>
         <a href="${escapeHTML(validURL)}" target="_blank" rel="noopener noreferrer">
             Open Official ${escapeHTML(selectedForm.name || "Service")} Portal ↗
         </a>
     `;
     const copyButton = document.getElementById("copyPortalDetails");
     if(copyButton) copyButton.addEventListener("click", async () => {
-        const answers = getJSON("formData", {});
-        const lines = (Array.isArray(selectedForm.fields) ? selectedForm.fields : []).map(field => {
-            const value = answers[field.key] ?? "";
-            return (field.label || field.key) + ": " + String(value);
-        }).filter(line => !line.endsWith(": "));
+        const lines = mobileRows.map(item => item.label + ": " + item.value);
         try {
-            await navigator.clipboard.writeText(lines.join("\n"));
-            copyButton.textContent = "Details copied — paste into the official form";
+            await navigator.clipboard.writeText(lines.join("\\n"));
+            copyButton.textContent = "All details copied — paste into the official form";
         } catch (_) {
-            copyButton.textContent = "Copy unavailable in this browser. Use the reviewed details above.";
+            copyButton.textContent = "Clipboard unavailable. Copy individual fields below.";
         }
     });
+    document.querySelectorAll("[data-copy-index]").forEach(button => button.addEventListener("click", async () => {
+        const item = mobileRows[Number(button.dataset.copyIndex)];
+        if (!item) return;
+        try {
+            await navigator.clipboard.writeText(item.value);
+            button.textContent = "Copied";
+            setTimeout(() => { button.textContent = "Copy"; }, 1800);
+        } catch (_) {
+            button.textContent = "Select value";
+        }
+    }));
 }
 
 
@@ -1132,8 +1181,8 @@ function checkRequiredFormFields(){
     const combined = { ...(applicant || {}), ...(answers || {}) };
     const normalize = value => String(value ?? "")
         .replace(/([a-z0-9])([A-Z])/g,"$1_$2")
-        .toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
-        .replace(/[^a-z0-9\\u0900-\\u097f]+/g,"_").replace(/^_+|_+$/g,"");
+        .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+        .replace(/[^a-z0-9\u0900-\u097f]+/g,"_").replace(/^_+|_+$/g,"");
     const entries = Object.entries(combined).map(([key,value])=>[normalize(key),value]);
     const missing = [];
     for(const field of (Array.isArray(fields)?fields:[])){
@@ -1330,6 +1379,13 @@ async function completeReview(){
                     : "Automatic filling has not been verified for this portal. Your details are prepared, but no automatic transfer will be attempted.";
                 const proceed = confirm(reason + "\n\nOpen the official portal and use Copy reviewed details / manual-assisted steps?");
                 if (!proceed) return;
+            }
+            // Keep Final Review available on touch/mobile devices so users can
+            // switch back to copy each field while the official portal stays open.
+            const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+            if (touchDevice) {
+                showStatus("Your details are ready. Open the official portal using the link above in a new tab. Keep this page open and return here to copy each field into the matching portal field. CAPTCHA, OTP, payment and final submission remain on the official portal.", "success");
+                return;
             }
             window.location.assign(portal);
         }
