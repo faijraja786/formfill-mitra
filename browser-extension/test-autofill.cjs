@@ -27,6 +27,7 @@ class HTMLSelectElement extends BaseControl {
 async function run() {
   const controls = [
     new HTMLInputElement({name:"applicantName",label:"Name of Applicant",required:true}),
+    new HTMLInputElement({name:"hindiApplicant",label:"आवेदक / आवेदिका का नाम",required:true}),
     new HTMLInputElement({name:"fatherName",label:"Name of Father",required:true}),
     new HTMLInputElement({name:"guardianCustom",label:"Guardian Name",required:true}),
     new HTMLSelectElement({name:"state",label:"State",required:true,options:[{value:"",text:"Please Select"},{value:"BR",text:"Bihar"},{value:"UP",text:"Uttar Pradesh"}]})
@@ -48,11 +49,12 @@ async function run() {
   vm.runInNewContext(fs.readFileSync("browser-extension/portal-autofill.js","utf8"),context);
   await new Promise(resolve=>setTimeout(resolve,350));
   assert.equal(controls[0].value,"Asha Kumari","camelCase fullName should fill applicant name");
-  assert.equal(controls[1].value,"Ramesh Kumar","fatherName alias should fill father field");
-  assert.equal(controls[2].value,"Ramesh Kumar","admin autofill key should map profile value");
-  assert.equal(controls[3].value,"BR","select should match visible option text and set option value");
-  assert.match(report.innerHTML,/Values verified in page: 4/,"all values should be re-read and verified");
+  assert.equal(controls[1].value,"Asha Kumari","Hindi applicant label should map to fullName");
+  assert.equal(controls[2].value,"Ramesh Kumar","fatherName alias should fill father field");
+  assert.equal(controls[3].value,"Ramesh Kumar","admin autofill key should map profile value");
+  assert.equal(controls[4].value,"BR","select should match visible option text and set option value");
+  assert.match(report.innerHTML,/Values verified in page: 5/,"all values should be re-read and verified");
   assert.match(report.innerHTML,/Required fields unmatched: 0/,"all required test fields should match");
-  console.log("PASS portal autofill mapping + select + re-read verification");
+  console.log("PASS portal autofill mapping + Hindi labels + select + re-read verification");
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
