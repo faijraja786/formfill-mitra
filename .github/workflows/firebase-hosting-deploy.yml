@@ -41,7 +41,7 @@ jobs:
           for page in Path(".").glob("*.html"):
               html = page.read_text(encoding="utf-8")
               if re.search(r'</head>', html, flags=re.I):
-                  html = re.sub(r'</head>', links + '\\n</head>', html, count=1, flags=re.I)
+                  html = re.sub(r'</head>', links + '\n</head>', html, count=1, flags=re.I)
                   page.write_text(html, encoding="utf-8")
           PY
 
