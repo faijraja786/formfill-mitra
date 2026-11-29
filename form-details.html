@@ -374,6 +374,25 @@ async function saveDocument(
    DELETE OLD FILES
 ============================== */
 
+async function deleteCurrentDocument(documentKey){
+    const db = await openDatabase();
+    return new Promise((resolve,reject)=>{
+        const transaction = db.transaction(STORE_NAME,"readwrite");
+        transaction.objectStore(STORE_NAME).delete("current_" + documentKey);
+        let settled = false;
+        const finish = (callback,value)=>{
+            if(settled)return;
+            settled=true;
+            db.close();
+            callback(value);
+        };
+        transaction.oncomplete=()=>finish(resolve);
+        transaction.onerror=()=>finish(reject,transaction.error||new Error("Could not replace the previous document."));
+        transaction.onabort=()=>finish(reject,transaction.error||new Error("Replacing the previous document was interrupted."));
+    });
+}
+
+
 async function clearCurrentDocuments(){
 
     const db =
@@ -569,18 +588,61 @@ async function collectAndSaveFiles(){
         const ext = item.file.name.split(".").pop().toLowerCase();
         if (!allowedTypes.has(item.file.type) && !["pdf","jpg","jpeg","png","webp"].includes(ext)) throw new Error(item.file.name + " is not a supported PDF or image.");
     }
-    await clearCurrentDocuments();
-    const metadata = {};
-    for (let i = 0; i < mapping.length; i++) {
-        const {file,documentKey,documentLabel} = mapping[i];
-        const key = "file_" + (i + 1);
+    const previous = (() => {
+        try {
+            const value = JSON.parse(localStorage.getItem("uploadedDocuments") || "{}");
+            return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+        } catch (_) { return {}; }
+    })();
+    const expectedFormId = String(selectedForm.id || selectedForm.name || "");
+    let keepPrevious = false;
+
+    // If the applicant came back to this page in the same application, keep
+    // files already committed to IndexedDB. File inputs reset on navigation;
+    // clearing the database here would otherwise erase those earlier uploads.
+    if (Object.keys(previous).length) {
+        const db = await openDatabase();
+        try {
+            for (const key of Object.keys(previous)) {
+                const record = await new Promise((resolve,reject)=>{
+                    const tx = db.transaction(STORE_NAME,"readonly");
+                    const request = tx.objectStore(STORE_NAME).get("current_" + key);
+                    request.onsuccess = ()=>resolve(request.result);
+                    request.onerror = ()=>reject(request.error);
+                });
+                if (record && record.file instanceof Blob && String(record.formId || "") === expectedFormId) {
+                    keepPrevious = true;
+                    break;
+                }
+            }
+        } finally { db.close(); }
+    }
+
+    if (!keepPrevious) await clearCurrentDocuments();
+    const metadata = keepPrevious ? { ...previous } : {};
+    let nextIndex = Object.keys(metadata).reduce((max,key)=>{
+        const match = /^file_(\d+)$/.exec(key);
+        return match ? Math.max(max,Number(match[1])) : max;
+    },0);
+
+    for (const {file,documentKey,documentLabel} of mapping) {
+        // Replacing one checklist slot must not remove other documents already
+        // uploaded for this application.
+        for (const [oldKey,oldMeta] of Object.entries(metadata)) {
+            if (String(oldMeta.documentKey || oldKey) === String(documentKey)) {
+                await deleteCurrentDocument(oldKey);
+                delete metadata[oldKey];
+            }
+        }
+        const key = "file_" + (++nextIndex);
         await saveDocument(key, file);
         metadata[key] = { name:file.name, type:file.type, size:file.size, documentKey, documentLabel };
     }
+
     localStorage.setItem("uploadedDocuments", JSON.stringify(metadata));
-    localStorage.setItem("documentsUploaded", mapping.length ? "true" : "false");
+    localStorage.setItem("documentsUploaded", Object.keys(metadata).length ? "true" : "false");
     localStorage.setItem("ocrReady", "true");
-    return mapping.length;
+    return Object.keys(metadata).length;
 }
 
 function showSelectedFiles(){
