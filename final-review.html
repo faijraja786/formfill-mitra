@@ -1138,11 +1138,15 @@ async function handoffToAutofillExtension(portal){
 }
 
 
-function askPortalContinue(message){
- const dialog=document.getElementById("portalContinueDialog"), messageBox=document.getElementById("portalDialogMessage"), cancel=document.getElementById("portalDialogCancel"), proceed=document.getElementById("portalDialogContinue");
- if(!dialog||!messageBox||!cancel||!proceed) return Promise.resolve(false);
+function askPortalContinue(message, options = {}){
+ const dialog=document.getElementById("portalContinueDialog"), messageBox=document.getElementById("portalDialogMessage"), title=document.getElementById("portalDialogTitle"), cancel=document.getElementById("portalDialogCancel"), proceed=document.getElementById("portalDialogContinue");
+ if(!dialog||!messageBox||!title||!cancel||!proceed) return Promise.resolve(false);
+ const previous={title:title.textContent,cancel:cancel.textContent,proceed:proceed.textContent};
+ title.textContent=options.title||"Continue to official portal?";
+ cancel.textContent=options.cancelLabel||"Cancel";
+ proceed.textContent=options.proceedLabel||"Continue";
  messageBox.textContent=message;dialog.hidden=false;
- return new Promise(resolve=>{const finish=value=>{dialog.hidden=true;cancel.removeEventListener("click",onCancel);proceed.removeEventListener("click",onProceed);dialog.removeEventListener("click",onBackdrop);document.removeEventListener("keydown",onKeydown);resolve(value);};const onCancel=()=>finish(false),onProceed=()=>finish(true),onBackdrop=e=>{if(e.target===dialog)finish(false);},onKeydown=e=>{if(e.key==="Escape")finish(false);};cancel.addEventListener("click",onCancel);proceed.addEventListener("click",onProceed);dialog.addEventListener("click",onBackdrop);document.addEventListener("keydown",onKeydown);proceed.focus();});
+ return new Promise(resolve=>{const finish=value=>{dialog.hidden=true;title.textContent=previous.title;cancel.textContent=previous.cancel;proceed.textContent=previous.proceed;cancel.removeEventListener("click",onCancel);proceed.removeEventListener("click",onProceed);dialog.removeEventListener("click",onBackdrop);document.removeEventListener("keydown",onKeydown);resolve(value);};const onCancel=()=>finish(false),onProceed=()=>finish(true),onBackdrop=e=>{if(e.target===dialog)finish(false);},onKeydown=e=>{if(e.key==="Escape")finish(false);};cancel.addEventListener("click",onCancel);proceed.addEventListener("click",onProceed);dialog.addEventListener("click",onBackdrop);document.addEventListener("keydown",onKeydown);proceed.focus();});
 }
 
 function showStatus(message,type){
