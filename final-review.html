@@ -1380,6 +1380,13 @@ async function completeReview(){
                 const proceed = confirm(reason + "\n\nOpen the official portal and use Copy reviewed details / manual-assisted steps?");
                 if (!proceed) return;
             }
+            // Keep Final Review available on touch/mobile devices so users can
+            // switch back to copy each field while the official portal stays open.
+            const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+            if (touchDevice) {
+                showStatus("Your details are ready. Open the official portal using the link above in a new tab. Keep this page open and return here to copy each field into the matching portal field. CAPTCHA, OTP, payment and final submission remain on the official portal.", "success");
+                return;
+            }
             window.location.assign(portal);
         }
     } catch (error) {
