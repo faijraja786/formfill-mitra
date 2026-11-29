@@ -335,40 +335,21 @@ function openDatabase(){
 ============================== */
 
 async function getDocument(key){
-
-    const db =
-        await openDatabase();
-
+    const db = await openDatabase();
     return new Promise(function(resolve,reject){
-
-        const transaction =
-            db.transaction(
-                STORE_NAME,
-                "readonly"
-            );
-
-        const store =
-            transaction.objectStore(
-                STORE_NAME
-            );
-
-        const request =
-            store.get("current_" + key);
-
+        const transaction = db.transaction(STORE_NAME, "readonly");
+        const request = transaction.objectStore(STORE_NAME).get("current_" + key);
         request.onsuccess = function(){
-
-            resolve(request.result);
-
+            const result = request.result;
+            db.close();
+            resolve(result);
         };
-
         request.onerror = function(){
-
-            reject(request.error);
-
+            const error = request.error;
+            db.close();
+            reject(error);
         };
-
     });
-
 }
 
 
@@ -506,7 +487,25 @@ async function startOCR(){
         selectedForm.name || "Selected Form";
     loadFileList();
 
-    const keys = Object.keys(uploadedDocuments);
+    const candidateKeys = Object.keys(uploadedDocuments);
+    const keys = [];
+    // Ignore stale metadata: OCR should only process files that were actually
+    // uploaded and whose Blob still exists in this browser.
+    for (const key of candidateKeys) {
+        try {
+            const record = await getDocument(key);
+            if (record && record.file instanceof Blob && record.file.size > 0) {
+                keys.push(key);
+            } else {
+                delete uploadedDocuments[key];
+            }
+        } catch (error) {
+            console.warn("Skipping unavailable optional upload " + key + ":", error);
+            delete uploadedDocuments[key];
+        }
+    }
+    localStorage.setItem("uploadedDocuments", JSON.stringify(uploadedDocuments));
+    localStorage.setItem("documentsUploaded", keys.length ? "true" : "false");
     if(keys.length === 0){
         setProgress(100, "No documents available.");
         document.getElementById("runAiButton").disabled = false;
@@ -536,12 +535,10 @@ async function startOCR(){
                 let fileName = uploadedDocuments[key] && uploadedDocuments[key].name || key;
                 try{
                     const fileRecord = await getDocument(key);
-                    if(!fileRecord){
-                        ocrResults[key] = {
-                            name: fileName,
-                            status: "manual",
-                            text: "The saved file could not be found in this browser. Go back, upload the document again, and retry."
-                        };
+                    if(!fileRecord || !(fileRecord.file instanceof Blob) || fileRecord.file.size === 0){
+                        // A missing optional file is skipped; it is not treated
+                        // as a required document and must not block other details.
+                        delete uploadedDocuments[key];
                     }else{
                         fileName = fileRecord.name || fileName;
                         const file = fileRecord.file;
