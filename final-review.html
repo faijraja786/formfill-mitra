@@ -1034,18 +1034,39 @@ function loadPortal(){
     const isBiharIncome = selectedForm && selectedForm.id === "bihar-income-certificate";
     const guidance = isBiharIncome
         ? "On the official portal, choose Apply Online → RTPS Services → General Administration Department → Issuance of Income Certificate, then select the correct Block, Sub-Division or District level."
-        : "This link opens the official service entry point. Follow the selected service's instructions and verify every field before submission.";
+        : "This link opens the official service entry point. Follow the selected service instructions and verify every field before submission.";
+    const support = selectedForm.portalSupport || "needs_testing";
+    const supportText = support === "verified_extension"
+        ? "Admin marked this portal as tested with the browser extension. This does not guarantee every browser, mobile device, field or portal session will work."
+        : support === "manual_only"
+        ? "Automatic portal filling is not available for this service. Use the guided manual-assisted steps and copy/paste the reviewed details."
+        : "Automatic portal filling has not been verified for this service yet. Do not assume your details have transferred; use the guided manual-assisted steps.";
 
     box.innerHTML = `
         <div class="warning">
-            <strong>Important:</strong> This opens the official portal entry page, not a pre-filled government form. FormFill Mitra does not claim to have transferred your details into the government website.
+            <strong>Portal support:</strong> ${escapeHTML(supportText)}
             <p>${escapeHTML(guidance)}</p>
-            <p>Enter or verify the details on the official portal yourself. Complete CAPTCHA and OTP there, and submit only after checking the final application.</p>
+            <p>Only use extension autofill if it is installed and available. Otherwise follow the manual-assisted steps. Verify every field on the official portal. Complete CAPTCHA and OTP there, and submit only after checking the final application.</p>
         </div>
+        ${support === "verified_extension" ? "" : '<button type="button" id="copyPortalDetails" class="btn-secondary" style="margin:10px 0;padding:11px 16px;border:0;border-radius:8px;cursor:pointer">Copy reviewed details</button>'}
         <a href="${escapeHTML(validURL)}" target="_blank" rel="noopener noreferrer">
             Open Official ${escapeHTML(selectedForm.name || "Service")} Portal ↗
         </a>
     `;
+    const copyButton = document.getElementById("copyPortalDetails");
+    if(copyButton) copyButton.addEventListener("click", async () => {
+        const answers = getJSON("formData", {});
+        const lines = (Array.isArray(selectedForm.fields) ? selectedForm.fields : []).map(field => {
+            const value = answers[field.key] ?? "";
+            return (field.label || field.key) + ": " + String(value);
+        }).filter(line => !line.endsWith(": "));
+        try {
+            await navigator.clipboard.writeText(lines.join("\n"));
+            copyButton.textContent = "Details copied — paste into the official form";
+        } catch (_) {
+            copyButton.textContent = "Copy unavailable in this browser. Use the reviewed details above.";
+        }
+    });
 }
 
 
@@ -1296,14 +1317,20 @@ async function completeReview(){
         const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
         const portal = isPAN ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html" : (selectedForm.officialLink || selectedForm.link);
         if (portal) {
-            const handoff = await handoffToAutofillExtension(portal);
-            if (handoff !== "stored") {
-                const proceed = confirm("Form Fill Mitra could not hand this application to the browser autofill extension. The official portal will open WITHOUT automatic filling. Continue anyway?");
+            const support = selectedForm.portalSupport || "needs_testing";
+            if (support === "verified_extension") {
+                const handoff = await handoffToAutofillExtension(portal);
+                if (handoff !== "stored") {
+                    const proceed = confirm("The autofill extension is not connected. The official portal will open WITHOUT automatic filling. Continue with manual-assisted steps?");
+                    if (!proceed) return;
+                }
+            } else {
+                const reason = support === "manual_only"
+                    ? "This portal is marked as manual-assisted only. Your details are prepared in Form Fill Mitra, but automatic filling is unavailable."
+                    : "Automatic filling has not been verified for this portal. Your details are prepared, but no automatic transfer will be attempted.";
+                const proceed = confirm(reason + "\n\nOpen the official portal and use Copy reviewed details / manual-assisted steps?");
                 if (!proceed) return;
             }
-            // Same-tab navigation keeps the user on the portal. If this origin
-            // was already granted to the extension, its background worker fills
-            // and verifies after the portal finishes loading.
             window.location.assign(portal);
         }
     } catch (error) {
