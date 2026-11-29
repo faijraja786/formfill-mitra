@@ -1061,7 +1061,7 @@ function loadPortal(){
             return (field.label || field.key) + ": " + String(value);
         }).filter(line => !line.endsWith(": "));
         try {
-            await navigator.clipboard.writeText(lines.join("\\n"));
+            await navigator.clipboard.writeText(lines.join("\n"));
             copyButton.textContent = "Details copied — paste into the official form";
         } catch (_) {
             copyButton.textContent = "Copy unavailable in this browser. Use the reviewed details above.";
@@ -1328,7 +1328,7 @@ async function completeReview(){
                 const reason = support === "manual_only"
                     ? "This portal is marked as manual-assisted only. Your details are prepared in Form Fill Mitra, but automatic filling is unavailable."
                     : "Automatic filling has not been verified for this portal. Your details are prepared, but no automatic transfer will be attempted.";
-                const proceed = confirm(reason + "\\n\\nOpen the official portal and use Copy reviewed details / manual-assisted steps?");
+                const proceed = confirm(reason + "\n\nOpen the official portal and use Copy reviewed details / manual-assisted steps?");
                 if (!proceed) return;
             }
             window.location.assign(portal);
