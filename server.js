@@ -761,10 +761,47 @@ app.post("/api/applications/:id/complete-submission", requireUser, requireProfil
       completedAt: now(),
       updatedAt: now()
     });
-    await writeAudit(req.profile, "application.personal_data_purged", "application", req.params.id, { documentCount: docsSnap.size });
+    try { await writeAudit(req.profile, "application.personal_data_purged", "application", req.params.id, { documentCount: documentSnapshots.length }); } catch (auditError) { console.warn("Application cleanup audit log failed:", auditError.message); }
     return res.json({ ok: true, status: "completed", personalDataDeleted: true, deletedDocuments: documentSnapshots.length });
   } catch (error) {
     console.error("Application personal-data cleanup failed:", error.message);
+    return fail(res, 500, "Application data could not be fully deleted. Please retry or contact support.");
+  }
+});
+
+app.delete("/api/applications/:id", requireUser, requireProfile, async (req, res) => {
+  try {
+    const application = await getAccessibleApplication(req, req.params.id);
+    if (application === false) return fail(res, 403, "You do not have access to this application.");
+    if (!application) return fail(res, 404, "Application not found.");
+    const data = application.data;
+    const isOwner = (req.profile.role === "personal" && data.userId === req.user.uid) ||
+      (req.profile.role === "professional" && data.professionalId === req.user.uid);
+    if (!isOwner) return fail(res, 403, "Only the applicant or the professional who owns this application can delete it.");
+
+    const documentSnapshots = await getAllApplicationDocumentSnapshots(application.ref);
+    const paths = documentSnapshots.map(doc => clean(doc.data().storagePath)).filter(Boolean);
+    if (paths.length && !supabaseStorage) return fail(res, 503, "Temporary document storage is unavailable; application data was not deleted.");
+    if (paths.length) {
+      for (let i = 0; i < paths.length; i += 100) {
+        const { error } = await supabaseStorage.storage.from("applicant-documents").remove(paths.slice(i, i + 100));
+        if (error) throw error;
+      }
+    }
+    for (let i = 0; i < documentSnapshots.length; i += 400) {
+      const batch = db.batch();
+      documentSnapshots.slice(i, i + 400).forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    }
+    await application.ref.delete();
+    try {
+      await writeAudit(req.profile, "application.deleted", "application", req.params.id, { documentCount: documentSnapshots.length });
+    } catch (auditError) {
+      console.warn("Application deletion audit log failed:", auditError.message);
+    }
+    return res.json({ ok: true, deleted: true, deletedDocuments: documentSnapshots.length });
+  } catch (error) {
+    console.error("Application deletion failed:", error.message);
     return fail(res, 500, "Application data could not be fully deleted. Please retry or contact support.");
   }
 });
