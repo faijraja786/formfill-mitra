@@ -299,6 +299,25 @@ async function seedBiharRtpsForms() {
       ]
     },
     {
+      id: "bihar-bcst-talent-search-admit-card",
+      name: "Bihar BCST Talent Search Test Admit Card",
+      category: "Bihar Exams",
+      description: "Prepare your details for the Bihar Council on Science & Technology (BCST) Srinivasa Ramanujan Mathematics / Sir C. V. Raman Science Talent Search Test admit-card service. Keep your registration number and date of birth ready. Only the registration slip is listed as a document. Continue to the official BCST website to find the current admit-card login.",
+      officialLink: "https://bcstpatna.bihar.gov.in/",
+      portalSupport: "manual_only",
+      compatibilityNotes: "Official BCST department website. The current admit-card login path and automated filling have not been verified; use the admit-card link published by BCST and complete login there.",
+      documents: [
+        { key: "bcst_registration_slip", label: "BCST Exam Registration Slip / Registration Proof", required: true }
+      ],
+      fields: [
+        { key: "full_name", label: "Student Full Name (as registered)", type: "text", required: true, options: [] },
+        { key: "registration_number", label: "BCST Registration Number", type: "text", required: true, options: [] },
+        { key: "dob", label: "Date of Birth", type: "date", required: true, options: [] },
+        { key: "class_course", label: "Class", type: "select", required: true, options: ["6", "7", "8", "9", "10", "11", "12"] },
+        { key: "bcst_test_name", label: "Talent Search Test", type: "select", required: true, options: ["Sir C. V. Raman Talent Search Test in Science", "Srinivasa Ramanujan Talent Search Test in Mathematics"] }
+      ]
+    },
+    {
       id: "learner-driving-licence-preparation",
       name: "Learner / Driving Licence Preparation",
       category: "State Government",
