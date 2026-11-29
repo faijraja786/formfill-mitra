@@ -1462,6 +1462,82 @@ const upload = multer({
     callback(null, true);
   }
 });
+const adminFormAiLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 12, standardHeaders: "draft-7", legacyHeaders: false });
+function parseGeminiJson(data) {
+  const output = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+    ? data.candidates[0].content.parts.map(part => part.text || "").join("").trim() : "";
+  return JSON.parse(output.replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, ""));
+}
+app.post("/api/admin/forms/ai-discover", adminFormAiLimiter, requireUser, requireProfile, requireRole("admin"), async (req, res) => {
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return fail(res, 503, "AI form discovery is not configured. Set GEMINI_API_KEY on the backend.");
+  const category = clean(req.body && req.body.category).slice(0, 100);
+  const query = clean(req.body && req.body.query).slice(0, 180);
+  if (!category) return fail(res, 400, "Select a form category first.");
+  const model = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+  const prompt = [
+    "Find currently open or currently listed official application forms/services for the selected category in India.",
+    "Use Google Search grounding and prioritize official government, examination authority, university or recognized institution pages. Do not invent forms, deadlines, URLs, document requirements or status.",
+    "Return JSON only with shape: {forms:[{name,category,officialLink,description,availability,deadline,sourceUrl,requirements:[string]}]}. Return up to 8 useful results.",
+    "Every result must have a sourceUrl and officialLink that are HTTPS. If status/deadline cannot be verified, use 'Verify on official site'. requirements should be brief and explicitly mark uncertain requirements as 'Confirm on official notice'.",
+    "Selected category: " + category,
+    "Additional search: " + query
+  ].join("\n");
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 3000 } })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("AI form discovery failed:", response.status, data.error && data.error.message);
+      return fail(res, response.status === 429 ? 429 : 502, response.status === 429 ? "AI quota reached. Try later." : "AI search could not complete. Try again or search the official portal manually.");
+    }
+    const parsed = parseGeminiJson(data);
+    const forms = (Array.isArray(parsed.forms) ? parsed.forms : []).filter(f => {
+      try { return clean(f.name) && new URL(clean(f.officialLink)).protocol === "https:" && new URL(clean(f.sourceUrl)).protocol === "https:"; } catch (_) { return false; }
+    }).slice(0, 8).map(f => ({
+      name: clean(f.name).slice(0, 180), category: clean(f.category || category).slice(0, 100),
+      officialLink: clean(f.officialLink).slice(0, 1000), description: clean(f.description).slice(0, 1500),
+      availability: clean(f.availability || "Verify on official site").slice(0, 100),
+      deadline: clean(f.deadline || "Verify on official site").slice(0, 100),
+      sourceUrl: clean(f.sourceUrl).slice(0, 1000),
+      requirements: (Array.isArray(f.requirements) ? f.requirements : []).map(x => clean(x).slice(0, 300)).filter(Boolean).slice(0, 12)
+    }));
+    return res.json({ forms, verifyBeforePublish: true });
+  } catch (error) {
+    console.error("AI form discovery parse/request failed:", error.message);
+    return fail(res, 502, "AI search returned an unusable result. Try a narrower category or search term.");
+  }
+});
+app.post("/api/admin/forms/ai-analyze", adminFormAiLimiter, requireUser, requireProfile, requireRole("admin"), upload.single("formFile"), async (req, res) => {
+  if (!req.file) return fail(res, 400, "Upload a PDF or a clear JPG/PNG/WebP form image.");
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return fail(res, 503, "AI form analysis is not configured. Set GEMINI_API_KEY on the backend.");
+  const model = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+  const prompt = [
+    "Analyze this uploaded official application form/notice. Extract only information visible in the file.",
+    "Return JSON only: {name,category,officialLink,description,documents:[{label,required}],fields:[{key,label,type,required,options}],verificationInstructions,paymentInstructions,deadline,confidenceNotes}.",
+    "Do not guess a missing official URL, deadline, fee, document, or field. Leave unknown values blank and add an explanation in confidenceNotes. Use field types only text,email,tel,number,date,textarea,select. Generate simple snake_case field keys. For document and applicant requirements, list all explicit requirements but do not infer sensitive data that is not requested. Mark each document required only when the source clearly says mandatory.",
+    "The result is a draft for admin review; do not claim that it is complete or current. Keep output concise and under 30 fields and 25 documents."
+  ].join("\n");
+  try {
+    const result = await requestGeminiDocumentWithFallback(apiKey, model, prompt, req.file);
+    const data = await result.response.json().catch(() => ({}));
+    if (!result.response.ok) {
+      console.error("AI uploaded-form analysis failed:", result.response.status, data.error && data.error.message);
+      return fail(res, result.response.status === 429 ? 429 : 502, result.response.status === 429 ? "AI quota reached. Try later." : "AI could not read this file. Try a clearer scan or PDF.");
+    }
+    const parsed = parseGeminiJson(data);
+    const documents = (Array.isArray(parsed.documents) ? parsed.documents : []).slice(0, 25).map((d,i)=>({key:clean(d.key || d.label || ("document_"+i)).toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,80),label:clean(d.label).slice(0,120),required:d.required===true})).filter(d=>d.label);
+    const fields = (Array.isArray(parsed.fields) ? parsed.fields : []).slice(0,30).map((f,i)=>({key:clean(f.key || f.label || ("field_"+i)).toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,100),label:clean(f.label).slice(0,160),type:["text","email","tel","number","date","textarea","select"].includes(f.type)?f.type:"text",required:f.required===true,options:Array.isArray(f.options)?f.options.map(x=>clean(x).slice(0,100)).filter(Boolean).slice(0,30):[]})).filter(f=>f.label);
+    return res.json({ draft: { name:clean(parsed.name).slice(0,180), category:clean(parsed.category).slice(0,100), officialLink:clean(parsed.officialLink).slice(0,1000), description:clean(parsed.description).slice(0,2000), documents, fields, verificationInstructions:clean(parsed.verificationInstructions).slice(0,3000), paymentInstructions:clean(parsed.paymentInstructions).slice(0,2000) }, deadline:clean(parsed.deadline).slice(0,100), confidenceNotes:clean(parsed.confidenceNotes).slice(0,1500), reviewRequired:true });
+  } catch (error) {
+    console.error("AI uploaded-form analysis parse/request failed:", error.message);
+    return fail(res, 502, "AI could not extract a valid checklist from this file. Try a clearer scan.");
+  }
+});
+
 const ocrLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
 app.post("/api/ocr/image", ocrLimiter, requireUser, requireProfile, upload.single("document"), async (req, res) => {
   if (!req.file) return fail(res, 400, "Upload one image in the document field.");
