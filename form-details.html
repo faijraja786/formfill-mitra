@@ -575,12 +575,19 @@ function showFileInfo(key){
 async function collectAndSaveFiles(){
     const inputs = Array.from(document.querySelectorAll(".document-upload-input, #additionalDocumentsUpload"));
     const mapping = [];
+    let additionalIndex = 0;
     inputs.forEach(input=>{
-        Array.from(input.files||[]).forEach(file=>mapping.push({
-            file,
-            documentKey:input.dataset.documentKey||"other",
-            documentLabel:input.dataset.documentLabel||"Other / Additional document"
-        }));
+        Array.from(input.files||[]).forEach(file=>{
+            const isAdditional = input.id === "additionalDocumentsUpload";
+            const additionalNumber = isAdditional ? ++additionalIndex : 0;
+            mapping.push({
+                file,
+                // Additional files need distinct keys; otherwise several "other"
+                // uploads overwrite one another or are deduplicated as one file.
+                documentKey: input.dataset.documentKey || (isAdditional ? "other_" + additionalNumber : "other"),
+                documentLabel: input.dataset.documentLabel || (isAdditional ? "Other / Additional document " + additionalNumber : "Other / Additional document")
+            });
+        });
     });
     const allowedTypes = new Set(["application/pdf","image/jpeg","image/png","image/webp"]);
     for (const item of mapping) {
