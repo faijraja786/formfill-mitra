@@ -345,20 +345,24 @@ async function saveDocument(
                 store.put(record);
 
 
-            request.onsuccess =
-                function(){
+            let settled = false;
+            const finish = (callback, value) => {
+                if (settled) return;
+                settled = true;
+                db.close();
+                callback(value);
+            };
 
-                    resolve();
-
-                };
-
-
-            request.onerror =
-                function(){
-
-                    reject(request.error);
-
-                };
+            // Wait for the IndexedDB transaction to COMMIT, not just the
+            // individual put request. Navigating on request.onsuccess can
+            // abort the final file write on slower mobile devices.
+            transaction.oncomplete = () => finish(resolve);
+            transaction.onerror = () => finish(reject, transaction.error || new Error("Could not save the document locally."));
+            transaction.onabort = () => finish(reject, transaction.error || new Error("Document save was interrupted."));
+            request.onerror = () => {
+                try { transaction.abort(); } catch (_) {}
+                finish(reject, request.error || new Error("Could not save the document locally."));
+            };
 
         }
     );
@@ -369,6 +373,25 @@ async function saveDocument(
 /* ==============================
    DELETE OLD FILES
 ============================== */
+
+async function deleteCurrentDocument(documentKey){
+    const db = await openDatabase();
+    return new Promise((resolve,reject)=>{
+        const transaction = db.transaction(STORE_NAME,"readwrite");
+        transaction.objectStore(STORE_NAME).delete("current_" + documentKey);
+        let settled = false;
+        const finish = (callback,value)=>{
+            if(settled)return;
+            settled=true;
+            db.close();
+            callback(value);
+        };
+        transaction.oncomplete=()=>finish(resolve);
+        transaction.onerror=()=>finish(reject,transaction.error||new Error("Could not replace the previous document."));
+        transaction.onabort=()=>finish(reject,transaction.error||new Error("Replacing the previous document was interrupted."));
+    });
+}
+
 
 async function clearCurrentDocuments(){
 
@@ -418,21 +441,26 @@ async function clearCurrentDocuments(){
 
                         cursor.continue();
 
-                    }else{
-
-                        resolve();
-
                     }
 
                 };
 
 
-            request.onerror =
-                function(){
-
-                    reject(request.error);
-
-                };
+            let settled = false;
+            const finish = (callback, value) => {
+                if (settled) return;
+                settled = true;
+                db.close();
+                callback(value);
+            };
+            // Do not report the cleanup complete until all cursor deletes commit.
+            transaction.oncomplete = () => finish(resolve);
+            transaction.onerror = () => finish(reject, transaction.error || new Error("Could not clear previous application files."));
+            transaction.onabort = () => finish(reject, transaction.error || new Error("Clearing previous application files was interrupted."));
+            request.onerror = () => {
+                try { transaction.abort(); } catch (_) {}
+                finish(reject, request.error || new Error("Could not clear previous application files."));
+            };
 
         }
     );
@@ -547,12 +575,19 @@ function showFileInfo(key){
 async function collectAndSaveFiles(){
     const inputs = Array.from(document.querySelectorAll(".document-upload-input, #additionalDocumentsUpload"));
     const mapping = [];
+    let additionalIndex = 0;
     inputs.forEach(input=>{
-        Array.from(input.files||[]).forEach(file=>mapping.push({
-            file,
-            documentKey:input.dataset.documentKey||"other",
-            documentLabel:input.dataset.documentLabel||"Other / Additional document"
-        }));
+        Array.from(input.files||[]).forEach(file=>{
+            const isAdditional = input.id === "additionalDocumentsUpload";
+            const additionalNumber = isAdditional ? ++additionalIndex : 0;
+            mapping.push({
+                file,
+                // Additional files need distinct keys; otherwise several "other"
+                // uploads overwrite one another or are deduplicated as one file.
+                documentKey: input.dataset.documentKey || (isAdditional ? "other_" + additionalNumber : "other"),
+                documentLabel: input.dataset.documentLabel || (isAdditional ? "Other / Additional document " + additionalNumber : "Other / Additional document")
+            });
+        });
     });
     const allowedTypes = new Set(["application/pdf","image/jpeg","image/png","image/webp"]);
     for (const item of mapping) {
@@ -560,18 +595,61 @@ async function collectAndSaveFiles(){
         const ext = item.file.name.split(".").pop().toLowerCase();
         if (!allowedTypes.has(item.file.type) && !["pdf","jpg","jpeg","png","webp"].includes(ext)) throw new Error(item.file.name + " is not a supported PDF or image.");
     }
-    await clearCurrentDocuments();
-    const metadata = {};
-    for (let i = 0; i < mapping.length; i++) {
-        const {file,documentKey,documentLabel} = mapping[i];
-        const key = "file_" + (i + 1);
+    const previous = (() => {
+        try {
+            const value = JSON.parse(localStorage.getItem("uploadedDocuments") || "{}");
+            return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+        } catch (_) { return {}; }
+    })();
+    const expectedFormId = String(selectedForm.id || selectedForm.name || "");
+    let keepPrevious = false;
+
+    // If the applicant came back to this page in the same application, keep
+    // files already committed to IndexedDB. File inputs reset on navigation;
+    // clearing the database here would otherwise erase those earlier uploads.
+    if (Object.keys(previous).length) {
+        const db = await openDatabase();
+        try {
+            for (const key of Object.keys(previous)) {
+                const record = await new Promise((resolve,reject)=>{
+                    const tx = db.transaction(STORE_NAME,"readonly");
+                    const request = tx.objectStore(STORE_NAME).get("current_" + key);
+                    request.onsuccess = ()=>resolve(request.result);
+                    request.onerror = ()=>reject(request.error);
+                });
+                if (record && record.file instanceof Blob && String(record.formId || "") === expectedFormId) {
+                    keepPrevious = true;
+                    break;
+                }
+            }
+        } finally { db.close(); }
+    }
+
+    if (!keepPrevious) await clearCurrentDocuments();
+    const metadata = keepPrevious ? { ...previous } : {};
+    let nextIndex = Object.keys(metadata).reduce((max,key)=>{
+        const match = /^file_(\d+)$/.exec(key);
+        return match ? Math.max(max,Number(match[1])) : max;
+    },0);
+
+    for (const {file,documentKey,documentLabel} of mapping) {
+        // Replacing one checklist slot must not remove other documents already
+        // uploaded for this application.
+        for (const [oldKey,oldMeta] of Object.entries(metadata)) {
+            if (String(oldMeta.documentKey || oldKey) === String(documentKey)) {
+                await deleteCurrentDocument(oldKey);
+                delete metadata[oldKey];
+            }
+        }
+        const key = "file_" + (++nextIndex);
         await saveDocument(key, file);
         metadata[key] = { name:file.name, type:file.type, size:file.size, documentKey, documentLabel };
     }
+
     localStorage.setItem("uploadedDocuments", JSON.stringify(metadata));
-    localStorage.setItem("documentsUploaded", mapping.length ? "true" : "false");
+    localStorage.setItem("documentsUploaded", Object.keys(metadata).length ? "true" : "false");
     localStorage.setItem("ocrReady", "true");
-    return mapping.length;
+    return Object.keys(metadata).length;
 }
 
 function showSelectedFiles(){
