@@ -28,7 +28,7 @@ jobs:
             browser-extension/portal-autofill.js \\
             browser-extension/README.md
 
-      - name: Inject and cache-bust shared UI stylesheets on every frontend page
+      - name: Inject latest UI stylesheets on every frontend page
         env:
           UI_VERSION: ${{ github.sha }}
         run: |
@@ -37,18 +37,12 @@ jobs:
           import re, os
           version = os.environ["UI_VERSION"]
           styles = ("professional-ui.css", "workspace-ui.css")
+          links = "".join(f'<link rel="stylesheet" href="{name}?v={version}">' for name in styles)
           for page in Path(".").glob("*.html"):
               html = page.read_text(encoding="utf-8")
-              for name in styles:
-                  pattern = rf'href=(["\\'])[^"\\']*{re.escape(name)}(?:\\?[^"\\']*)?\\1'
-                  link = f'<link rel="stylesheet" href="{name}?v={version}">'
-                  if re.search(pattern, html, flags=re.I):
-                      html = re.sub(pattern, f'href="{name}?v={version}"', html, flags=re.I)
-                  elif re.search(r'</head>', html, flags=re.I):
-                      html = re.sub(r'</head>', link + '\\n</head>', html, count=1, flags=re.I)
-                  elif re.search(r'<html[^>]*>', html, flags=re.I):
-                      html = re.sub(r'<html[^>]*>', lambda m: m.group(0) + '<head>' + link + '</head>', html, count=1, flags=re.I)
-              page.write_text(html, encoding="utf-8")
+              if re.search(r'</head>', html, flags=re.I):
+                  html = re.sub(r'</head>', links + '\\n</head>', html, count=1, flags=re.I)
+                  page.write_text(html, encoding="utf-8")
           PY
 
       - name: Deploy Hosting to Firebase
