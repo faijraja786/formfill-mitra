@@ -485,8 +485,6 @@ async function startOCR(){
 
     document.getElementById("formName").textContent =
         selectedForm.name || "Selected Form";
-    loadFileList();
-
     const candidateKeys = Object.keys(uploadedDocuments);
     const keys = [];
     // Ignore stale metadata: OCR should only process files that were actually
@@ -506,6 +504,7 @@ async function startOCR(){
     }
     localStorage.setItem("uploadedDocuments", JSON.stringify(uploadedDocuments));
     localStorage.setItem("documentsUploaded", keys.length ? "true" : "false");
+    loadFileList();
     if(keys.length === 0){
         setProgress(100, "No documents available.");
         document.getElementById("runAiButton").disabled = false;
