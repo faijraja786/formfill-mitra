@@ -417,3 +417,109 @@ hr{border:0;border-top:1px solid var(--ffm-line)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* FormFill Mitra visual direction v2 — warm ivory + forest green + graphite.
+   Explicitly replaces the previous sky-blue palette site-wide. */
+:root{
+  color-scheme:light;
+  --ffm-primary:#23624f!important;
+  --ffm-primary-dark:#174b3b!important;
+  --ffm-primary-hover:#174b3b!important;
+  --ffm-sky:#dcebe3!important;
+  --ffm-ink:#202b29!important;
+  --ffm-muted:#6b7772!important;
+  --ffm-line:#e4e5dc!important;
+  --ffm-bg:#f7f6f0!important;
+  --ffm-canvas:#f7f6f0!important;
+  --ffm-surface:#fffefa!important;
+  --ffm-soft:#edf2ec!important;
+  --ffm-navy:#202b29!important;
+  --ffm-navy-2:#293a34!important;
+  --ffm-shadow:0 10px 28px rgba(32,43,41,.07)!important;
+}
+html,body{background:#f7f6f0!important;color:#202b29!important}
+body{font-family:Inter,"DM Sans",ui-sans-serif,system-ui,sans-serif!important}
+h1,h2,h3,h4,.page-title,.section-title{color:#202b29!important}
+p,.muted,.description,small,.subtitle,.sub,.help{color:#6b7772!important}
+a{color:#23624f!important}
+a:hover{color:#174b3b!important}
+header,.header,.topbar,.navbar,.app-header,nav.navbar{
+ background:linear-gradient(112deg,#202b29 0%,#293a34 100%)!important;
+ color:#fffefa!important;border:0!important;box-shadow:0 5px 18px rgba(32,43,41,.12)!important
+}
+header h1,header h2,header h3,header p,header small,header a,
+.header h1,.header h2,.header h3,.header p,.header a,.topbar a,
+.brand,.brand h2,.logo{color:#fffefa!important}
+.logo span,.brand span{color:#c8a477!important}
+button,.btn,.btn-primary,.primary-btn,.submit-btn,.header-btn,input[type=submit],
+input[type=button],.primary,.continue,.add,.small-btn.primary{
+ border-radius:9px!important;box-shadow:none!important
+}
+.btn-primary,.primary-btn,.submit-btn,input[type=submit],.primary,.continue,
+button.primary,.catalog-card button:not(:disabled),.small-btn.primary,
+body:has(> main.card) #authForm>button{
+ background:#23624f!important;background-image:none!important;
+ color:#fffefa!important;border:1px solid #23624f!important
+}
+button:hover,.btn:hover,.btn-primary:hover,.primary-btn:hover,.submit-btn:hover,
+input[type=submit]:hover,.primary:hover,.continue:hover,.add:hover{
+ background-color:#174b3b!important;box-shadow:0 5px 13px rgba(35,98,79,.16)!important
+}
+.btn-secondary,.secondary-btn,.btn-outline,button.secondary,.small-btn.ghost{
+ color:#34443d!important;background:#f0f1e9!important;border:1px solid #dfe2d8!important
+}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{
+ border-color:#d9ded5!important;color:#202b29!important;background:#fffefa!important
+}
+input:focus,select:focus,textarea:focus{
+ border-color:#548b72!important;outline:3px solid rgba(35,98,79,.12)!important;
+ box-shadow:0 0 0 3px rgba(35,98,79,.10)!important
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:3px solid rgba(35,98,79,.24)!important
+}
+th{background:#edf0e8!important;color:#3a4a42!important}
+::selection{background:#dcebe3!important;color:#202b29!important}
+.form-info,.security-notice,.info-box,.upload-info{
+ background:#edf2ec!important;border-left-color:#548b72!important
+}
+.notice{background:#f8f0e3!important;border-left-color:#c49a63!important}
+.badge.success,.status.success,.status-complete,.account-vault-status{
+ color:#23624f!important;background:#e5efe7!important
+}
+.progress-fill,.progress-bar{background:#548b72!important}
+.back-arrow-btn{color:#23624f!important;border-color:#d9ded5!important;background:#fffefa!important}
+.back-arrow-btn:hover{background:#edf2ec!important;border-color:#a8c4b2!important}
+
+/* Homepage's bespoke landing page uses custom classes outside the shared system. */
+.topbar{background:rgba(255,254,250,.96)!important;color:#202b29!important;border-bottom:1px solid #e4e5dc!important}
+.topbar .brand,.topbar .brand span{color:#202b29!important}
+.topbar .brand-mark{background:linear-gradient(145deg,#548b72,#23624f)!important;box-shadow:0 5px 13px rgba(35,98,79,.20)!important}
+.navlinks,.navlinks a{color:#65736c!important}
+.navlinks a:hover{color:#23624f!important}
+.menu-toggle{color:#23624f!important;border-color:#e0e4da!important}
+.hero{background:radial-gradient(ellipse at 80% 18%,#e9eee5 0,transparent 38%),linear-gradient(180deg,#fbfaf6,#fffefa)!important}
+h1 em{color:#23624f!important}
+.kicker{border-color:#dce5d9!important;background:#edf2ec!important;color:#23624f!important}
+.kicker i{background:#548b72!important}
+.photo-main,.hero-art{background:#e9eee5!important}
+.float-panel,.workspace,.step,.feature{background:#fffefa!important;border-color:#e4e5dc!important;box-shadow:0 7px 24px rgba(32,43,41,.06)!important}
+.file-icon,.step-no,.feature-icon,.trust-dots span{background:#edf2ec!important;color:#23624f!important}
+.file-check,.status-chip{color:#23624f!important}
+.workspace:hover,.feature:hover{border-color:#b7cbbd!important;box-shadow:0 14px 30px rgba(32,43,41,.09)!important}
+.text-link,.eyebrow{color:#23624f!important}
+.section.tint{background:#f0f1e9!important}
+.bottom-cta{background:linear-gradient(110deg,#e9eee5,#f4f2e9)!important;border-color:#dce5d9!important}
+.bottom-cta h2{color:#202b29!important}
+.footer{border-color:#e4e5dc!important}
+body:has(> main.card){
+ background:radial-gradient(ellipse at 15% 10%,#e9eee5 0,transparent 42%),linear-gradient(180deg,#fbfaf6,#f0f1e9)!important
+}
+body:has(> main.card) > main.card{background:#fffefa!important;border-color:#e4e5dc!important;box-shadow:0 14px 38px rgba(32,43,41,.08)!important}
+body:has(> main.card) .logo span{color:#23624f!important}
+body:has(> main.card) .toggle-password{background:#edf2ec!important;color:#23624f!important}
+body:has(> main.card) .forgot{color:#23624f!important}
+@media(max-width:760px){
+ .navlinks{background:#fffefa!important;border-color:#e4e5dc!important}
+}
