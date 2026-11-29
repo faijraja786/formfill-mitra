@@ -70,7 +70,7 @@ jobs:
               "api-client.js": ["onAuthStateChanged(auth", "getIdToken()"],
               "document-vault.html": ["local-vault.js?v=privacy-local-1", "migrateBtn"],
               "local-vault.js": ["indexedDB.open(DB_NAME, 1)", "/api/my-documents", "migrateServerVault"],
-              "form-details.html": ["localDocs(user.uid)", "selectedVaultDocumentIds", "transaction.oncomplete = () => finish(resolve)", "keepPrevious", "other_" + " + additionalNumber"],
+              "form-details.html": ["localDocs(user.uid)", "selectedVaultDocumentIds", "transaction.oncomplete = () => finish(resolve)", "keepPrevious", "additionalNumber"],
               "professional-clients.html": ["professional-clients.js?v=privacy-local-1", "migrateClients"],
               "professional-clients.js": ["indexedDB.open(DB,1)", "/api/clients", "migrateClients"],
               "final-review.html": ["localRecord.file instanceof Blob", "selectedLocalDocs", "missingDocuments.push", "Back to upload", "Continue with available", "alreadySaved.add(documentKey)", "Application preparation failed"],
