@@ -551,10 +551,7 @@ button:disabled{
                 Important:
             </strong>
 
-            FormFill Mitra does not control final submission on an official government or examination portal. Verify all
-            final submission does not control final submission.
-            Final submission Verify all details on the official portal before submission.
-            information on the official portal before submitting.
+            FormFill Mitra does not submit applications on government or examination portals. Open the official portal, verify every detail, complete any required CAPTCHA, OTP, e-sign or payment there, and submit only when you are satisfied that the information is correct.
 
         </div>
 
@@ -570,6 +567,17 @@ button:disabled{
 </div>
 
 
+
+<div id="portalContinueDialog" class="ffm-dialog-backdrop" hidden>
+  <section class="ffm-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" aria-describedby="portalDialogMessage">
+    <h2 id="portalDialogTitle">Continue to official portal?</h2>
+    <p id="portalDialogMessage"></p>
+    <div class="ffm-dialog-actions"><button type="button" id="portalDialogCancel" class="btn-secondary">Cancel</button><button type="button" id="portalDialogContinue" class="btn-success">Continue</button></div>
+  </section>
+</div>
+<style>
+.ffm-dialog-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:18px}.ffm-dialog-backdrop[hidden]{display:none!important}.ffm-dialog{width:min(100%,520px);max-height:85vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.25);color:#172033}.ffm-dialog h2{font-size:clamp(19px,4vw,24px);margin:0 0 12px;line-height:1.3}.ffm-dialog p{font-size:16px;line-height:1.55;margin:0 0 22px;overflow-wrap:anywhere}.ffm-dialog-actions{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap}.ffm-dialog-actions button{min-height:44px;min-width:96px;padding:10px 16px;border-radius:10px}@media(max-width:420px){.ffm-dialog{padding:18px}.ffm-dialog-actions{display:grid;grid-template-columns:1fr 1fr}.ffm-dialog-actions button{width:100%}}
+</style>
 <script>
 
 /* =========================================================
@@ -960,33 +968,11 @@ function loadPortal(){
         );
 
     const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
-    if (isPAN) {
-        box.innerHTML = '<div class="warning"><strong>Individual PAN application:</strong> For an Indian individual, choose “New Application” and “Individual” on the official Protean page (Form 93 under the current rules). Do not choose a company/entity category. Review the details, complete verification, and pay only on the official provider website. FormFill Mitra cannot transfer your draft into that website or submit the government application.</div><a href="https://onlineservices.proteantech.in/paam/endUserRegisterContact.html" target="_blank" rel="noopener noreferrer">Open official Protean PAN application ↗</a><p class="small">The provider may ask you to enter the details again. Current fee is shown by the provider. Do not apply if a PAN has already been allotted.</p>';
-        return;
-    }
-
-    const link =
-        selectedForm &&
-        (selectedForm.officialLink || selectedForm.link)
-        ? (selectedForm.officialLink || selectedForm.link)
-        : "";
-
-
-    if(!link){
-
-        box.innerHTML = `
-
-            <div class="empty">
-
-                Official portal link is not configured
-                by Admin yet.
-
-            </div>
-
-        `;
-
-        return;
-    }
+    const link = isPAN
+        ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"
+        : (selectedForm && (selectedForm.officialLink || selectedForm.link)
+            ? (selectedForm.officialLink || selectedForm.link)
+            : "");
 
 
     /*
@@ -1032,7 +1018,9 @@ function loadPortal(){
 
 
     const isBiharIncome = selectedForm && selectedForm.id === "bihar-income-certificate";
-    const guidance = isBiharIncome
+    const guidance = isPAN
+        ? "For an individual PAN application, select the correct individual application option on the official Protean portal. Verify every value there; payment and final submission remain on the official provider website."
+        : isBiharIncome
         ? "On the official portal, choose Apply Online → RTPS Services → General Administration Department → Issuance of Income Certificate, then select the correct Block, Sub-Division or District level."
         : "This link opens the official service entry point. Follow the selected service instructions and verify every field before submission.";
     const support = selectedForm.portalSupport || "needs_testing";
@@ -1099,7 +1087,7 @@ function loadPortal(){
     if(copyButton) copyButton.addEventListener("click", async () => {
         const lines = mobileRows.map(item => item.label + ": " + item.value);
         try {
-            await navigator.clipboard.writeText(lines.join("\\n"));
+            await navigator.clipboard.writeText(lines.join("\n"));
             copyButton.textContent = "All details copied — paste into the official form";
         } catch (_) {
             copyButton.textContent = "Clipboard unavailable. Copy individual fields below.";
@@ -1147,6 +1135,14 @@ async function handoffToAutofillExtension(portal){
         window.postMessage({ type: "FFM_AUTOFILL_HANDOFF", version: 1, payload }, location.origin);
         setTimeout(() => finish("not-connected"), 2500);
     });
+}
+
+
+function askPortalContinue(message){
+ const dialog=document.getElementById("portalContinueDialog"), messageBox=document.getElementById("portalDialogMessage"), cancel=document.getElementById("portalDialogCancel"), proceed=document.getElementById("portalDialogContinue");
+ if(!dialog||!messageBox||!cancel||!proceed) return Promise.resolve(false);
+ messageBox.textContent=message;dialog.hidden=false;
+ return new Promise(resolve=>{const finish=value=>{dialog.hidden=true;cancel.removeEventListener("click",onCancel);proceed.removeEventListener("click",onProceed);dialog.removeEventListener("click",onBackdrop);document.removeEventListener("keydown",onKeydown);resolve(value);};const onCancel=()=>finish(false),onProceed=()=>finish(true),onBackdrop=e=>{if(e.target===dialog)finish(false);},onKeydown=e=>{if(e.key==="Escape")finish(false);};cancel.addEventListener("click",onCancel);proceed.addEventListener("click",onProceed);dialog.addEventListener("click",onBackdrop);document.addEventListener("keydown",onKeydown);proceed.focus();});
 }
 
 function showStatus(message,type){
@@ -1370,14 +1366,14 @@ async function completeReview(){
             if (support === "verified_extension") {
                 const handoff = await handoffToAutofillExtension(portal);
                 if (handoff !== "stored") {
-                    const proceed = confirm("The autofill extension is not connected. The official portal will open WITHOUT automatic filling. Continue with manual-assisted steps?");
+                    const proceed = await askPortalContinue("The autofill extension is not connected. The official portal will open without automatic filling. Continue with the manual-assisted steps?");
                     if (!proceed) return;
                 }
             } else {
                 const reason = support === "manual_only"
                     ? "This portal is marked as manual-assisted only. Your details are prepared in Form Fill Mitra, but automatic filling is unavailable."
                     : "Automatic filling has not been verified for this portal. Your details are prepared, but no automatic transfer will be attempted.";
-                const proceed = confirm(reason + "\n\nOpen the official portal and use Copy reviewed details / manual-assisted steps?");
+                const proceed = await askPortalContinue(reason + " Open the official portal and use Copy reviewed details / manual-assisted steps?");
                 if (!proceed) return;
             }
             // Keep Final Review available on touch/mobile devices so users can

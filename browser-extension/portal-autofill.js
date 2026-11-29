@@ -76,7 +76,7 @@
     if (el.labels) for (const label of el.labels) labels.push(label.innerText || label.textContent || "");
     const parentLabel = el.closest("label");
     if(parentLabel) labels.push(parentLabel.innerText || parentLabel.textContent || "");
-    const labelledBy = (el.getAttribute("aria-labelledby") || "").split(/\\s+/).filter(Boolean);
+    const labelledBy = (el.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean);
     for (const id of labelledBy) {
       const node = document.getElementById(id);
       if (node) labels.push(node.innerText || node.textContent || "");
