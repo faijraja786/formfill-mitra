@@ -47,7 +47,7 @@ jobs:
                       flags=re.I
                   )
               elif re.search(r'</head>', html, flags=re.I):
-                  html = re.sub(r'</head>', link + '\\n</head>', html, count=1, flags=re.I)
+                  html = re.sub(r'</head>', link + '\n</head>', html, count=1, flags=re.I)
               elif re.search(r'<html[^>]*>', html, flags=re.I):
                   html = re.sub(r'<html[^>]*>', lambda m: m.group(0) + '<head>' + link + '</head>', html, count=1, flags=re.I)
               else:
