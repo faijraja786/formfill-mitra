@@ -1227,6 +1227,8 @@ async function completeReview(){
     }
 
     const button = document.querySelector(".btn-success");
+    let uploadedDocumentCount = 0;
+    const missingDocuments = [];
     if(button){ button.disabled = true; button.textContent = "Saving securely…"; }
 
     try {
@@ -1300,59 +1302,94 @@ async function completeReview(){
             try {
                 for (const docId of vaultDocumentIds) {
                     const meta = selectedLocalDocs.find(doc => String(doc.id) === String(docId));
-                    if (!meta || existingKeys.has(meta.documentKey)) continue;
+                    if (!meta) {
+                        missingDocuments.push("Saved document " + String(docId));
+                        continue;
+                    }
+                    if (existingKeys.has(meta.documentKey)) continue;
+                    if (!localDB.objectStoreNames.contains("documents")) {
+                        missingDocuments.push(meta.name || meta.documentKey || "Saved document");
+                        continue;
+                    }
                     const localRecord = await new Promise((resolve, reject) => {
                         const tx = localDB.transaction("documents", "readonly");
                         const request = tx.objectStore("documents").get(docId);
                         request.onsuccess = () => resolve(request.result);
                         request.onerror = () => reject(request.error);
                     });
-                    if (!localRecord || !(localRecord.file instanceof Blob)) throw new Error("Saved local document is missing. Open My Documents and verify the file.");
+                    if (!localRecord || !(localRecord.file instanceof Blob)) {
+                        missingDocuments.push(meta.name || meta.documentKey || "Saved document");
+                        continue;
+                    }
                     const formData = new FormData();
                     formData.append("document", localRecord.file, localRecord.name || meta.name || "document");
                     formData.append("documentKey", String(meta.documentKey || localRecord.documentKey || "other"));
                     await apiRequest("/api/applications/" + encodeURIComponent(applicationId) + "/documents", { method: "POST", body: formData });
                     existingKeys.add(meta.documentKey);
+                    uploadedDocumentCount++;
                 }
             } finally { localDB.close(); }
         }
-        localStorage.removeItem("currentApplicant");
-        localStorage.removeItem("professionalApplicant");
 
         if (documentKeys.length) {
             const existing = await apiRequest("/api/applications/" + encodeURIComponent(applicationId) + "/documents");
             const alreadySaved = new Set((existing.documents || []).map(doc => doc.documentKey));
             for (const key of documentKeys) {
-                if (alreadySaved.has(key)) continue;
-                const openRequest = indexedDB.open("FormFillMitraDB", 1);
-                const db = await new Promise((resolve, reject) => {
-                    openRequest.onsuccess = () => resolve(openRequest.result);
-                    openRequest.onerror = () => reject(openRequest.error);
-                });
-                if (!db.objectStoreNames.contains("documents")) {
-                    db.close();
-                    throw new Error("A selected document could not be found in browser storage. Please upload it again.");
+                const meta = uploaded[key] || {};
+                const documentKey = String(meta.documentKey || key);
+                if (alreadySaved.has(documentKey)) continue;
+                let db = null;
+                let record = null;
+                try {
+                    const openRequest = indexedDB.open("FormFillMitraDB", 1);
+                    db = await new Promise((resolve, reject) => {
+                        openRequest.onsuccess = () => resolve(openRequest.result);
+                        openRequest.onerror = () => reject(openRequest.error);
+                    });
+                    if (db.objectStoreNames.contains("documents")) {
+                        record = await new Promise((resolve, reject) => {
+                            const tx = db.transaction("documents", "readonly");
+                            const request = tx.objectStore("documents").get("current_" + key);
+                            request.onsuccess = () => resolve(request.result);
+                            request.onerror = () => reject(request.error);
+                        });
+                    }
+                } catch (readError) {
+                    console.warn("Could not read selected upload " + key + ":", readError);
+                } finally {
+                    if (db) db.close();
                 }
-                const record = await new Promise((resolve, reject) => {
-                    const tx = db.transaction("documents", "readonly");
-                    const request = tx.objectStore("documents").get("current_" + key);
-                    request.onsuccess = () => resolve(request.result);
-                    request.onerror = () => reject(request.error);
-                });
-                db.close();
+
                 if (!record || !(record.file instanceof Blob)) {
-                    throw new Error("The file for " + key.replace(/_/g, " ") + " is missing. Please upload it again.");
+                    missingDocuments.push(meta.documentLabel || meta.name || key.replace(/_/g, " "));
+                    continue;
                 }
                 const formData = new FormData();
                 formData.append("document", record.file, record.name || (key + ".bin"));
-                formData.append("documentKey", String(uploaded[key] && uploaded[key].documentKey || key));
+                formData.append("documentKey", documentKey);
                 await apiRequest("/api/applications/" + encodeURIComponent(applicationId) + "/documents", {
                     method: "POST",
                     body: formData
                 });
+                alreadySaved.add(documentKey);
+                uploadedDocumentCount++;
             }
         }
 
+        if (missingDocuments.length) {
+            const uniqueMissing = [...new Set(missingDocuments)];
+            const proceed = await askPortalContinue(
+                "These selected file(s) could not be found in this browser: " + uniqueMissing.join(", ") + ". Your applicant details and available documents are saved. Missing files are NOT attached. Choose Back to upload to add them, or Continue with available files if they are not needed.",
+                { title: "Some documents are unavailable", cancelLabel: "Back to upload", proceedLabel: "Continue with available" }
+            );
+            if (!proceed) {
+                location.href = "form-details.html";
+                return;
+            }
+        }
+
+        localStorage.removeItem("currentApplicant");
+        localStorage.removeItem("professionalApplicant");
         localStorage.removeItem("selectedVaultDocumentIds");
         localStorage.removeItem("currentClientId");
         localStorage.removeItem("uploadedDocuments");
@@ -1360,9 +1397,10 @@ async function completeReview(){
         localStorage.setItem("applicationReviewStatus", "preparation");
         localStorage.setItem("finalReviewCompleted", "true");
         showStatus(
-            "Preparation record and " + (documentKeys.length + vaultDocumentIds.length) + " document(s) saved securely. Reference: " + applicationId + ". Government submission is NOT complete yet. Continue on the official portal and save its acknowledgement number.",
+            "Preparation record and " + uploadedDocumentCount + " available document(s) saved securely. Reference: " + applicationId + ". " + (missingDocuments.length ? missingDocuments.length + " missing file(s) were skipped; you can attach them on the official portal if required. " : "") + "Government submission is NOT complete yet.",
             "success"
         );
+        if(button){ button.disabled = true; button.textContent = "Preparation Saved"; }
         const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
         const portal = isPAN ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html" : (selectedForm.officialLink || selectedForm.link);
         if (portal) {
@@ -1390,8 +1428,13 @@ async function completeReview(){
             window.location.assign(portal);
         }
     } catch (error) {
-        console.error("Application submission failed:", error);
-        showStatus(error.message || "Application could not be submitted. Please try again.", "error");
+        console.error("Application preparation failed:", error);
+        showStatus(error.message || "Application could not be saved. Your existing local details have been kept. Please retry.", "error");
+    } finally {
+        if (button && localStorage.getItem("finalReviewCompleted") !== "true") {
+            button.disabled = false;
+            button.textContent = "✓ Confirm & Continue";
+        }
     } finally {
         if(button){ button.disabled = false; button.textContent = "✓ Confirm & Continue"; }
     }
