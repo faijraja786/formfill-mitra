@@ -602,15 +602,15 @@ async function collectAndSaveFiles(){
         } catch (_) { return {}; }
     })();
     const expectedFormId = String(selectedForm.id || selectedForm.name || "");
-    let keepPrevious = false;
+    const validPrevious = {};
 
-    // If the applicant came back to this page in the same application, keep
-    // files already committed to IndexedDB. File inputs reset on navigation;
-    // clearing the database here would otherwise erase those earlier uploads.
+    // Only retain metadata whose actual Blob still exists in IndexedDB.
+    // Old/stale keys (for example file_3 when only two files were uploaded)
+    // must never be counted as another selected document.
     if (Object.keys(previous).length) {
         const db = await openDatabase();
         try {
-            for (const key of Object.keys(previous)) {
+            for (const [key, meta] of Object.entries(previous)) {
                 const record = await new Promise((resolve,reject)=>{
                     const tx = db.transaction(STORE_NAME,"readonly");
                     const request = tx.objectStore(STORE_NAME).get("current_" + key);
@@ -618,15 +618,20 @@ async function collectAndSaveFiles(){
                     request.onerror = ()=>reject(request.error);
                 });
                 if (record && record.file instanceof Blob && String(record.formId || "") === expectedFormId) {
-                    keepPrevious = true;
-                    break;
+                    validPrevious[key] = {
+                        ...(meta && typeof meta === "object" ? meta : {}),
+                        name: record.name || (meta && meta.name) || key,
+                        type: record.type || (meta && meta.type) || record.file.type || "",
+                        size: record.size || (meta && meta.size) || record.file.size,
+                        documentKey: record.documentKey || (meta && meta.documentKey) || key
+                    };
                 }
             }
         } finally { db.close(); }
     }
 
-    if (!keepPrevious) await clearCurrentDocuments();
-    const metadata = keepPrevious ? { ...previous } : {};
+    if (!Object.keys(validPrevious).length) await clearCurrentDocuments();
+    const metadata = { ...validPrevious };
     let nextIndex = Object.keys(metadata).reduce((max,key)=>{
         const match = /^file_(\d+)$/.exec(key);
         return match ? Math.max(max,Number(match[1])) : max;
