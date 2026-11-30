@@ -55,7 +55,7 @@
     }
     const isAdmin = role === "admin";
     const adminOnly = new Set(["ai-assistant.html", "staff-management.html", "task-management.html"]);
-    const personalOnly = new Set(["document-vault.html", "profile.html"]);
+    const personalOnly = new Set(["profile.html"]);
     if (page === "form-catalog.html" && role === "admin") { redirect("form-management.html"); return; }
     if (page === "subscription.html" && role === "admin") { redirect("subscription-management.html"); return; }
 
@@ -70,7 +70,7 @@
 
     localStorage.setItem("isLoggedIn", "true");
     localStorage.setItem("loginType", role);
-    if (isAdmin) localStorage.setItem("ffm_admin_user", user.email || "faijraja28@gmail.com");
+    if (isAdmin) localStorage.setItem("ffm_admin_user", "Admin");
     else localStorage.removeItem("ffm_admin_user");
 
     const dashboard = role === "admin" ? "admin-panel.html" : role === "professional" ? "professional-dashboard.html" : "personal-dashboard.html";
@@ -130,6 +130,20 @@
     });
     drawer.appendChild(nav);
 
+    const account = document.createElement("section");
+    account.className = "ffm-shell-account";
+    account.innerHTML = '<div class="ffm-shell-account-title">Account</div><strong></strong><small></small>';
+    account.querySelector("strong").textContent = user.displayName || profile.displayName || "Signed-in account";
+    account.querySelector("small").textContent = user.email || "Email hidden";
+    if (!isAdmin) {
+      const documents = document.createElement("a");
+      documents.href = "document-vault.html";
+      documents.className = "ffm-shell-account-docs";
+      documents.textContent = "My Documents";
+      account.appendChild(documents);
+    }
+    drawer.appendChild(account);
+
     const bottom = document.createElement("div");
     bottom.className = "ffm-shell-bottom";
     const logout = document.createElement("button");
@@ -187,6 +201,10 @@
       .ffm-shell-nav{display:grid;gap:6px;padding-top:18px}
       .ffm-shell-nav a{padding:12px;border-radius:10px;text-decoration:none;color:#29415f;font-weight:700}
       .ffm-shell-nav a:hover,.ffm-shell-nav a.active{background:#edf5ff;color:#1769e8}
+      .ffm-shell-account{margin-top:18px;padding:15px;border:1px solid #e4ded3;border-radius:12px;background:#f5f2eb;display:grid;gap:6px;overflow-wrap:anywhere}
+      .ffm-shell-account-title{font-size:10px;font-weight:850;letter-spacing:1.2px;text-transform:uppercase;color:#0f5b50}
+      .ffm-shell-account strong{font-size:14px;color:#182b2b}.ffm-shell-account small{font-size:12px;color:#66736e}
+      .ffm-shell-account-docs{display:block;margin-top:7px;padding:10px;border-radius:8px;background:#0f5b50;color:#fffdf8!important;text-decoration:none;font-size:13px;font-weight:750}
       .ffm-shell-bottom{margin-top:auto;border-top:1px solid #e7eef8;padding-top:14px}
       .ffm-shell-bottom button{width:100%;padding:12px;border:0;border-radius:10px;background:#fff1f1;color:#b42318;font-weight:750;text-align:left;cursor:pointer}
       @media(max-width:640px){.ffm-shell-header{grid-template-columns:44px minmax(0,1fr) auto!important;min-height:66px!important;padding:10px 14px!important}.ffm-shell-brand{font-size:18px}.ffm-shell-page-title h1{font-size:18px}}
