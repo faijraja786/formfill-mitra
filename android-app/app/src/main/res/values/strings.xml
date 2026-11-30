@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Form Fill Mitra</string>
+    <string name="autofill_service_name">Form Fill Mitra Autofill</string>
+</resources>
