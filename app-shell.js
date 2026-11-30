@@ -96,7 +96,7 @@
     const toggle = document.createElement("button");
     toggle.className = "ffm-shell-toggle";
     toggle.type = "button";
-    toggle.textContent = "☰";
+    toggle.innerHTML = '<span class="ffm-menu-bars" aria-hidden="true"><i></i><i></i><i></i></span>';
     toggle.setAttribute("aria-label", "Open navigation menu");
     toggle.setAttribute("aria-expanded", "false");
 
@@ -187,7 +187,7 @@
     const style = document.createElement("style");
     style.textContent = `
       .ffm-shell-header{display:grid!important;grid-template-columns:48px minmax(0,1fr) auto!important;align-items:center!important;gap:16px!important;min-height:72px!important;padding:12px clamp(16px,4vw,42px)!important;background:#fff!important;border-bottom:1px solid #dce7f7!important;box-shadow:0 3px 18px rgba(25,72,130,.06)!important}
-      .ffm-shell-toggle{grid-column:1;grid-row:1;width:44px;height:44px;border:1px solid #dce7f7;border-radius:12px;background:#edf5ff;color:#1769e8;font-size:23px;cursor:pointer}
+      .ffm-shell-toggle{grid-column:1;grid-row:1;width:44px;height:44px;border:1px solid #dce7f7;border-radius:12px;background:#edf5ff;color:#1769e8;cursor:pointer;display:flex;align-items:center;justify-content:center}.ffm-menu-bars{display:flex;flex-direction:column;gap:5px;width:20px}.ffm-menu-bars i{display:block;width:20px;height:2px;border-radius:2px;background:#1769e8}
       .ffm-shell-page-title{grid-column:2;grid-row:1;min-width:0}
       .ffm-shell-page-title h1,.ffm-shell-page-title h2{margin:0}.ffm-shell-page-title p{margin:0;color:#64748b;font-size:13px}
       .ffm-shell-brand{grid-column:3;grid-row:1;white-space:nowrap;text-decoration:none!important;font-size:22px;font-weight:850;letter-spacing:-.6px;color:#17345f!important}
