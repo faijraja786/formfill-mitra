@@ -1,4 +1,77 @@
 /* Shared authenticated application shell for internal FormFill Mitra pages. */
+async function loadAccountSummary(account, user, isAdmin) {
+  const appCount = account.querySelector("#ffm-account-app-count");
+  const docCount = account.querySelector("#ffm-account-doc-count");
+  const docList = account.querySelector("#ffm-account-docnames");
+  const setText = (node, value) => { if (node) node.textContent = String(value); };
+  const documentLabels = {
+    aadhaar_card:"Aadhaar Card", pan_card:"PAN Card", voter_id:"Voter ID", passport:"Passport",
+    driving_license:"Driving Licence", birth_certificate:"Birth Certificate", domicile_certificate:"Domicile Certificate",
+    ration_card:"Ration Card", bank_passbook:"Bank Passbook / Account Proof", disability_certificate:"Disability Certificate",
+    identity_proof:"Identity Proof", address_proof:"Address Proof", photograph:"Photograph", signature:"Signature",
+    education:"Education Document", caste_certificate:"Caste Certificate", income_proof:"Income Supporting Document", other:"Other Document"
+  };
+  try {
+    const [{ apiRequest }] = await Promise.all([import("./api-client.js")]);
+    if (isAdmin) {
+      const data = await apiRequest("/api/forms");
+      setText(appCount, (data.forms || []).length);
+      if (appCount && appCount.nextElementSibling) appCount.nextElementSibling.textContent = "Managed forms";
+    } else {
+      const data = await apiRequest("/api/applications");
+      setText(appCount, (data.applications || []).length);
+    }
+  } catch (error) {
+    setText(appCount, "—");
+    console.warn("Account application summary unavailable:", error);
+  }
+  try {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("FormFillMitraDB", 1);
+      request.onupgradeneeded = event => {
+        if (!event.target.result.objectStoreNames.contains("documents")) event.target.result.createObjectStore("documents", { keyPath: "id" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const docs = await new Promise((resolve, reject) => {
+      const tx = db.transaction("documents", "readonly");
+      const request = tx.objectStore("documents").getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+      tx.oncomplete = () => db.close();
+    });
+    const mine = docs.filter(doc => doc.ownerUid === user.uid && String(doc.id || "").startsWith("vault_"));
+    setText(docCount, mine.length);
+    docList.replaceChildren();
+    if (!mine.length) {
+      const item = document.createElement("li");
+      item.textContent = "No documents saved in this browser yet.";
+      docList.appendChild(item);
+    } else {
+      mine.sort((a,b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0,8).forEach(doc => {
+        const item = document.createElement("li");
+        const type = documentLabels[doc.documentKey] || "Supporting Document";
+        item.textContent = type + " — " + (doc.name || "Untitled file");
+        docList.appendChild(item);
+      });
+      if (mine.length > 8) {
+        const more = document.createElement("li");
+        more.textContent = "and " + (mine.length - 8) + " more…";
+        docList.appendChild(more);
+      }
+    }
+  } catch (error) {
+    setText(docCount, "—");
+    docList.replaceChildren();
+    const item = document.createElement("li");
+    item.textContent = "Document list is unavailable in this browser.";
+    docList.appendChild(item);
+    console.warn("Account document summary unavailable:", error);
+  }
+}
+
+
 (async function () {
   const page = location.pathname.split("/").pop() || "index.html";
   if (document.body.dataset.ffmShell === "ready") return;
@@ -132,26 +205,24 @@
 
     const account = document.createElement("section");
     account.className = "ffm-shell-account";
-    account.innerHTML = '<div class="ffm-shell-account-title">Account</div><strong></strong><small></small>';
-    account.querySelector("strong").textContent = user.displayName || profile.displayName || "Signed-in account";
-    account.querySelector("small").textContent = user.email || "Email hidden";
+    account.innerHTML = '<div class="ffm-shell-account-title">Account</div><strong class="ffm-account-name"></strong><small class="ffm-account-email"></small><div class="ffm-account-stats" aria-live="polite"><div><b id="ffm-account-app-count">—</b><span>Applications</span></div><div><b id="ffm-account-doc-count">—</b><span>Saved documents</span></div></div><div class="ffm-account-docnames"><span class="ffm-account-subtitle">Your saved documents</span><ul id="ffm-account-docnames"><li>Loading document list…</li></ul></div>';
+    account.querySelector(".ffm-account-name").textContent = user.displayName || profile.displayName || "Signed-in account";
+    account.querySelector(".ffm-account-email").textContent = user.email || "Email hidden";
     if (!isAdmin) {
       const documents = document.createElement("a");
       documents.href = "document-vault.html";
       documents.className = "ffm-shell-account-docs";
-      documents.textContent = "My Documents";
+      documents.textContent = "Manage My Documents";
       account.appendChild(documents);
     }
-    drawer.appendChild(account);
-
-    const bottom = document.createElement("div");
-    bottom.className = "ffm-shell-bottom";
     const logout = document.createElement("button");
     logout.type = "button";
-    logout.textContent = "↪  Log Out";
+    logout.className = "ffm-account-logout";
+    logout.textContent = "Log out";
     logout.addEventListener("click", async () => {
-      if (!confirm("Are you sure you want to log out?")) return;
+      if (!confirm("Log out of Form Fill Mitra?")) return;
       logout.disabled = true;
+      logout.textContent = "Signing out…";
       try {
         await signOut(auth);
         clearLocalSession();
@@ -159,11 +230,13 @@
       } catch (error) {
         console.error("Sign-out failed:", error);
         logout.disabled = false;
+        logout.textContent = "Log out";
         alert("We could not sign you out. Please try again.");
       }
     });
-    bottom.appendChild(logout);
-    drawer.appendChild(bottom);
+    account.appendChild(logout);
+    drawer.appendChild(account);
+    loadAccountSummary(account, user, isAdmin);
     document.body.append(backdrop, drawer);
 
     const close = () => {
@@ -194,16 +267,16 @@
       .ffm-shell-brand span{color:#1769e8}
       .ffm-shell-backdrop{position:fixed;z-index:90;inset:0;background:rgba(15,35,65,.34);opacity:0;visibility:hidden;transition:.2s}
       .ffm-shell-backdrop.open{opacity:1;visibility:visible}
-      .ffm-shell-drawer{position:fixed;z-index:91;inset:0 auto 0 0;width:min(310px,86vw);padding:20px;background:#fff;box-shadow:12px 0 35px rgba(20,55,100,.16);transform:translateX(-105%);transition:transform .22s ease;display:flex;flex-direction:column}
+      .ffm-shell-drawer{position:fixed;z-index:91;inset:0 auto 0 0;width:min(340px,90vw);padding:20px;background:#fff;box-shadow:12px 0 35px rgba(20,55,100,.16);transform:translateX(-105%);transition:transform .22s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
       .ffm-shell-drawer.open{transform:translateX(0)}
       .ffm-shell-drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #e7eef8}
       .ffm-shell-drawer-head button{width:36px;height:36px;border:0;border-radius:9px;background:#f1f5fb;color:#526783;font-size:24px;cursor:pointer}
       .ffm-shell-nav{display:grid;gap:6px;padding-top:18px}
       .ffm-shell-nav a{padding:12px;border-radius:10px;text-decoration:none;color:#29415f;font-weight:700}
       .ffm-shell-nav a:hover,.ffm-shell-nav a.active{background:#edf5ff;color:#1769e8}
-      .ffm-shell-account{margin-top:18px;padding:15px;border:1px solid #e4ded3;border-radius:12px;background:#f5f2eb;display:grid;gap:6px;overflow-wrap:anywhere}
+      .ffm-shell-account{margin-top:18px;padding:15px;border:1px solid #d9e3d7;border-radius:14px;background:#f7f6f0;display:grid;gap:7px;overflow-wrap:anywhere}
       .ffm-shell-account-title{font-size:10px;font-weight:850;letter-spacing:1.2px;text-transform:uppercase;color:#0f5b50}
-      .ffm-shell-account strong{font-size:14px;color:#182b2b}.ffm-shell-account small{font-size:12px;color:#66736e}
+      .ffm-shell-account strong{font-size:14px;color:#182b2b}.ffm-shell-account small{font-size:12px;color:#66736e}.ffm-account-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.ffm-account-stats div{padding:10px;border:1px solid #e3e5da;border-radius:9px;background:#fffdf8;display:grid;gap:3px}.ffm-account-stats b{font-size:21px;color:#0f5b50}.ffm-account-stats span,.ffm-account-subtitle{font-size:10px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;color:#68746b}.ffm-account-docnames ul{padding:7px 0 0 17px;margin:0;display:grid;gap:5px}.ffm-account-docnames li{font-size:11px;line-height:1.4;color:#49584f;overflow-wrap:anywhere}.ffm-account-logout{margin-top:10px;width:100%;padding:11px 12px;border:1px solid #f0c9c6;border-radius:9px;background:#fff2f1;color:#a12820;font-size:13px;font-weight:800;text-align:left;cursor:pointer}.ffm-account-logout:disabled{opacity:.65;cursor:wait}
       .ffm-shell-account-docs{display:block;margin-top:7px;padding:10px;border-radius:8px;background:#0f5b50;color:#fffdf8!important;text-decoration:none;font-size:13px;font-weight:750}
       .ffm-shell-bottom{margin-top:auto;border-top:1px solid #e7eef8;padding-top:14px}
       .ffm-shell-bottom button{width:100%;padding:12px;border:0;border-radius:10px;background:#fff1f1;color:#b42318;font-weight:750;text-align:left;cursor:pointer}
