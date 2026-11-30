@@ -7,7 +7,7 @@ The Android app is the mobile companion to the existing Form Fill Mitra website.
 1. Open the Form Fill Mitra workspace from the Android app. The existing responsive website opens in a Chrome Custom Tab, so its sign-in, document upload, OCR, form catalogue, application review and account workflows remain the source of truth.
 2. Complete the existing upload and review flow on the website.
 3. On Final Review, tap **Open in Form Fill Mitra App & Autofill**. The signed-in website asks the backend for a short-lived, single-use handoff token. Only that token is passed through the formfillmitra://handoff app link.
-4. The Android app exchanges the token with the backend over HTTPS. The backend returns the reviewed application once and atomically deletes the token record. The app stores the temporary handoff in encrypted local preferences and opens the HTTPS official portal.
+4. The Android app exchanges the token in an HTTPS POST body (not a URL) with the backend. The backend returns the reviewed application once and atomically deletes the token record. The app stores the temporary handoff in encrypted local preferences and opens the HTTPS official portal.
 5. On a supported browser field, choose **Form Fill Mitra** once. Android supplies one dataset containing all matching values it can identify on that page.
 
 ## Included
