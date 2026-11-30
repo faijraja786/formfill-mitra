@@ -25,10 +25,9 @@ jobs:
           java-version: "17"
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: "20.0"
-          tools: "platform-tools"
-          accept-android-sdk-licenses: true
+          
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
       - name: Install Android platform and build tools
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       - name: Set up Gradle
@@ -37,3 +36,9 @@ jobs:
           gradle-version: "8.9"
       - name: Assemble debug APK
         run: gradle --project-dir android-app assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: form-fill-mitra-debug-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
