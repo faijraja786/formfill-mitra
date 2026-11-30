@@ -219,7 +219,12 @@ class FormFillAutofillService : AutofillService() {
     }
 
     private fun normalize(value: String): String =
-        Normalizer.normalize(value, Normalizer.Form.NFD)
+        Normalizer.normalize(
+            Regex("([a-z0-9])([A-Z])").replace(value) { match ->
+                "${match.groupValues[1]}_${match.groupValues[2]}"
+            },
+            Normalizer.Form.NFD
+        )
             .replace(Regex("\\p{Mn}+"), "")
             .lowercase()
             .replace(Regex("[^a-z0-9\\u0900-\\u097f]+"), "_")
