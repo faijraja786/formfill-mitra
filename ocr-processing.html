@@ -795,7 +795,7 @@ function continueToApplicant(){
     localStorage.setItem("ocrApplicantSuggestions", JSON.stringify(merged));
     localStorage.setItem("ocrResults", JSON.stringify(ocrResults || {}));
     localStorage.setItem("ocrCompleted", "true");
-    location.href = "applicant-details.html";
+    location.href = "form-filling.html";
 }
 
 
@@ -866,7 +866,7 @@ document.getElementById("manualButton").addEventListener("click", function(){
     localStorage.setItem("ocrResults", JSON.stringify({}));
     localStorage.removeItem("ocrApplicantSuggestions");
     localStorage.setItem("ocrCompleted", "true");
-    location.href = "applicant-details.html";
+    location.href = "form-filling.html";
 });
 
 /* Initialize without sending any image until consent is checked. */
