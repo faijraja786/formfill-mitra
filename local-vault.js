@@ -9,7 +9,7 @@ const status = document.getElementById("status");
 const form = document.getElementById("uploadForm");
 const saveBtn = document.getElementById("saveBtn");
 const labels = {
-  identity_proof:"Identity Proof", address_proof:"Address Proof", photograph:"Photograph",
+  identity_proof:"General Identity Proof", aadhaar_card:"Aadhaar Card", pan_card:"PAN Card", voter_id:"Voter ID", passport:"Passport", driving_license:"Driving Licence", birth_certificate:"Birth Certificate", domicile_certificate:"Domicile Certificate", ration_card:"Ration Card", bank_passbook:"Bank Passbook / Account Proof", disability_certificate:"Disability Certificate", address_proof:"General Address Proof", photograph:"Photograph",
   signature:"Signature", education:"Education Document", caste_certificate:"Caste Certificate",
   income_proof:"Income Supporting Document", other:"Other Supporting Document"
 };
