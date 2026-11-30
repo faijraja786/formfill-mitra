@@ -13,7 +13,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
 import org.json.JSONObject
-import java.util.Base64
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 
 class MainActivity : Activity() {
     private lateinit var store: ProfileStore
@@ -21,7 +22,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val WEBSITE_URL = "https://form-fill-mitra.web.app/"
-        private const val MAX_HANDOFF_BYTES = 24000
+        private const val API_URL = "https://form-fill-mitra-api.onrender.com"
         private const val MAX_HANDOFF_AGE_MS = 3 * 60 * 60 * 1000L
     }
 
@@ -41,29 +42,60 @@ class MainActivity : Activity() {
     private fun handleHandoff(incoming: Intent?) {
         val uri = incoming?.data ?: return
         if (uri.scheme != "formfillmitra" || uri.host != "handoff") return
-        try {
-            val encoded = uri.getQueryParameter("payload") ?: throw IllegalArgumentException("Application handoff data is missing.")
-            val decoded = String(Base64.getUrlDecoder().decode(encoded), Charsets.UTF_8)
-            if (decoded.toByteArray(Charsets.UTF_8).size > MAX_HANDOFF_BYTES) {
-                throw IllegalArgumentException("This application has too many fields for a secure mobile handoff. Please use the website's manual assistant.")
-            }
-            val payload = JSONObject(decoded)
-            val portal = payload.optString("officialLink", "")
-            val scheme = Uri.parse(portal).scheme
-            if (scheme != "https" && scheme != "http") {
-                throw IllegalArgumentException("The official portal link is invalid. Open it from Form Fill Mitra after reviewing the application.")
-            }
-            if (!payload.has("applicant") || !payload.has("answers")) {
-                throw IllegalArgumentException("Application details are incomplete. Return to Final Review and try again.")
-            }
-            store.savePendingApplication(decoded)
-            status.text = "Application received securely on this device. Open the official portal and choose Form Fill Mitra from the Autofill suggestion."
-            Toast.makeText(this, "Application ready for Autofill", Toast.LENGTH_LONG).show()
-            openExternalPortal(portal)
-        } catch (error: Exception) {
-            status.text = error.message ?: "Could not receive this application."
-            Toast.makeText(this, status.text, Toast.LENGTH_LONG).show()
+        val token = uri.getQueryParameter("token") ?: run {
+            status.text = "Application handoff token is missing. Return to Final Review and try again."
+            return
         }
+        if (!Regex("^[a-f0-9]{64}$").matches(token)) {
+            status.text = "Application handoff token is invalid. Return to Final Review and try again."
+            return
+        }
+        status.text = "Receiving your reviewed application securely…"
+        Thread {
+            var connection: HttpsURLConnection? = null
+            try {
+                val endpoint = URL("$API_URL/api/mobile-handoffs/$token")
+                connection = (endpoint.openConnection() as HttpsURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-store")
+                }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) {
+                    val message = try { JSONObject(responseText).optString("error", "The handoff expired or was already used.") }
+                        catch (_: Exception) { "The handoff expired or was already used." }
+                    throw IllegalStateException(message)
+                }
+                val payload = JSONObject(responseText).optJSONObject("payload")
+                    ?: throw IllegalStateException("The application data could not be read.")
+                val decoded = payload.toString()
+                val portal = payload.optString("officialLink", "")
+                val parsedPortal = Uri.parse(portal)
+                if (parsedPortal.scheme != "https" || parsedPortal.host.isNullOrBlank() || !parsedPortal.userInfo.isNullOrBlank()) {
+                    throw IllegalStateException("Only secure HTTPS official portal links are supported.")
+                }
+                if (!payload.has("applicant") || !payload.has("answers")) {
+                    throw IllegalStateException("Application details are incomplete. Return to Final Review and try again.")
+                }
+                store.savePendingApplication(decoded)
+                runOnUiThread {
+                    status.text = "Application received. Open the official portal and choose Form Fill Mitra from the Autofill suggestion."
+                    Toast.makeText(this, "Application ready for Autofill", Toast.LENGTH_LONG).show()
+                    openExternalPortal(portal)
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    status.text = error.message ?: "Could not receive this application."
+                    Toast.makeText(this, status.text, Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     private fun render() {
@@ -155,7 +187,7 @@ class MainActivity : Activity() {
 
     private fun openExternalPortal(url: String) {
         val parsed = Uri.parse(url)
-        if (parsed.scheme != "https" && parsed.scheme != "http") return
+        if (parsed.scheme != "https" || parsed.host.isNullOrBlank() || !parsed.userInfo.isNullOrBlank()) return
         startActivity(Intent(Intent.ACTION_VIEW, parsed))
     }
 
