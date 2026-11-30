@@ -1125,11 +1125,13 @@ function loadForm(){
     // the applicant only for common identity/contact/address details here.
     // Other portal-specific fields remain available to the official portal.
     const essentialGroups = ["full_name","father_name","mother_name","dob","gender","mobile","email","state","district","village_city","pin","full_address","category"];
-    const essentialAliases = essentialGroups.flatMap(group => [group, ...(aliases[group] || [])]).map(normalizeKey);
+    const essentialAliases = essentialGroups.flatMap(group => [group, ...(aliases[group] || [])])
+        .map(normalizeKey).filter(alias => alias !== "name" && alias !== "address");
     const visibleFields = fields.filter(field => {
         const candidates = [field.key, field.autofill, field.autofillKey, field.label, field.name]
             .map(normalizeKey).filter(Boolean);
         return candidates.some(candidate =>
+            candidate === "name" || candidate === "address" ||
             essentialAliases.some(alias => candidate === alias || (alias.length > 3 && candidate.includes(alias)))
         );
     });
