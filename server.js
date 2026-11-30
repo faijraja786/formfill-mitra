@@ -905,27 +905,6 @@ app.get("/api/clients", requireUser, requireProfile, requireRole("professional")
     return fail(res, 500, "Could not load clients.");
   }
 });
-app.post("/api/clients", requireUser, requireProfile, requireRole("professional"), async (req, res) => {
-  const body = req.body || {};
-  const name = clean(body.name);
-  if (!name || name.length > 160) return fail(res, 400, "Enter a valid client name.");
-  const data = {
-    professionalId: req.user.uid, name,
-    email: clean(body.email).slice(0, 200),
-    phone: clean(body.phone).slice(0, 40),
-    address: clean(body.address).slice(0, 1000),
-    notes: clean(body.notes).slice(0, 1000),
-    status: "active", createdAt: now(), updatedAt: now()
-  };
-  try {
-    const ref = await db.collection("clients").add(data);
-    await writeAudit(req.profile, "client.created", "client", ref.id);
-    return res.status(201).json({ client: { id: ref.id, ...data } });
-  } catch (error) {
-    console.error("Client create failed:", error.message);
-    return fail(res, 500, "Could not save client.");
-  }
-});
 app.patch("/api/clients/:id", requireUser, requireProfile, requireRole("professional"), async (req, res) => {
   const body = req.body || {};
   const updates = {};
