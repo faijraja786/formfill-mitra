@@ -1451,24 +1451,32 @@ async function completeReview(){
         const portal = isPAN ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html" : (selectedForm.officialLink || selectedForm.link);
         if (portal) {
             const support = selectedForm.portalSupport || "needs_testing";
-            if (support === "verified_extension") {
+            if (support === "manual_only") {
+                const proceed = await askPortalContinue("This portal is configured for manual assistance. Form Fill Mitra cannot autofill it. Open the official portal and use the reviewed details?");
+                if (!proceed) return;
+            } else {
+                // Attempt extension handoff for every non-manual portal. The
+                // previous code only handed off when admins had pre-marked a
+                // portal as verified, so all default needs_testing forms skipped
+                // autofill completely. Permission and field matching remain
+                // user-controlled in the extension.
                 const handoff = await handoffToAutofillExtension(portal);
                 if (handoff !== "stored") {
-                    const proceed = await askPortalContinue("The autofill extension is not connected. The official portal will open without automatic filling. Continue with the manual-assisted steps?");
+                    const reason = support === "verified_extension"
+                        ? "The Form Fill Mitra extension is not connected."
+                        : "This portal's autofill has not been verified yet, and the extension is not connected.";
+                    const proceed = await askPortalContinue(reason + " Open the official portal without automatic filling?");
+                    if (!proceed) return;
+                } else if (support !== "verified_extension") {
+                    const proceed = await askPortalContinue("Autofill will be attempted by the extension, but this portal has not been verified. Review every field carefully. Continue to the official portal?");
                     if (!proceed) return;
                 }
-            } else {
-                const reason = support === "manual_only"
-                    ? "This portal is marked as manual-assisted only. Your details are prepared in Form Fill Mitra, but automatic filling is unavailable."
-                    : "Automatic filling has not been verified for this portal. Your details are prepared, but no automatic transfer will be attempted.";
-                const proceed = await askPortalContinue(reason + " Open the official portal and use Copy reviewed details / manual-assisted steps?");
-                if (!proceed) return;
             }
             // Keep Final Review available on touch/mobile devices so users can
             // switch back to copy each field while the official portal stays open.
             const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
             if (touchDevice) {
-                showStatus("Your details are ready. Open the official portal using the link above in a new tab. Keep this page open and return here to copy each field into the matching portal field. CAPTCHA, OTP, payment and final submission remain on the official portal.", "success");
+                showStatus("Your details are prepared. On supported desktop Chrome, open the Form Fill Mitra extension on the official portal and choose Fill & Verify. Mobile browsers generally cannot run this extension, so use the manual copy assistant. CAPTCHA, OTP, payment and submission stay on the official portal.", "success");
                 return;
             }
             window.location.assign(portal);
