@@ -31,8 +31,12 @@ jobs:
           version = os.environ["UI_VERSION"]
           styles = ("professional-ui.css", "workspace-ui.css")
           links = "".join(f'<link rel="stylesheet" href="{name}?v={version}">' for name in styles)
+          emoji_pattern = re.compile(r"[\\U0001F000-\\U0001FAFF\\U0001FC00-\\U0001FFFD\\u2600-\\u27BF\\uFE0F\\u200D\\U0001F1E6-\\U0001F1FF\\U0001F3FB-\\U0001F3FF]+")
           for page in Path(".").glob("*.html"):
               html = page.read_text(encoding="utf-8")
+              # Strip decorative emoji from every rendered HTML page and inline script.
+              html = emoji_pattern.sub("", html)
+              html = re.sub(r"[ \\t]{2,}", " ", html)
               if re.search(r'</head>', html, flags=re.I):
                   html = re.sub(r'</head>', links + '\n</head>', html, count=1, flags=re.I)
                   page.write_text(html, encoding="utf-8")
