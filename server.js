@@ -3,7 +3,9 @@ const cors = require("cors");
 const helmet = require("helmet");
 const multer = require("multer");
 const rateLimit = require("express-rate-limit");
-const admin = require("firebase-admin");
+const { initializeApp, cert } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
+const { getFirestore, FieldPath, FieldValue } = require("firebase-admin/firestore");
 const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 
@@ -44,8 +46,8 @@ try {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (raw) {
     const serviceAccount = JSON.parse(raw);
-    admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
-    db = admin.firestore();
+    initializeApp({ credential: cert(serviceAccount) });
+    db = getFirestore();
     firebaseReady = true;
   }
 } catch (error) {
@@ -60,7 +62,7 @@ const safeDoc = snap => ({ id: snap.id, ...snap.data() });
 async function getAllApplicationDocumentSnapshots(applicationRef) {
   const snapshots = [];
   let query = applicationRef.collection("documents")
-    .orderBy(admin.firestore.FieldPath.documentId())
+    .orderBy(FieldPath.documentId())
     .limit(100);
   while (true) {
     const page = await query.get();
@@ -76,7 +78,7 @@ async function requireUser(req, res, next) {
   const match = (req.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
   if (!match) return fail(res, 401, "Authentication required.");
   try {
-    req.user = await admin.auth().verifyIdToken(match[1]);
+    req.user = await getAuth().verifyIdToken(match[1]);
     if (req.user.email_verified !== true) return fail(res, 403, "Verify your email address before using this service.");
     const profileSnap = await db.collection("profiles").doc(req.user.uid).get();
     req.profile = profileSnap.exists ? profileSnap.data() : null;
@@ -772,9 +774,9 @@ app.post("/api/applications/:id/complete-submission", requireUser, requireProfil
       await batch.commit();
     }
     await application.ref.update({
-      applicant: admin.firestore.FieldValue.delete(),
-      answers: admin.firestore.FieldValue.delete(),
-      reviewNotes: admin.firestore.FieldValue.delete(),
+      applicant: FieldValue.delete(),
+      answers: FieldValue.delete(),
+      reviewNotes: FieldValue.delete(),
       personalDataPurged: true,
       status: "completed",
       completedAt: now(),
@@ -985,7 +987,7 @@ app.post("/api/staff/assign-role", requireUser, requireProfile, requireRole("adm
   const email = clean(req.body && req.body.email).toLowerCase();
   if (!email || !email.includes("@") || email === ADMIN_EMAIL) return fail(res, 400, "Enter a valid staff email.");
   try {
-    const authUser = await admin.auth().getUserByEmail(email);
+    const authUser = await getAuth().getUserByEmail(email);
     const ref = db.collection("profiles").doc(authUser.uid);
     const existing = await ref.get();
     if (existing.exists && existing.data().role === "admin") return fail(res, 403, "Administrator role cannot be changed.");
@@ -1737,7 +1739,7 @@ async function purgeExpiredApplicationData() {
     // Page through the entire collection. A fixed first-page limit silently
     // left applications after the first 1,000 records outside the retention job.
     let query = db.collection("applications")
-      .orderBy(admin.firestore.FieldPath.documentId())
+      .orderBy(FieldPath.documentId())
       .limit(200);
     while (true) {
       const snap = await query.get();
@@ -1768,9 +1770,9 @@ async function purgeExpiredApplicationData() {
         await batch.commit();
       }
       await appSnap.ref.update({
-        applicant: admin.firestore.FieldValue.delete(),
-        answers: admin.firestore.FieldValue.delete(),
-        reviewNotes: admin.firestore.FieldValue.delete(),
+        applicant: FieldValue.delete(),
+        answers: FieldValue.delete(),
+        reviewNotes: FieldValue.delete(),
         personalDataPurged: true,
         personalDataExpired: true,
         personalDataPurgedAt: now(),
