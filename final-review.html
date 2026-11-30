@@ -1076,6 +1076,7 @@ function loadPortal(){
             <p>Verify every field on the official portal. Complete CAPTCHA and OTP there, and submit only after checking the final application.</p>
         </div>
         <button type="button" id="copyPortalDetails" class="btn-secondary" style="margin:10px 0;padding:11px 16px;border:0;border-radius:8px;cursor:pointer">Copy all reviewed details</button>
+        <button type="button" id="sendToAndroidApp" class="btn-success" style="display:none;margin:10px 0;padding:11px 16px;border:0;border-radius:8px;cursor:pointer">Open in Form Fill Mitra App & Autofill</button>
         <section class="security" style="margin:12px 0;padding:14px;border-radius:10px">
             <h3 style="margin:0 0 8px">Mobile field-by-field assistant</h3>
             <p style="margin:0 0 12px">Open the official portal, return to this page for each field, tap Copy, then paste into the matching field. Your data stays in this browser session.</p>
@@ -1087,6 +1088,36 @@ function loadPortal(){
             Open Official ${escapeHTML(selectedForm.name || "Service")} Portal ↗
         </a>
     `;
+    const androidButton = document.getElementById("sendToAndroidApp");
+    if (androidButton && /Android/i.test(navigator.userAgent)) {
+        androidButton.style.display = "inline-flex";
+        androidButton.addEventListener("click", () => {
+            const payload = {
+                formName: selectedForm && selectedForm.name || "Application",
+                officialLink: validURL,
+                applicant: applicantData,
+                answers,
+                fields: formFields
+            };
+            try {
+                const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
+                    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+                if (encoded.length > 24000) {
+                    showStatus("This application contains too much data for the secure Android handoff. Use the mobile copy assistant below.", "error");
+                    return;
+                }
+                androidButton.disabled = true;
+                androidButton.textContent = "Opening Form Fill Mitra App…";
+                window.location.href = "formfillmitra://handoff?payload=" + encoded;
+                setTimeout(() => {
+                    androidButton.disabled = false;
+                    androidButton.textContent = "Open in Form Fill Mitra App & Autofill";
+                }, 2500);
+            } catch (error) {
+                showStatus("Could not prepare the Android Autofill handoff. Use the mobile copy assistant below.", "error");
+            }
+        });
+    }
     const copyButton = document.getElementById("copyPortalDetails");
     if(copyButton) copyButton.addEventListener("click", async () => {
         const lines = mobileRows.map(item => item.label + ": " + item.value);
