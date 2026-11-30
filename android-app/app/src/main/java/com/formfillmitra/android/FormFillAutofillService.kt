@@ -128,7 +128,7 @@ class FormFillAutofillService : AutofillService() {
         val aliases = listOf(
             listOf("first_name", "firstname", "given_name", "fname", "प्रथम_नाम"),
             listOf("last_name", "lastname", "surname", "family_name", "lname", "उपनाम"),
-            listOf("full_name", "fullname", "applicant_name", "candidate_name", "name", "आवेदक_का_नाम"),
+            listOf("full_name", "fullname", "applicant_name", "candidate_name", "student_name", "name_of_applicant", "आवेदक_का_नाम"),
             listOf("father_name", "fathername", "guardian_name", "पिता_का_नाम"),
             listOf("mother_name", "mothername", "माता_का_नाम"),
             listOf("husband_name", "पति_का_नाम"),
