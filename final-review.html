@@ -1064,6 +1064,7 @@ function loadPortal(){
         }
         return "";
     };
+    const missingPortalFields = checkRequiredFormFields();
     const mobileRows = formFields.map(field => ({
         label: field.label || field.name || field.key || "Application field",
         value: getReviewedValue(field)
@@ -1072,7 +1073,8 @@ function loadPortal(){
         <div class="warning">
             <strong>Portal support:</strong> ${escapeHTML(supportText)}
             <p>${escapeHTML(guidance)}</p>
-            <p>Desktop autofill requires the Form Fill Mitra browser extension and permission for this official portal. On Android/mobile, use the field-by-field copy assistant below; a normal website cannot type directly into another app or browser tab.</p>
+            ${missingPortalFields.length ? `<p><strong>Still missing:</strong> ${escapeHTML(missingPortalFields.slice(0,8).join(", "))}${missingPortalFields.length>8 ? " and " + (missingPortalFields.length-8) + " more" : ""}. These portal-specific fields are not asked on the short details screen; complete them on the official portal if it requires them.</p>` : ""}
+            <p>Desktop autofill requires the Form Fill Mitra browser extension and permission for this official portal. On Android/mobile, use the Form Fill Mitra Autofill service when the Android system offers it, or use the field-by-field copy assistant. A normal website cannot type directly into another app or browser tab.</p>
             <p>Verify every field on the official portal. Complete CAPTCHA and OTP there, and submit only after checking the final application.</p>
         </div>
         <button type="button" id="copyPortalDetails" class="btn-secondary" style="margin:10px 0;padding:11px 16px;border:0;border-radius:8px;cursor:pointer">Copy all reviewed details</button>
@@ -1284,10 +1286,14 @@ async function getOnlyAvailableUploadedDocuments(){
 
 async function completeReview(){
 
+    // Do not force applicants to complete every admin-defined portal field
+    // on this page. Missing portal-specific values are disclosed above and
+    // can be entered on the official service when it requests them.
     const missingFields = checkRequiredFormFields();
     if(missingFields.length){
-        showStatus("Please complete these required fields in Form Fill Mitra before continuing: " + missingFields.slice(0,8).join(", ") + (missingFields.length>8 ? " and " + (missingFields.length-8) + " more." : "."), "error");
-        return;
+        localStorage.setItem("missingPortalFields", JSON.stringify(missingFields));
+    } else {
+        localStorage.removeItem("missingPortalFields");
     }
 
     const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
