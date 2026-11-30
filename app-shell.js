@@ -77,8 +77,8 @@
     const links = role === "admin"
       ? [["Dashboard","admin-panel.html"],["Form Management","form-management.html"],["Subscription & Payment","subscription-management.html"],["Staff Management","staff-management.html"],["Task Management","task-management.html"],["Activity Monitoring","activity-monitoring.html"],["AI Assistant","ai-assistant.html"]]
       : role === "professional"
-        ? [["Dashboard","professional-dashboard.html"],["Applications","my-applications.html"],["Activity Monitoring","activity-monitoring.html"],["Browse Forms","form-catalog.html"],["Subscription","subscription.html"]]
-        : [["Dashboard","personal-dashboard.html"],["My Applications","my-applications.html"],["Document Vault","document-vault.html"],["My Profile","profile.html"],["Browse Forms","form-catalog.html"],["Subscription","subscription.html"]];
+        ? [["Dashboard","professional-dashboard.html"],["Applications","my-applications.html"],["Activity Monitoring","activity-monitoring.html"],["Browse Forms","form-catalog.html"],["Subscription","subscription.html"],["My Documents","document-vault.html"]]
+        : [["Dashboard","personal-dashboard.html"],["My Applications","my-applications.html"],["My Documents","document-vault.html"],["My Profile","profile.html"],["Browse Forms","form-catalog.html"],["Subscription","subscription.html"]];
 
     const header = document.querySelector("header") || (() => {
       const node = document.createElement("header");
