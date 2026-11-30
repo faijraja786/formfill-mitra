@@ -6,8 +6,8 @@ The Android app is the mobile companion to the existing Form Fill Mitra website.
 
 1. Open the Form Fill Mitra workspace from the Android app. The existing responsive website opens in a Chrome Custom Tab, so its sign-in, document upload, OCR, form catalogue, application review and account workflows remain the source of truth.
 2. Complete the existing upload and review flow on the website.
-3. On Final Review, tap **Open in Form Fill Mitra App & Autofill**. The website sends the reviewed applicant data, answers, field definitions and official HTTPS portal URL to the Android app through the formfillmitra://handoff deep link.
-4. The Android app stores the temporary handoff in encrypted local preferences and opens the official portal.
+3. On Final Review, tap **Open in Form Fill Mitra App & Autofill**. The signed-in website asks the backend for a short-lived, single-use handoff token. Only that token is passed through the formfillmitra://handoff app link.
+4. The Android app exchanges the token with the backend over HTTPS. The backend returns the reviewed application once and atomically deletes the token record. The app stores the temporary handoff in encrypted local preferences and opens the HTTPS official portal.
 5. On a supported browser field, choose **Form Fill Mitra** once. Android supplies one dataset containing all matching values it can identify on that page.
 
 ## Included
@@ -26,7 +26,8 @@ The Android app is the mobile companion to the existing Form Fill Mitra website.
 - The Autofill suggestion is user-selected. The service fills all matching fields in the selected dataset; it cannot guarantee every field on every portal.
 - CAPTCHA, OTP, e-signature, payment and final submission remain manual and on the official portal.
 - The app does not claim that a government application has been submitted or approved.
-- The deep-link handoff is local to the device and capped at 24 KB. If the application is larger, use the website's mobile copy assistant.
+- The handoff token is single-use and expires after 3 minutes. The app's encrypted local copy expires after 3 hours. The handoff payload is limited to 20 KB; if larger, use the website's mobile copy assistant.
+- The app link contains only a random token, not applicant details. The token should still be treated as private and should not be shared.
 - Website documents remain governed by the existing website storage and privacy flows. Only the temporary reviewed form payload is stored by the Android app.
 - This build still requires device/browser testing across target official portals, privacy review and Play Store compliance checks before public release.
 
