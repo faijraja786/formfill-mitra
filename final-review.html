@@ -1517,11 +1517,30 @@ async function completeReview(){
             // Keep Final Review available on touch/mobile devices so users can
             // switch back to copy each field while the official portal stays open.
             const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+            if (touchDevice && /Android/i.test(navigator.userAgent)) {
+                // Transfer the reviewed application securely to the installed
+                // Android app first. The app exchanges this one-use token and
+                // stores the temporary Autofill payload before opening portal.
+                const handoffPayload = {
+                    formName: selectedForm && selectedForm.name || "Application",
+                    officialLink: portal,
+                    applicant: applicant || {},
+                    answers: getJSON("formData", {}),
+                    fields: Array.isArray(selectedForm && selectedForm.fields) ? selectedForm.fields : []
+                };
+                const mobileHandoff = await apiRequest("/api/mobile-handoffs", {
+                    method: "POST",
+                    body: JSON.stringify({ payload: handoffPayload })
+                });
+                if (!mobileHandoff || !/^[a-f0-9]{64}$/.test(mobileHandoff.token || "")) {
+                    throw new Error("Secure Android handoff could not be created. Please use the Open in Form Fill Mitra App button on this page.");
+                }
+                showStatus("Preparation saved. Opening Form Fill Mitra app with your reviewed details. In the app, open the official portal, then choose Form Fill Mitra Autofill when Android offers it. CAPTCHA, OTP, payment, e-sign and final submission stay manual.", "success");
+                window.location.href = "formfillmitra://handoff?token=" + encodeURIComponent(mobileHandoff.token);
+                return;
+            }
             if (touchDevice) {
-                showStatus("Your details are prepared. Opening the official portal now. If Form Fill Mitra Autofill is available for this portal, select its suggestion when you focus a matching field. Otherwise use the manual copy assistant. CAPTCHA, OTP, payment, e-sign and final submission stay on the official portal.", "success");
-                // Do not leave the applicant stranded on Final Review after
-                // confirming the portal dialog. Navigate on mobile too.
-                window.location.assign(portal);
+                showStatus("Preparation saved. This device cannot launch the Form Fill Mitra Android handoff. Use the mobile copy assistant to enter reviewed details on the official portal.", "success");
                 return;
             }
             window.location.assign(portal);
