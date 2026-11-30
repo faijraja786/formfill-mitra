@@ -82,8 +82,9 @@ class FormFillAutofillService : AutofillService() {
         payload: JSONObject?,
         profile: UserProfile
     ): String? {
+        val rawHints = node.autofillHints?.toList().orEmpty()
         val clues = buildString {
-            append(node.autofillHints?.joinToString(" ") ?: "")
+            append(rawHints.joinToString(" "))
             append(" ")
             append(node.idEntry ?: "")
             append(" ")
@@ -97,47 +98,69 @@ class FormFillAutofillService : AutofillService() {
         payload?.optJSONObject("applicant")?.let { addJsonValues(values, it) }
         payload?.optJSONObject("answers")?.let { addJsonValues(values, it) }
 
+        // Prefer Android/browser semantic Autofill hints over fuzzy label matching.
+        // Exact hint matching reduces the chance of putting a value in the wrong field.
+        val semanticHints = listOf(
+            "name" to listOf("full_name", "fullname", "applicant_name", "candidate_name"),
+            "personname" to listOf("full_name", "fullname", "applicant_name", "candidate_name"),
+            "givenname" to listOf("first_name", "firstname"),
+            "familyname" to listOf("last_name", "lastname", "surname"),
+            "emailaddress" to listOf("email", "email_address"),
+            "phonenumber" to listOf("mobile", "mobile_number", "phone", "phone_number"),
+            "postaladdress" to listOf("address", "full_address", "permanent_address"),
+            "postalcode" to listOf("pincode", "pin_code", "postal_code", "zip"),
+            "birthdate" to listOf("dob", "date_of_birth", "birth_date"),
+            "gender" to listOf("gender", "sex")
+        )
+        for (hint in rawHints.map { normalize(it).replace("_", "") }) {
+            val aliases = semanticHints.firstOrNull { it.first == hint }?.second ?: continue
+            aliases.forEach { alias ->
+                findValue(values, alias)?.takeIf { it.isNotBlank() }?.let { return it }
+            }
+            val fallback = when (hint) {
+                "name", "personname" -> profile.fullName
+                "emailaddress" -> profile.email
+                "phonenumber" -> profile.phone
+                "postaladdress" -> profile.address
+                "postalcode" -> profile.postalCode
+                else -> ""
+            }
+            if (fallback.isNotBlank()) return fallback
+        }
+
+        // Admin-defined field mapping takes priority when the portal exposes a
+        // recognizable id/name/label. Use token boundaries, not loose substring
+        // matching, so e.g. "name" cannot accidentally match "username".
         val definitions = payload?.optJSONArray("fields")
-        if (definitions != null) {
+        if (definitions != null && normalized.isNotBlank()) {
             for (i in 0 until definitions.length()) {
                 val def = definitions.optJSONObject(i) ?: continue
                 val keys = listOf("key", "name", "label", "autofill", "autofillKey")
-                    .map { normalize(def.optString(it, "")) }.filter { it.isNotBlank() }
-                if (keys.any { key -> normalized.contains(key) || key.contains(normalized) && normalized.isNotBlank() }) {
+                    .map { normalize(def.optString(it, "")) }
+                    .filter { it.length >= 3 }
+                if (keys.any { key -> hasTokenPhrase(normalized, key) }) {
                     for (key in listOf("key", "name", "autofill", "autofillKey")) {
                         val sourceKey = def.optString(key, "")
-                        val value = findValue(values, sourceKey)
-                        if (!value.isNullOrBlank()) return value
+                        findValue(values, sourceKey)?.takeIf { it.isNotBlank() }?.let { return it }
                     }
-                    val labelValue = findValue(values, def.optString("label", ""))
-                    if (!labelValue.isNullOrBlank()) return labelValue
+                    findValue(values, def.optString("label", ""))?.takeIf { it.isNotBlank() }?.let { return it }
                 }
             }
         }
 
-        if (normalized.contains("first_name") || normalized.contains("firstname") || normalized.contains("given_name")) {
-            return findValue(values, "first_name") ?: findValue(values, "firstName")
-                ?: findValue(values, "full_name")?.substringBefore(" ")?.takeIf { it.isNotBlank() }
-                ?: profile.fullName.substringBefore(" ").takeIf { it.isNotBlank() }
-        }
-        if (normalized.contains("last_name") || normalized.contains("lastname") || normalized.contains("surname")) {
-            return findValue(values, "last_name") ?: findValue(values, "lastName")
-                ?: findValue(values, "full_name")?.substringAfter(" ", "")?.takeIf { it.isNotBlank() }
-                ?: profile.fullName.substringAfter(" ", "").takeIf { it.isNotBlank() }
-        }
         val aliases = listOf(
             listOf("first_name", "firstname", "given_name", "fname", "प्रथम_नाम"),
             listOf("last_name", "lastname", "surname", "family_name", "lname", "उपनाम"),
-            listOf("full_name", "fullname", "applicant_name", "candidate_name", "student_name", "name_of_applicant", "आवेदक_का_नाम"),
-            listOf("father_name", "fathername", "guardian_name", "पिता_का_नाम"),
+            listOf("full_name", "fullname", "person_name", "applicant_name", "candidate_name", "student_name", "name_of_applicant", "आवेदक_का_नाम"),
+            listOf("father_name", "fathername", "father", "guardian_name", "पिता_का_नाम"),
             listOf("mother_name", "mothername", "माता_का_नाम"),
             listOf("husband_name", "पति_का_नाम"),
-            listOf("email", "email_address", "ईमेल"),
-            listOf("mobile", "mobile_number", "phone", "phone_number", "contact_number", "tel"),
-            listOf("dob", "date_of_birth", "birth_date", "जन्म_तिथि"),
+            listOf("email", "email_address", "emailaddress", "ईमेल"),
+            listOf("mobile", "mobile_number", "phone", "phone_number", "phonenumber", "contact_number", "tel"),
+            listOf("dob", "date_of_birth", "birth_date", "birthdate", "जन्म_तिथि"),
             listOf("gender", "sex", "लिंग"),
             listOf("category", "caste_category", "श्रेणी"),
-            listOf("address", "full_address", "permanent_address", "present_address", "पता"),
+            listOf("address", "full_address", "permanent_address", "present_address", "postal_address", "पता"),
             listOf("village", "town", "ग्राम", "मोहल्ला"),
             listOf("post_office", "डाकघर"),
             listOf("police_station", "थाना"),
@@ -146,13 +169,12 @@ class FormFillAutofillService : AutofillService() {
             listOf("district", "जिला"),
             listOf("city", "town", "शहर"),
             listOf("state", "province", "राज्य"),
-            listOf("pincode", "pin_code", "postal_code", "zip", "पिन_कोड")
+            listOf("pincode", "pin_code", "postal_code", "postalcode", "zip", "पिन_कोड")
         )
         for (group in aliases) {
-            if (group.any { normalized.contains(it) }) {
+            if (group.any { hasTokenPhrase(normalized, normalize(it)) }) {
                 for (alias in group) {
-                    val value = findValue(values, alias)
-                    if (!value.isNullOrBlank()) return value
+                    findValue(values, alias)?.takeIf { it.isNotBlank() }?.let { return it }
                 }
                 val fallback = when (group.first()) {
                     "email" -> profile.email
@@ -169,6 +191,13 @@ class FormFillAutofillService : AutofillService() {
         }
 
         return null
+    }
+
+    private fun hasTokenPhrase(clues: String, phrase: String): Boolean {
+        if (clues.isBlank() || phrase.isBlank()) return false
+        val haystack = "_" + normalize(clues) + "_"
+        val needle = "_" + normalize(phrase) + "_"
+        return haystack.contains(needle)
     }
 
     private fun addJsonValues(target: MutableMap<String, String>, source: JSONObject) {
