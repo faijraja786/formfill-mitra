@@ -1116,7 +1116,12 @@ app.patch("/api/tasks/:id", requireUser, requireProfile, async (req, res) => {
     if (req.profile.role === "staff" && status && !["Processing", "Completed", "Error"].includes(status)) return fail(res, 403, "Staff cannot reopen a task.");
     const updates = { updatedAt: now(), ...(status ? { status } : {}), ...(note !== undefined ? { note } : {}) };
     await ref.update(updates);
-    await writeAudit(req.profile, "task.updated", "application_task", ref.id, updates);
+    // Audit only changed field names/status; never duplicate free-text task
+    // notes into the long-lived audit collection.
+    await writeAudit(req.profile, "task.updated", "application_task", ref.id, {
+      fields: Object.keys(updates),
+      ...(status ? { status } : {})
+    });
     return res.json({ ok: true });
   } catch (error) {
     console.error("Task update failed:", error.message);
@@ -1729,8 +1734,14 @@ async function purgeExpiredApplicationData() {
   if (!db) return;
   const cutoff = Date.now();
   try {
-    const snap = await db.collection("applications").orderBy("createdAt", "asc").limit(1000).get();
-    for (const appSnap of snap.docs) {
+    // Page through the entire collection. A fixed first-page limit silently
+    // left applications after the first 1,000 records outside the retention job.
+    let query = db.collection("applications")
+      .orderBy(admin.firestore.FieldPath.documentId())
+      .limit(200);
+    while (true) {
+      const snap = await query.get();
+      for (const appSnap of snap.docs) {
       const data = appSnap.data() || {};
       if (data.personalDataPurged === true) continue;
       const expiresAt = Date.parse(data.personalDataExpiresAt || "") ||
@@ -1766,6 +1777,9 @@ async function purgeExpiredApplicationData() {
         updatedAt: now()
       });
       console.log("Expired application personal data purged:", appSnap.id, "files:", documentSnapshots.length);
+      }
+      if (snap.size < 200) break;
+      query = query.startAfter(snap.docs[snap.docs.length - 1]);
     }
   } catch (error) {
     console.error("Scheduled personal-data cleanup failed:", error.message);
