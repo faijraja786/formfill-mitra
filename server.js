@@ -1754,9 +1754,9 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
  * Exchange the 256-bit one-time token for the reviewed application payload.
  * The Firestore transaction deletes it atomically so it cannot be replayed.
  */
-app.get("/api/mobile-handoffs/:token", async (req, res) => {
+app.post("/api/mobile-handoffs/exchange", async (req, res) => {
   if (!firebaseReady || !db) return fail(res, 503, "Mobile handoff service is unavailable.");
-  const token = clean(req.params.token);
+  const token = clean(req.body && req.body.token);
   if (!/^[a-f0-9]{64}$/.test(token)) return fail(res, 400, "The mobile handoff token is invalid.");
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
   const ref = db.collection("mobileHandoffs").doc(tokenHash);
