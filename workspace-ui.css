@@ -270,3 +270,70 @@ th{background:#eeebe3!important;color:#3e514b!important}
 *{scrollbar-color:#c8c4ba #f5f2eb}
 ::selection{background:#d9e4dc!important;color:#182b2b!important}
 @media(max-width:720px){.container{width:min(100% - 24px,1180px)!important;padding-top:18px!important}.card,.panel{padding:16px!important}.welcome{padding:20px!important;border-radius:11px!important}.stats{gap:9px!important}.stat{padding:13px!important}.quick-grid,.forms-grid,.nav-grid{gap:9px!important}}
+
+
+/* Visual polish pass — replace blank emoji/icon remnants with photographic artwork.
+   Images are decorative, with solid color fallbacks so slow image networks never
+   collapse the layout or hide page content. */
+:root{
+ --ffm-photo-green:#dfe8dc;
+ --ffm-photo-paper:#f3efe5;
+ --ffm-photo-ink:#1b3029;
+}
+body{background:#f5f2eb!important}
+.welcome{
+ background:
+  linear-gradient(90deg,rgba(19,44,35,.98) 0%,rgba(19,44,35,.88) 46%,rgba(19,44,35,.28) 100%),
+  url("https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1600&q=80") center/cover,
+  #182b2b!important;
+}
+.welcome:after{content:"";display:block;position:absolute;inset:0;width:auto;height:auto;right:0;top:0;border:0;border-radius:0;box-shadow:none;background:linear-gradient(90deg,transparent 45%,rgba(15,35,27,.08));pointer-events:none}
+.welcome h1,.welcome p{max-width:650px}
+.quick-card,.nav-card,.feature-card,.catalog-card,.application-card,.document-card,.form-card{
+ position:relative;overflow:hidden
+}
+.quick-card{min-height:155px!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important}
+.quick-icon{
+ width:100%!important;height:78px!important;min-height:78px!important;margin:0 0 15px!important;
+ display:block!important;border-radius:9px!important;background-position:center!important;background-size:cover!important;
+ font-size:0!important;line-height:0!important;overflow:hidden!important
+}
+.quick-card:nth-child(1) .quick-icon{background-image:linear-gradient(0deg,#1d332a18,#1d332a18),url("https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=700&q=75")!important}
+.quick-card:nth-child(2) .quick-icon{background-image:linear-gradient(0deg,#1d332a18,#1d332a18),url("https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=700&q=75")!important}
+.quick-card:nth-child(3) .quick-icon{background-image:linear-gradient(0deg,#1d332a18,#1d332a18),url("https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=700&q=75")!important}
+.quick-card:nth-child(4) .quick-icon{background-image:linear-gradient(0deg,#1d332a18,#1d332a18),url("https://images.unsplash.com/photo-1554224154-26032ffc0d07?auto=format&fit=crop&w=700&q=75")!important}
+.quick-card h3{font-size:15px!important;margin:0 0 5px!important}
+.quick-card p{font-size:12px!important}
+.nav-card{min-height:145px!important;padding:18px!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important}
+.nav-card .icon,.nav-card .nav-icon,.nav-card .menu-icon,.nav-card .quick-icon{
+ display:block!important;width:100%!important;height:62px!important;margin-bottom:13px!important;border-radius:9px!important;
+ background:linear-gradient(135deg,#e6e9df,#d2dfd2)!important;font-size:0!important;line-height:0!important
+}
+.nav-card:nth-child(1) .icon,.nav-card:nth-child(1) .nav-icon{background:linear-gradient(135deg,#e5e9df,#cbd8c9),url("https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=700&q=70") center/cover!important}
+.nav-card:nth-child(2) .icon,.nav-card:nth-child(2) .nav-icon{background:linear-gradient(135deg,#e5e9df,#cbd8c9),url("https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=700&q=70") center/cover!important}
+.nav-card:nth-child(3) .icon,.nav-card:nth-child(3) .nav-icon{background:linear-gradient(135deg,#e5e9df,#cbd8c9),url("https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=700&q=70") center/cover!important}
+.nav-card:nth-child(4) .icon,.nav-card:nth-child(4) .nav-icon{background:linear-gradient(135deg,#e5e9df,#cbd8c9),url("https://images.unsplash.com/photo-1554224154-26032ffc0d07?auto=format&fit=crop&w=700&q=70") center/cover!important}
+.catalog-card:before,.form-card:before,.application-card:before,.document-card:before{
+ content:"";display:block;height:112px;margin:-20px -20px 17px;background-color:#e5e9df;background-position:center;background-size:cover;border-radius:12px 12px 0 0
+}
+.catalog-card:nth-child(4n+1):before,.form-card:nth-child(4n+1):before{background-image:url("https://images.unsplash.com/photo-1586953208448-b95a79798f07?auto=format&fit=crop&w=800&q=75")}
+.catalog-card:nth-child(4n+2):before,.form-card:nth-child(4n+2):before{background-image:url("https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=75")}
+.catalog-card:nth-child(4n+3):before,.form-card:nth-child(4n+3):before{background-image:url("https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=800&q=75")}
+.catalog-card:nth-child(4n):before,.form-card:nth-child(4n):before{background-image:url("https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=800&q=75")}
+.catalog-card,.form-card{padding:20px!important}
+.catalog-card h2,.form-card h3{margin-top:0!important}
+.catalog-card .catalog-tag,.form-card .form-category{position:relative}
+.ffm-dashboard-hero{background:#203b31!important;background-image:linear-gradient(90deg,rgba(24,43,35,.97),rgba(24,43,35,.76)),url("https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1600&q=80")!important;background-size:cover!important;background-position:center!important}
+.ffm-dashboard-visual>img{object-position:center!important}
+.ffm-catalog-hero,.ffm-applications-hero,.ffm-process-banner,.ffm-vault-hero{box-shadow:0 10px 26px rgba(24,43,35,.045)!important}
+.ffm-catalog-art img,.ffm-applications-art img,.ffm-process-banner img,.ffm-vault-hero img{background:#dfe8dc!important}
+.page-head{padding-bottom:15px!important;border-bottom:1px solid #e4ded3!important;margin-bottom:22px!important}
+.section-head h2{letter-spacing:-.04em!important}
+.modal-content,.dialog,.drawer{box-shadow:0 20px 55px rgba(24,43,35,.16)!important}
+@media(max-width:650px){
+ .quick-card{min-height:135px!important}
+ .quick-icon{height:62px!important;min-height:62px!important}
+ .catalog-card:before,.form-card:before,.application-card:before,.document-card:before{height:92px;margin:-16px -16px 14px}
+ .catalog-card,.form-card{padding:16px!important}
+ .welcome{background-position:center!important}
+}
