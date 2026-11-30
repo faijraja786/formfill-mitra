@@ -3,8 +3,9 @@ package com.formfillmitra.android
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
+import android.net.Uri
 import android.view.ViewGroup
-import android.view.autofill.AutofillManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -53,8 +54,9 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Saved securely on this device", Toast.LENGTH_SHORT).show()
         })
         root.addView(button("Enable Form Fill Mitra Autofill") {
-            startActivity(Intent(AutofillManager.ACTION_REQUEST_SET_AUTOFILL_SERVICE)
-                .setData(android.net.Uri.parse("package:$packageName")))
+            startActivity(Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE).apply {
+                data = Uri.parse("package:$packageName")
+            })
         })
         root.addView(button("Clear saved details") {
             store.clear()
