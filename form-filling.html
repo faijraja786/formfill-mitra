@@ -444,7 +444,7 @@ button{
     <div class="card">
         <div class="actions" style="justify-content:flex-end">
             <button type="button" class="btn-primary" onclick="continueToFinalReview()">
-                Continue to Official Portal →
+                Continue →
             </button>
         </div>
     </div>
@@ -1124,7 +1124,8 @@ function loadForm(){
     // Keep the admin's complete field schema for portal mapping, but ask
     // the applicant only for common identity/contact/address details here.
     // Other portal-specific fields remain available to the official portal.
-    const essentialAliases = Object.values(aliases).flat().map(normalizeKey);
+    const essentialGroups = ["full_name","father_name","mother_name","dob","gender","mobile","email","state","district","village_city","pin","full_address","category"];
+    const essentialAliases = essentialGroups.flatMap(group => [group, ...(aliases[group] || [])]).map(normalizeKey);
     const visibleFields = fields.filter(field => {
         const candidates = [field.key, field.autofill, field.autofillKey, field.label, field.name]
             .map(normalizeKey).filter(Boolean);
@@ -1224,7 +1225,6 @@ function validateForm(){
         if (!String(element.value || "").trim()) errors.push(field.label || key.replace(/_/g, " "));
     });
 
-    /*
     /*
        Mobile validation
     */
