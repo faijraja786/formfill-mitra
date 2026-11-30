@@ -1091,30 +1091,35 @@ function loadPortal(){
     const androidButton = document.getElementById("sendToAndroidApp");
     if (androidButton && /Android/i.test(navigator.userAgent)) {
         androidButton.style.display = "inline-flex";
-        androidButton.addEventListener("click", () => {
-            const payload = {
-                formName: selectedForm && selectedForm.name || "Application",
-                officialLink: validURL,
-                applicant: applicantData,
-                answers,
-                fields: formFields
-            };
+        androidButton.addEventListener("click", async () => {
+            androidButton.disabled = true;
+            androidButton.textContent = "Preparing secure handoff…";
             try {
-                const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
-                    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-                if (encoded.length > 24000) {
-                    showStatus("This application contains too much data for the secure Android handoff. Use the mobile copy assistant below.", "error");
-                    return;
+                const { apiRequest } = await import("./api-client.js");
+                const payload = {
+                    formName: selectedForm && selectedForm.name || "Application",
+                    officialLink: validURL,
+                    applicant: applicantData,
+                    answers,
+                    fields: formFields
+                };
+                const handoff = await apiRequest("/api/mobile-handoffs", {
+                    method: "POST",
+                    body: JSON.stringify({ payload })
+                });
+                if (!handoff || !/^[a-f0-9]{64}$/.test(handoff.token || "")) {
+                    throw new Error("The server did not return a valid handoff token.");
                 }
-                androidButton.disabled = true;
                 androidButton.textContent = "Opening Form Fill Mitra App…";
-                window.location.href = "formfillmitra://handoff?payload=" + encoded;
+                window.location.href = "formfillmitra://handoff?token=" + encodeURIComponent(handoff.token);
+                showStatus("Your reviewed details were prepared for the Android app. Check the app and review every field on the official portal.", "success");
+            } catch (error) {
+                showStatus(error.message || "Could not prepare the Android Autofill handoff. Use the mobile copy assistant below.", "error");
+            } finally {
                 setTimeout(() => {
                     androidButton.disabled = false;
                     androidButton.textContent = "Open in Form Fill Mitra App & Autofill";
                 }, 2500);
-            } catch (error) {
-                showStatus("Could not prepare the Android Autofill handoff. Use the mobile copy assistant below.", "error");
             }
         });
     }
