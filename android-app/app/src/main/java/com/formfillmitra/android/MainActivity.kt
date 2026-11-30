@@ -134,8 +134,16 @@ class MainActivity : Activity() {
                 data = Uri.parse("package:$packageName")
             })
         })
+        root.addView(button("Chrome Autofill Settings (optional)") {
+            val chromeSettings = Intent(Intent.ACTION_APPLICATION_PREFERENCES).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addCategory(Intent.CATEGORY_APP_BROWSER)
+                addCategory(Intent.CATEGORY_PREFERENCE)
+            }
+            startActivity(Intent.createChooser(chromeSettings, "Choose Chrome"))
+        })
         root.addView(TextView(this).apply {
-            text = "How it works\n1. Upload documents and complete the review on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. The official portal opens; choose Form Fill Mitra once to fill all matching fields together."
+            text = "How it works\n1. Upload documents and complete the review on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. Enable Form Fill Mitra in Android Autofill settings. In Chrome, also choose Settings > Autofill services > Autofill using another service.\\n4. Open the official portal and choose Form Fill Mitra to fill matching fields together."
             textSize = 14f
             setTextColor(0xFF34495E.toInt())
             setPadding(0, dp(18), 0, dp(18))
