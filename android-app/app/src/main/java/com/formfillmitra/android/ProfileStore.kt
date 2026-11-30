@@ -41,5 +41,25 @@ class ProfileStore(context: Context) {
             .apply()
     }
 
-    fun clear() { prefs.edit().clear().apply() }
+    fun pendingApplication(): String = prefs.getString("pending_application_json", "").orEmpty()
+
+    fun savePendingApplication(json: String) {
+        prefs.edit()
+            .putString("pending_application_json", json)
+            .putLong("pending_application_saved_at", System.currentTimeMillis())
+            .apply()
+    }
+
+    fun pendingApplicationSavedAt(): Long = prefs.getLong("pending_application_saved_at", 0L)
+
+    fun clearPendingApplication() {
+        prefs.edit()
+            .remove("pending_application_json")
+            .remove("pending_application_saved_at")
+            .apply()
+    }
+
+    fun clear() {
+        prefs.edit().clear().apply()
+    }
 }
