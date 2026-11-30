@@ -112,6 +112,6 @@ document.getElementById("migrateBtn").onclick=migrateServerVault;
 onAuthStateChanged(auth,async user=>{
   if(!user){location.replace("personal-login.html");return;}
   currentUser=user;
-  try{const me=await apiRequest("/api/me");if(me.profile.role!=="personal"){location.replace(me.profile.role==="professional"?"professional-dashboard.html":"index.html");return;}await load();}
+  try{const me=await apiRequest("/api/me");if(!["personal","professional"].includes(me.profile.role)){location.replace(me.profile.role==="admin"?"admin-panel.html":"index.html");return;}await load();}
   catch(e){status.textContent=e.message||"Sign in to manage local documents.";}
 });
