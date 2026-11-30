@@ -166,6 +166,8 @@ button{
         <div id="documentsContainer"></div>
         <section class="document" id="vaultSelection" style="display:none">
           <h3>My Documents</h3>
+          <label class="ffm-use-vault"><input type="checkbox" id="useMyDocuments"><span><strong>Use my documents</strong><small>Select matching saved documents for this form. They will be copied into this application only after you continue.</small></span></label>
+          <div id="vaultMissingDocuments" class="ffm-vault-missing" role="status"></div>
           <p>Choose documents saved in this browser. Selected files stay local until you consent at final review, when temporary copies are uploaded for this application. Your local originals remain in My Documents.</p>
           <div id="vaultDocumentList">Loading saved documents…</div>
           <div class="file-info" id="vaultSelectionInfo"></div>
@@ -291,7 +293,8 @@ function openDatabase(){
 
 async function saveDocument(
     documentKey,
-    file
+    file,
+    formDocumentKey = documentKey
 ){
 
     const db =
@@ -321,7 +324,7 @@ async function saveDocument(
                     documentKey,
 
                 documentKey:
-                    documentKey,
+                    formDocumentKey,
 
                 formId:
                     selectedForm.id ||
@@ -589,6 +592,21 @@ async function collectAndSaveFiles(){
             });
         });
     });
+
+    if (document.getElementById("useMyDocuments")?.checked) {
+        const selectedIds = (() => { try { return JSON.parse(localStorage.getItem("selectedVaultDocumentIds") || "[]"); } catch (_) { return []; } })();
+        if (selectedIds.length) {
+            const db = await openDatabase();
+            try {
+                const localRecords = await new Promise((resolve,reject)=>{
+                    const tx=db.transaction(STORE_NAME,"readonly"),request=tx.objectStore(STORE_NAME).getAll();
+                    request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);
+                });
+                const chosen = localRecords.filter(record=>selectedIds.includes(record.id)&&record.ownerUid===window.__ffmVaultUid&&String(record.id).startsWith("vault_")&&record.file instanceof Blob);
+                chosen.forEach(record=>mapping.push({file:record.file,documentKey:record.documentKey||"other",documentLabel:documentNames[record.documentKey]||record.documentKey||"Saved document",source:"vault"}));
+            } finally { db.close(); }
+        }
+    }
     const allowedTypes = new Set(["application/pdf","image/jpeg","image/png","image/webp"]);
     for (const item of mapping) {
         if (item.file.size > 10 * 1024 * 1024) throw new Error(item.file.name + " is larger than 10 MB.");
@@ -637,17 +655,17 @@ async function collectAndSaveFiles(){
         return match ? Math.max(max,Number(match[1])) : max;
     },0);
 
-    for (const {file,documentKey,documentLabel} of mapping) {
+    for (const {file,documentKey,documentLabel,source} of mapping) {
         // Replacing one checklist slot must not remove other documents already
         // uploaded for this application.
         for (const [oldKey,oldMeta] of Object.entries(metadata)) {
-            if (String(oldMeta.documentKey || oldKey) === String(documentKey)) {
+            if (source !== "vault" && String(oldMeta.documentKey || oldKey) === String(documentKey)) {
                 await deleteCurrentDocument(oldKey);
                 delete metadata[oldKey];
             }
         }
         const key = "file_" + (++nextIndex);
-        await saveDocument(key, file);
+        await saveDocument(key, file, documentKey);
         metadata[key] = { name:file.name, type:file.type, size:file.size, documentKey, documentLabel };
     }
 
@@ -802,14 +820,18 @@ onAuthStateChanged(auth, async user => {
 <script type="module">
 import {auth} from "./firebase-init.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-const section=document.getElementById("vaultSelection"),list=document.getElementById("vaultDocumentList"),info=document.getElementById("vaultSelectionInfo");
+const section=document.getElementById("vaultSelection"),list=document.getElementById("vaultDocumentList"),info=document.getElementById("vaultSelectionInfo"),useVault=document.getElementById("useMyDocuments"),missing=document.getElementById("vaultMissingDocuments");
 const labels={identity_proof:"Identity Proof",address_proof:"Address Proof",photograph:"Photograph",signature:"Signature",education:"Education Document",caste_certificate:"Caste Certificate",income_proof:"Income Supporting Document",other:"Other Supporting Document"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function openDB(){return new Promise((resolve,reject)=>{const request=indexedDB.open("FormFillMitraDB",1);request.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains("documents"))db.createObjectStore("documents",{keyPath:"id"});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 async function localDocs(uid){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction("documents","readonly"),r=tx.objectStore("documents").getAll();r.onsuccess=()=>{db.close();resolve((r.result||[]).filter(d=>d.ownerUid===uid&&String(d.id).startsWith("vault_")));};r.onerror=()=>{db.close();reject(r.error);};});}
-function persist(){const checked=[...list.querySelectorAll("input[data-vault-id]:checked")];const ids=checked.map(x=>x.dataset.vaultId);const selected=checked.map(x=>({id:x.dataset.vaultId,documentKey:x.dataset.docKey,name:x.dataset.docName,type:x.dataset.docType,size:Number(x.dataset.docSize||0)}));localStorage.setItem("selectedVaultDocumentIds",JSON.stringify(ids));localStorage.setItem("selectedVaultDocuments",JSON.stringify(selected));info.textContent=ids.length+" local document(s) selected. Files stay in this browser until copied to the temporary application record.";
-}
-onAuthStateChanged(auth,async user=>{if(!user)return;try{if(localStorage.getItem("loginType")==="professional"){section.style.display="none";return;}const formKey=String(selectedForm?.id||selectedForm?.name||"");if(localStorage.getItem("selectedVaultFormId")!==formKey){localStorage.removeItem("selectedVaultDocumentIds");localStorage.removeItem("selectedVaultDocuments");localStorage.setItem("selectedVaultFormId",formKey);}section.style.display="block";list.textContent="Loading documents from this browser…";const docs=await localDocs(user.uid);if(!docs.length){list.textContent="No local saved documents yet. Add them from My Documents, or upload a file below for this application.";persist();return;}const existing=JSON.parse(localStorage.getItem("selectedVaultDocumentIds")||"[]");const chosenForm=JSON.parse(localStorage.getItem("selectedForm")||"null");const requirements=Array.isArray(chosenForm?.documents)?chosenForm.documents:[];const aliases={income_support:"income_proof",education_proof:"education",caste_record:"caste_certificate",dob_proof:"identity_proof",residence_record:"address_proof",self_declaration:"other",bank_details:"other"};const requiredKeys=new Set(requirements.map(x=>typeof x==="string"?x:x.key).filter(Boolean).flatMap(k=>[k,aliases[k]].filter(Boolean)));list.innerHTML=docs.map(d=>'<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #dbe5f2;border-radius:10px;margin:8px 0;background:#fff"><input type="checkbox" data-vault-id="'+esc(d.id)+'" data-doc-key="'+esc(d.documentKey)+'" data-doc-name="'+esc(d.name)+'" data-doc-type="'+esc(d.type||"")+'" data-doc-size="'+esc(d.size||0)+'" '+(existing.includes(d.id)||(!existing.length&&requiredKeys.has(d.documentKey))?'checked':'')+'><span><strong>'+esc(labels[d.documentKey]||d.documentKey)+'</strong><br><small>'+esc(d.name)+' · '+Math.max(1,Math.round((d.size||0)/1024))+' KB · This device</small></span></label>').join("");list.querySelectorAll("input").forEach(x=>x.addEventListener("change",persist));persist();}catch(e){section.style.display="block";list.textContent=(e.message||"Local documents could not be loaded.")+" Open My Documents to manage local files.";console.error(e);}});
+const norm=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+function canonical(v){const n=norm(v);if(/identity|identification|dobproof|birthproof|panproof/.test(n))return "identity_proof";if(/address|residence|domicile/.test(n))return "address_proof";if(/photo|photograph|passportphoto/.test(n))return "photograph";if(/signature|sign/.test(n))return "signature";if(/education|educational|marksheet|qualification/.test(n))return "education";if(/caste|communitycertificate/.test(n))return "caste_certificate";if(/income|earning|salaryproof/.test(n))return "income_proof";if(/bank|accountproof|passbook/.test(n))return "other";return n;}
+function requirements(){return Array.isArray(selectedForm?.documents)?selectedForm.documents.map((x,i)=>({key:String(typeof x==="string"?x:(x.key||x.label||"document_"+i)),label:String(typeof x==="string"?x:(x.label||x.key||"Document")),required:typeof x==="object"&&x.required===true})):[];}
+function persist(){const checked=[...list.querySelectorAll("input[data-vault-id]:checked")],ids=checked.map(x=>x.dataset.vaultId),selected=checked.map(x=>({id:x.dataset.vaultId,documentKey:x.dataset.docKey,name:x.dataset.docName,type:x.dataset.docType,size:Number(x.dataset.docSize||0)}));localStorage.setItem("selectedVaultDocumentIds",JSON.stringify(ids));localStorage.setItem("selectedVaultDocuments",JSON.stringify(selected));localStorage.setItem("useMyDocuments",useVault.checked?"true":"false");info.textContent=useVault.checked?(ids.length+" saved document(s) selected. Your original files stay in My Documents."):"Saved documents are not selected for this application.";updateMissing();}
+function updateMissing(){const req=requirements(),checked=[...list.querySelectorAll("input[data-vault-id]:checked")],selectedKeys=new Set(checked.map(x=>canonical(x.dataset.docKey))),uploadedKeys=new Set([...document.querySelectorAll(".document-upload-input")].filter(x=>x.files?.length).map(x=>canonical(x.dataset.documentKey))),missingItems=req.filter(r=>r.required&&!selectedKeys.has(canonical(r.key))&&!uploadedKeys.has(canonical(r.key)));missing.innerHTML=missingItems.length?'<strong>Documents not added yet</strong><ul>'+missingItems.map(r=>'<li>Your '+esc(r.label)+' document has not been added. <a href="document-vault.html">Add document</a> or upload it below.</li>').join("")+'</ul>':'<p>All required template documents are selected or uploaded. Verify the final list on the official portal.</p>';}
+useVault.addEventListener("change",()=>{const boxes=[...list.querySelectorAll("input[data-vault-id]")];if(useVault.checked){const req=requirements().map(r=>canonical(r.key));boxes.forEach(box=>box.checked=req.includes(canonical(box.dataset.docKey)));}else boxes.forEach(box=>box.checked=false);persist();});
+onAuthStateChanged(auth,async user=>{if(!user)return;window.__ffmVaultUid=user.uid;try{const formKey=String(selectedForm?.id||selectedForm?.name||"");if(localStorage.getItem("selectedVaultFormId")!==formKey){localStorage.removeItem("selectedVaultDocumentIds");localStorage.removeItem("selectedVaultDocuments");localStorage.setItem("selectedVaultFormId",formKey);localStorage.setItem("useMyDocuments","false");}section.style.display="block";list.textContent="Loading documents saved in this browser…";const docs=await localDocs(user.uid),existing=JSON.parse(localStorage.getItem("selectedVaultDocumentIds")||"[]");useVault.checked=localStorage.getItem("useMyDocuments")==="true";if(!docs.length){list.innerHTML='<p>No saved documents yet. <a href="document-vault.html">Add documents to My Documents</a>, or upload files for this form below.</p>';persist();return;}list.innerHTML=docs.map(d=>'<label class="ffm-vault-doc"><input type="checkbox" data-vault-id="'+esc(d.id)+'" data-doc-key="'+esc(d.documentKey)+'" data-doc-name="'+esc(d.name)+'" data-doc-type="'+esc(d.type||"")+'" data-doc-size="'+esc(d.size||0)+'" '+(existing.includes(d.id)?'checked':'')+'><span><strong>'+esc(labels[d.documentKey]||d.documentKey)+'</strong><small>'+esc(d.name)+' · '+Math.max(1,Math.round((d.size||0)/1024))+' KB · This device</small></span></label>').join("");list.querySelectorAll("input").forEach(x=>x.addEventListener("change",persist));persist();}catch(e){section.style.display="block";list.textContent=(e.message||"Local documents could not be loaded.")+" Open My Documents to manage local files.";console.error(e);}});
 </script>
 </body>
 </html>
