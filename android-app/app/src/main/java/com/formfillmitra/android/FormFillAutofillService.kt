@@ -115,6 +115,16 @@ class FormFillAutofillService : AutofillService() {
             }
         }
 
+        if (normalized.contains("first_name") || normalized.contains("firstname") || normalized.contains("given_name")) {
+            return findValue(values, "first_name") ?: findValue(values, "firstName")
+                ?: findValue(values, "full_name")?.substringBefore(" ")?.takeIf { it.isNotBlank() }
+                ?: profile.fullName.substringBefore(" ").takeIf { it.isNotBlank() }
+        }
+        if (normalized.contains("last_name") || normalized.contains("lastname") || normalized.contains("surname")) {
+            return findValue(values, "last_name") ?: findValue(values, "lastName")
+                ?: findValue(values, "full_name")?.substringAfter(" ", "")?.takeIf { it.isNotBlank() }
+                ?: profile.fullName.substringAfter(" ", "").takeIf { it.isNotBlank() }
+        }
         val aliases = listOf(
             listOf("first_name", "firstname", "given_name", "fname", "प्रथम_नाम"),
             listOf("last_name", "lastname", "surname", "family_name", "lname", "उपनाम"),
@@ -158,16 +168,6 @@ class FormFillAutofillService : AutofillService() {
             }
         }
 
-        if (normalized.contains("first_name") || normalized.contains("firstname") || normalized.contains("given_name")) {
-            return findValue(values, "first_name") ?: findValue(values, "firstName")
-                ?: findValue(values, "full_name")?.substringBefore(" ")?.takeIf { it.isNotBlank() }
-                ?: profile.fullName.substringBefore(" ").takeIf { it.isNotBlank() }
-        }
-        if (normalized.contains("last_name") || normalized.contains("lastname") || normalized.contains("surname")) {
-            return findValue(values, "last_name") ?: findValue(values, "lastName")
-                ?: findValue(values, "full_name")?.substringAfter(" ", "")?.takeIf { it.isNotBlank() }
-                ?: profile.fullName.substringAfter(" ", "").takeIf { it.isNotBlank() }
-        }
         return null
     }
 
