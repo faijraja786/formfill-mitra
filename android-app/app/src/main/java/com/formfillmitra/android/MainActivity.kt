@@ -54,13 +54,18 @@ class MainActivity : Activity() {
         Thread {
             var connection: HttpsURLConnection? = null
             try {
-                val endpoint = URL("$API_URL/api/mobile-handoffs/$token")
+                val endpoint = URL("$API_URL/api/mobile-handoffs/exchange")
                 connection = (endpoint.openConnection() as HttpsURLConnection).apply {
-                    requestMethod = "GET"
+                    requestMethod = "POST"
+                    doOutput = true
                     connectTimeout = 12000
                     readTimeout = 12000
                     setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Content-Type", "application/json")
                     setRequestProperty("Cache-Control", "no-store")
+                }
+                connection.outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
+                    writer.write(JSONObject().put("token", token).toString())
                 }
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
