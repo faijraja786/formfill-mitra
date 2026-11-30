@@ -384,3 +384,21 @@ body:has(> main.card) > main.card:before{
  body:has(.form-meta) .form-meta:before{left:20px}
  body:has(> main.card) > main.card:before{height:90px;margin:-16px -16px 18px}
 }
+
+
+/* Account privacy drawer and saved-document selector */
+.fm-account-menu{margin:12px 12px 16px;padding:15px;border:1px solid #e4ded3;border-radius:12px;background:#f5f2eb;display:grid;gap:6px;overflow-wrap:anywhere}
+.fm-account-menu-label{font-size:10px;font-weight:850;letter-spacing:1.2px;text-transform:uppercase;color:#0f5b50}
+.fm-account-menu strong{font-size:14px;color:#182b2b}
+.fm-account-menu small{font-size:12px;color:#66736e}
+.fm-account-menu button{margin-top:7px;min-height:39px;border:0;border-radius:8px;background:#0f5b50;color:#fffdf8;font-weight:750;text-align:left;padding:10px 12px;cursor:pointer}
+.ffm-use-vault{display:flex!important;align-items:flex-start;gap:12px;padding:15px;margin:12px 0;border:1px solid #cbd8c9;border-radius:12px;background:#eef3e9;cursor:pointer}
+.ffm-use-vault input{width:19px!important;height:19px!important;min-height:19px!important;flex:0 0 19px;margin-top:2px;accent-color:#0f5b50}
+.ffm-use-vault span{display:grid;gap:4px}.ffm-use-vault strong{font-size:14px;color:#182b2b}.ffm-use-vault small{font-size:12px;color:#66736e;line-height:1.5}
+.ffm-vault-doc{display:flex!important;align-items:flex-start;gap:12px;padding:12px;border:1px solid #e4ded3;border-radius:10px;margin:8px 0;background:#fffdf8;cursor:pointer}
+.ffm-vault-doc input{width:18px!important;height:18px!important;min-height:18px!important;flex:0 0 18px;margin-top:3px;accent-color:#0f5b50}
+.ffm-vault-doc span{display:grid;gap:4px;min-width:0}.ffm-vault-doc strong{font-size:13px;color:#182b2b}.ffm-vault-doc small{font-size:11px;color:#66736e;overflow-wrap:anywhere}
+.ffm-vault-missing{margin:12px 0;padding:13px 15px;border-radius:10px;background:#f8f0e3;border:1px solid #e6d8c2;color:#6c4d20;font-size:13px;line-height:1.6}
+.ffm-vault-missing strong{display:block;margin-bottom:5px}.ffm-vault-missing ul{padding-left:19px;margin:5px 0}.ffm-vault-missing a{font-weight:800;color:#0f5b50!important}
+.ffm-vault-missing p{margin:0}
+@media(max-width:600px){.fm-account-menu{margin:10px 4px 14px}.ffm-use-vault,.ffm-vault-doc{padding:11px}}
