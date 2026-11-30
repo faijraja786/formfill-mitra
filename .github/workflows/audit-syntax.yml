@@ -3,6 +3,7 @@ name: Audit syntax checks
 on:
   push:
     branches:
+      - main
       - audit/ocr-fill-reliability
   pull_request:
   workflow_dispatch:
@@ -15,6 +16,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Audit backend dependencies (report moderate; fail on high/critical)
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm audit --json > npm-audit.json || true
+          node -e 'const a=require("./npm-audit.json"); const v=a.metadata?.vulnerabilities||{}; console.log("npm audit totals:", JSON.stringify(v)); for (const [name,item] of Object.entries(a.vulnerabilities||{})) console.log(name, "severity="+item.severity, "direct="+item.isDirect, "fixAvailable="+JSON.stringify(item.fixAvailable));'
+          npm audit --audit-level=high
       - name: Check backend and standalone JavaScript syntax
         run: |
           python3 - <<'PY'
