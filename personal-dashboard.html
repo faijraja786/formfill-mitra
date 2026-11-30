@@ -483,10 +483,11 @@ body{background:#f3f7ff;color:#172b4d}
 <div class="fm-overlay" id="fmOverlay" onclick="closeMenu()"></div>
 <aside class="fm-drawer" id="fmDrawer" aria-label="Main navigation">
  <div class="fm-drawer-head"><div class="fm-drawer-brand">FormFill <span>Mitra</span></div><button class="fm-close" type="button" aria-label="Close menu" onclick="closeMenu()">×</button></div>
+ <section class="fm-account-menu" aria-label="Account"><span class="fm-account-menu-label">Account</span><strong id="accountIdentityName">Personal account</strong><small id="accountIdentityEmail">Email is shown here only</small><button type="button" onclick="goDocuments();closeMenu()">My Documents</button></section>
  <button class="fm-menu-item" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'});closeMenu()"><span>🏠</span>Dashboard</button>
 <button class="fm-menu-item" type="button" onclick="goForms();closeMenu()"><span>📝</span>Browse Forms</button>
 <button class="fm-menu-item" type="button" onclick="goApplications();closeMenu()"><span>📋</span>My Applications</button>
-<button class="fm-menu-item" type="button" onclick="goDocuments();closeMenu()"><span>📁</span>Document Vault</button>
+<button class="fm-menu-item" type="button" onclick="goDocuments();closeMenu()"><span></span>My Documents</button>
 <button class="fm-menu-item" type="button" onclick="goProfile();closeMenu()"><span>👤</span>My Profile</button>
 <button class="fm-menu-item" type="button" onclick="window.location.href='subscription.html';closeMenu()"><span>⭐</span>Subscription</button>
  <div class="fm-menu-note">Your workspace, organized in one place.<br>FormFill Mitra</div><div class="fm-drawer-bottom"><button class="fm-menu-item fm-logout-item" type="button" onclick="logout()"><span>↪</span>Logout</button></div>
@@ -496,8 +497,7 @@ body{background:#f3f7ff;color:#172b4d}
 <header class="header ffm-app-header">
 <button class="menu-trigger" type="button" aria-label="Open navigation menu" aria-expanded="false" onclick="toggleMenu(true)">☰</button>
 <div class="brand"><div class="logo">FM</div><div><h2>FormFill Mitra</h2><small>Personal Workspace</small></div></div>
-<div class="header-right" style="display:flex;flex-direction:column;align-items:flex-end;gap:3px"><div class="profile-name" id="profileName">Personal User</div><small id="accountEmail" style="font-size:12px;opacity:.85;max-width:230px;overflow-wrap:anywhere">Account email</small></div></header>
-<section class="ffm-account-identity" aria-label="Signed-in account"><div class="ffm-account-avatar" aria-hidden="true">👤</div><div class="ffm-account-copy"><strong id="accountIdentityName">Loading account…</strong><span id="accountIdentityEmail">Checking signed-in Gmail…</span></div><span class="ffm-account-label">Signed in</span></section>
+<div class="header-right"><span class="profile-name">Account</span></div></header>
 
 
 
