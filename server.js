@@ -1701,6 +1701,87 @@ app.post("/api/ocr/image", ocrLimiter, requireUser, requireProfile, upload.singl
   }
 });
 
+
+/**
+ * Create a short-lived, single-use Android Autofill handoff.
+ * Applicant data is never placed in the app-link URL; only a random token is.
+ */
+app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) => {
+  try {
+    const payload = req.body && req.body.payload;
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return fail(res, 400, "Application handoff data is invalid.");
+    }
+    const serialized = JSON.stringify(payload);
+    if (Buffer.byteLength(serialized, "utf8") > 20000) {
+      return fail(res, 413, "This application is too large for Android Autofill. Use the website's mobile copy assistant.");
+    }
+    if (!payload.applicant || typeof payload.applicant !== "object" || Array.isArray(payload.applicant) ||
+        !payload.answers || typeof payload.answers !== "object" || Array.isArray(payload.answers) ||
+        !Array.isArray(payload.fields) || payload.fields.length > 150) {
+      return fail(res, 400, "Application details are incomplete.");
+    }
+    let portal;
+    try { portal = new URL(clean(payload.officialLink)); } catch (_) {
+      return fail(res, 400, "The official portal URL is invalid.");
+    }
+    if (portal.protocol !== "https:" || !portal.hostname || portal.username || portal.password) {
+      return fail(res, 400, "Only secure HTTPS official portal links are supported.");
+    }
+
+    const token = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    const expiresAt = Date.now() + 3 * 60 * 1000;
+    await db.collection("mobileHandoffs").doc(tokenHash).create({
+      uid: req.user.uid,
+      payload,
+      expiresAt,
+      createdAt: now()
+    });
+    writeAudit(req.profile, "mobile_autofill.handoff_created", "mobile_handoff", tokenHash, {
+      formName: clean(payload.formName).slice(0, 120),
+      expiresInSeconds: 180
+    }).catch(error => console.error("Mobile handoff audit failed:", error.message));
+    res.set("Cache-Control", "no-store, private");
+    return res.status(201).json({ token, expiresInSeconds: 180 });
+  } catch (error) {
+    console.error("Mobile handoff creation failed:", error.message);
+    return fail(res, 500, "Could not prepare the Android Autofill handoff. Please try again.");
+  }
+});
+
+/**
+ * Exchange the 256-bit one-time token for the reviewed application payload.
+ * The Firestore transaction deletes it atomically so it cannot be replayed.
+ */
+app.get("/api/mobile-handoffs/:token", async (req, res) => {
+  if (!firebaseReady || !db) return fail(res, 503, "Mobile handoff service is unavailable.");
+  const token = clean(req.params.token);
+  if (!/^[a-f0-9]{64}$/.test(token)) return fail(res, 400, "The mobile handoff token is invalid.");
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  const ref = db.collection("mobileHandoffs").doc(tokenHash);
+  let payload = null;
+  try {
+    await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) return;
+      const data = snapshot.data() || {};
+      if (!Number.isFinite(data.expiresAt) || data.expiresAt <= Date.now()) {
+        transaction.delete(ref);
+        return;
+      }
+      payload = data.payload || null;
+      transaction.delete(ref);
+    });
+    res.set("Cache-Control", "no-store, private");
+    if (!payload) return fail(res, 410, "This handoff has expired or has already been used. Return to Final Review and try again.");
+    return res.json({ payload });
+  } catch (error) {
+    console.error("Mobile handoff exchange failed:", error.message);
+    return fail(res, 500, "Could not receive the application. Return to Final Review and try again.");
+  }
+});
+
 app.use((error, _req, res, _next) => {
   if (error instanceof multer.MulterError) return fail(res, error.code === "LIMIT_FILE_SIZE" ? 413 : 400, error.message);
   if (error.message === "Origin not allowed by CORS") return fail(res, 403, "This website origin is not allowed.");
