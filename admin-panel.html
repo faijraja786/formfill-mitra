@@ -674,6 +674,9 @@ textarea{
             </div>
 
 
+            <div class="field full"><label for="portalEntryUrl">Direct Application Entry URL (optional)</label><input id="portalEntryUrl" type="url" placeholder="https://official.gov.in/service/application"><small>Use a verified service application page, not just the portal homepage.</small></div>
+            <div class="field full"><label for="portalRoutes">Service-specific routes (JSON, optional)</label><textarea id="portalRoutes" rows="4" placeholder='{"Block / Anchal":"https://official.gov.in/..."}'></textarea><small>Keys must exactly match a form choice. Only enter verified official HTTPS URLs.</small></div>
+            <div class="field full"><label for="portalRouteField">Route selector field key (optional)</label><input id="portalRouteField" type="text" placeholder="Example: issuing_level"></div>
             <div class="field full">
 
                 <label>
@@ -1614,6 +1617,13 @@ async function saveForm(){
     const category=document.getElementById("category").value.trim();
     const officialLink=document.getElementById("formLink").value.trim();
     const description=document.getElementById("description").value.trim();
+    const portalEntryUrl=document.getElementById("portalEntryUrl").value.trim();
+    const portalRouteField=document.getElementById("portalRouteField").value.trim();
+    let portalRoutes={};
+    try{portalRoutes=JSON.parse(document.getElementById("portalRoutes").value.trim()||"{}");}catch(_){alert("Service routes must be valid JSON.");return;}
+    if(!portalRoutes||Array.isArray(portalRoutes)||typeof portalRoutes!=="object"){alert("Service routes must be a JSON object.");return;}
+    if([portalEntryUrl,...Object.values(portalRoutes)].filter(Boolean).some(url=>{try{const u=new URL(url);return u.protocol!=="https:"||u.username||u.password;}catch(_){return true;}})){alert("Use valid official HTTPS URLs for all routes.");return;}
+    if(Object.keys(portalRoutes).length&&!portalRouteField){alert("Enter the field key used to select a route.");return;}
     if(!name||!category||!officialLink){alert("Enter form name, category and official HTTPS link.");return;}
     const finalFields=builderFields.map(field=>normalizeField(field));
     if(!finalFields.length){alert("Add at least one form field before saving.");return;}
@@ -1622,7 +1632,7 @@ async function saveForm(){
     document.querySelectorAll('.documents input[type="checkbox"]:checked').forEach(input=>documents.push(input.value));
     const forms=getForms();
     const oldForm=editingIndex>=0?forms[editingIndex]:null;
-    const payload={name,category,officialLink,description,documents,fields:finalFields,status:"published"};
+    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,status:"published"};
     const button=document.getElementById("saveButton");
     button.disabled=true;
     try{
@@ -1687,6 +1697,9 @@ function editForm(index){
         "description"
     ).value =
         form.description || "";
+    document.getElementById("portalEntryUrl").value=form.portalEntryUrl||"";
+    document.getElementById("portalRoutes").value=JSON.stringify(form.portalRoutes||{},null,2);
+    document.getElementById("portalRouteField").value=form.portalRouteField||"";
 
 
     /*
