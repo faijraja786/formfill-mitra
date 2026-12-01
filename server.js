@@ -653,6 +653,34 @@ app.post("/api/admin/forms/ai-analyze", formAiLimiter, requireUser, requireProfi
 });
 
 
+function sanitizeRequirementsResearch(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const officialHost = host => host === "gov.in" || host.endsWith(".gov.in") || host === "nic.in" || host.endsWith(".nic.in");
+  const safeUrl = value => {
+    try { const url = new URL(clean(value)); return url.protocol === "https:" && officialHost(url.hostname.toLowerCase()) ? url.href : ""; } catch (_) { return ""; }
+  };
+  const items = key => (Array.isArray(value[key]) ? value[key] : []).slice(0, 20).map(item => ({
+    detail: clean(item && item.detail).slice(0, 500),
+    sourceUrl: safeUrl(item && item.sourceUrl)
+  })).filter(item => item.detail);
+  const sources = (Array.isArray(value.sources) ? value.sources : []).slice(0, 20).map(item => ({
+    title: clean(item && item.title).slice(0, 200),
+    url: safeUrl(item && item.url)
+  })).filter(item => item.url);
+  const allowedSourceUrls = new Set(sources.map(item => item.url));
+  for (const key of ["eligibility", "requiredDocuments", "fees", "deadline", "applicationSteps", "notes"]) {
+    for (const item of items(key)) if (item.sourceUrl && !allowedSourceUrls.has(item.sourceUrl)) item.sourceUrl = "";
+  }
+  return {
+    status: value.status === "official_sources_found" && sources.length ? "official_sources_found" : "needs_admin_verification",
+    eligibility: items("eligibility"), requiredDocuments: items("requiredDocuments"),
+    fees: items("fees"), deadline: items("deadline"), applicationSteps: items("applicationSteps"),
+    notes: items("notes"), sources,
+    searchQueries: (Array.isArray(value.searchQueries) ? value.searchQueries : []).slice(0, 10).map(item => clean(item).slice(0, 300)).filter(Boolean),
+    reviewedAt: clean(value.reviewedAt).slice(0, 80),
+    reviewNotice: "AI research is preliminary. Admin must verify every requirement against the linked official sources before publishing."
+  };
+}
 const formResearchLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
 app.post("/api/admin/forms/ai-research", formResearchLimiter, requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
@@ -743,6 +771,8 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   const documents = body.documents === undefined ? [] : body.documents;
   if (!validDocuments(documents)) return fail(res, 400, "Add a valid document checklist. Each item needs a unique key and label.");
   const status = body.status === "published" ? "published" : "draft";
+  const requirementsResearch = body.requirementsResearch ? sanitizeRequirementsResearch(body.requirementsResearch) : null;
+  if (body.requirementsResearch && !requirementsResearch) return fail(res, 400, "Invalid official requirements research.");
   if (status === "published" && !/^https:\/\//i.test(clean(body.officialLink))) return fail(res, 400, "Add the official HTTPS service link before publishing this form.");
   if (clean(body.officialLink)) { try { const officialUrl = new URL(clean(body.officialLink)); if (officialUrl.protocol !== "https:" || officialUrl.username || officialUrl.password) return fail(res, 400, "Use a valid official HTTPS link without embedded credentials."); } catch (_) { return fail(res, 400, "Enter a valid official HTTPS service link."); } }
   const portalEntryUrl = clean(body.portalEntryUrl);
@@ -758,6 +788,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
     officialLink: clean(body.officialLink).slice(0, 1000),
     portalEntryUrl: portalEntryUrl.slice(0, 1000), portalRoutes, portalRouteField: portalRouteField.slice(0, 120),
     verificationInstructions: clean(body.verificationInstructions).slice(0, 3000),
+    requirementsResearch,
     paymentInstructions: clean(body.paymentInstructions).slice(0, 2000),
     portalSupport: ["needs_testing","verified_extension","manual_only"].includes(body.portalSupport) ? body.portalSupport : "needs_testing",
     portalSupportNote: clean(body.portalSupportNote).slice(0, 500),
@@ -778,10 +809,11 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
 app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
   const updates = {};
-  for (const key of ["name", "category", "description", "officialLink", "portalEntryUrl", "portalRoutes", "portalRouteField", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "fields", "documents", "status"]) {
+  for (const key of ["name", "category", "description", "officialLink", "portalEntryUrl", "portalRoutes", "portalRouteField", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "fields", "documents", "requirementsResearch", "status"]) {
     if (body[key] !== undefined) updates[key] = body[key];
   }
   if (updates.name !== undefined && (!clean(updates.name) || clean(updates.name).length > 180)) return fail(res, 400, "Invalid form name.");
+  if (updates.requirementsResearch !== undefined) { updates.requirementsResearch = sanitizeRequirementsResearch(updates.requirementsResearch); if (!updates.requirementsResearch) return fail(res, 400, "Invalid official requirements research."); }
   if (updates.verificationInstructions !== undefined) updates.verificationInstructions = clean(updates.verificationInstructions).slice(0, 3000);
   if (updates.paymentInstructions !== undefined) updates.paymentInstructions = clean(updates.paymentInstructions).slice(0, 2000);
   if (updates.portalSupport !== undefined && !["needs_testing","verified_extension","manual_only"].includes(updates.portalSupport)) return fail(res, 400, "Invalid portal support status.");
