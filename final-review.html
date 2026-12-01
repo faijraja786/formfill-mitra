@@ -1476,7 +1476,11 @@ async function completeReview(){
             // switch back to copy each field while the official portal stays open.
             const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
             if (touchDevice) {
-                showStatus("Your details are prepared. On supported desktop Chrome, open the Form Fill Mitra extension on the official portal and choose Fill & Verify. Mobile browsers generally cannot run this extension, so use the manual copy assistant. CAPTCHA, OTP, payment and submission stay on the official portal.", "success");
+                showStatus("Your details are prepared. Automatic filling is not available in this mobile browser; use the manual copy assistant on the official portal. CAPTCHA, OTP, payment and submission stay on the official portal.", "success");
+                // The user explicitly confirmed opening the official portal.
+                // Navigate on mobile too; returning here made Continue appear
+                // to do nothing after saving the preparation.
+                window.location.assign(portal);
                 return;
             }
             window.location.assign(portal);
