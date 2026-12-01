@@ -14,6 +14,7 @@
           createdAt: Date.now(),
           formName: String(payload.formName || "Application"),
           officialLink: String(payload.officialLink || ""),
+          portalEntryUrl: String(payload.portalEntryUrl || payload.officialLink || ""),
           applicant: payload.applicant,
           answers: payload.answers,
           fields: Array.isArray(payload.fields) ? payload.fields : []

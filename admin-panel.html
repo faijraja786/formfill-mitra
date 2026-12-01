@@ -674,6 +674,9 @@ textarea{
             </div>
 
 
+            <div class="field full"><label for="portalEntryUrl">Direct Application Entry URL (optional)</label><input id="portalEntryUrl" type="url" placeholder="https://official.gov.in/service/application"><small>Use a verified service application page, not just the portal homepage.</small></div>
+            <div class="field full"><label for="portalRoutes">Service-specific routes (JSON, optional)</label><textarea id="portalRoutes" rows="4" placeholder='{"Block / Anchal":"https://official.gov.in/..."}'></textarea><small>Keys must exactly match a form choice. Only enter verified official HTTPS URLs.</small></div>
+            <div class="field full"><label for="portalRouteField">Route selector field key (optional)</label><input id="portalRouteField" type="text" placeholder="Example: issuing_level"></div>
             <div class="field full">
 
                 <label>
@@ -759,6 +762,16 @@ textarea{
 
 
         <!-- FIELD BUILDER -->
+
+        <div class="field full" style="margin:18px 0;padding:18px;border:1px solid #cfe2ff;border-radius:14px;background:#f4f9ff;">
+            <label for="aiFormUpload" style="font-weight:700;">AI Form Analysis</label>
+            <p style="color:#52647a;font-size:13px;line-height:1.5;margin:6px 0 12px;">Upload an official form PDF or clear image. AI extracts visible fields and document requirements into a draft. Admin must verify everything before publishing.</p>
+            <input id="aiFormUpload" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+            <div class="actions" style="margin-top:12px;"><button type="button" class="btn btn-primary" id="analyzeFormButton" onclick="analyzeUploadedForm()">Analyze with AI</button><span id="aiFormStatus" role="status" aria-live="polite" style="font-size:13px;color:#52647a;"></span></div>
+            <p style="font-size:12px;color:#667085;margin:10px 0 0;">PDF, JPG, PNG or WEBP up to 12 MB. Portal compatibility is never inferred from a document; it requires a live test.</p>
+            <div id="aiExtractedDocsPreview" style="margin-top:12px;font-size:13px;color:#344054;"></div>
+            <div id="aiRequirementsPreview" style="margin-top:14px;font-size:13px;color:#344054;"></div>
+        </div>
 
         <div
             class="field full"
@@ -1159,6 +1172,9 @@ function logActivity(){ /* Authoritative events are written by the backend. */ }
 ===================================================== */
 
 let builderFields = [];
+let aiExtractedDocuments = [];
+let aiRequirementsResearch = null;
+let aiDraftNeedsReview = false;
 
 let editingIndex = -1;
 
@@ -1605,6 +1621,82 @@ function makeKey(value){
 
 
 
+
+function renderAiRequirementsResearch(research){
+    const container=document.getElementById("aiRequirementsPreview");
+    if(!container)return;
+    if(!research){container.innerHTML="";return;}
+    const labels={eligibility:"Eligibility",requiredDocuments:"Required Documents",fees:"Fees",deadline:"Deadlines",applicationSteps:"Application Steps",notes:"Important Notes"};
+    let html="<section style='padding:14px;border:1px solid #cfe2ff;border-radius:12px;background:#fff;margin-top:12px;'><strong>AI Official Requirements Research</strong><p style='margin:6px 0;color:#8a5a00;'>Preliminary only — verify every item on the official source before publishing.</p>";
+    html+="<p><strong>Status:</strong> "+(research.status==="official_sources_found"?"Official sources found":"Needs admin verification")+"</p>";
+    Object.entries(labels).forEach(([key,label])=>{
+        const items=Array.isArray(research[key])?research[key]:[];
+        if(!items.length)return;
+        html+="<div style='margin-top:9px;'><strong>"+label+"</strong><ul style='padding-left:20px;margin:5px 0;'>"+items.map(item=>"<li>"+escapeHTML(item.detail||"")+(item.sourceUrl?" — <a href='"+escapeHTML(item.sourceUrl)+"' target='_blank' rel='noopener noreferrer'>Official source</a>":" — <em>Source not verified</em>")+"</li>").join("")+"</ul></div>";
+    });
+    const sources=Array.isArray(research.sources)?research.sources:[];
+    if(sources.length)html+="<div style='margin-top:10px;'><strong>Official sources found</strong><ul style='padding-left:20px;margin:5px 0;'>"+sources.map(source=>"<li><a href='"+escapeHTML(source.url)+"' target='_blank' rel='noopener noreferrer'>"+escapeHTML(source.title||source.url)+"</a></li>").join("")+"</ul></div>";
+    if(Array.isArray(research.searchQueries)&&research.searchQueries.length)html+="<p><strong>Search queries:</strong> "+research.searchQueries.map(escapeHTML).join(" · ")+"</p>";
+    html+="<p style='font-size:12px;color:#667085;'>"+escapeHTML(research.reviewNotice||"Admin verification required.")+"</p><div id='aiGoogleSearchSuggestions' style='margin-top:10px;'></div></section>";
+    container.innerHTML=html;
+    const suggestion=document.getElementById("aiGoogleSearchSuggestions");
+    if(suggestion&&research.searchSuggestionsHtml){
+        const frame=document.createElement("iframe");
+        frame.title="Google Search suggestions";frame.setAttribute("sandbox","");
+        frame.style.cssText="width:100%;height:150px;border:1px solid #dce7f7;border-radius:8px;background:#fff;";
+        frame.srcdoc=research.searchSuggestionsHtml;suggestion.appendChild(frame);
+    }
+}
+
+async function analyzeUploadedForm(){
+    const input=document.getElementById("aiFormUpload");
+    const button=document.getElementById("analyzeFormButton");
+    const status=document.getElementById("aiFormStatus");
+    const file=input && input.files && input.files[0];
+    if(!file){alert("Choose an official form PDF or image first.");return;}
+    if(file.size>12*1024*1024){alert("The file must be 12 MB or smaller.");return;}
+    if(!/^application\/pdf$|^image\/(jpeg|png|webp)$/.test(file.type)){alert("Upload a PDF, JPG, PNG or WEBP file.");return;}
+    const formData=new FormData();formData.append("formFile",file);
+    button.disabled=true;status.textContent="Analyzing the form…";
+    try{
+        if(typeof window.ffmApiRequest!=="function")throw new Error("Secure admin service is not ready. Refresh and try again.");
+        const result=await window.ffmApiRequest("/api/admin/forms/ai-analyze",{method:"POST",body:formData});
+        const draft=result.draft||{};
+        document.getElementById("formName").value=draft.name||"";
+        document.getElementById("category").value=draft.category||"";
+        document.getElementById("formLink").value=draft.officialLink||"";
+        document.getElementById("description").value=draft.description||"";
+        document.getElementById("portalEntryUrl").value="";
+        document.getElementById("portalRoutes").value="";
+        document.getElementById("portalRouteField").value="";
+        editingIndex=-1;
+        builderFields=Array.isArray(draft.fields)?draft.fields.map(field=>normalizeField(field)):[];
+        aiExtractedDocuments=Array.isArray(draft.documents)?draft.documents:[];
+        const docsPreview=document.getElementById("aiExtractedDocsPreview");
+        if(docsPreview)docsPreview.innerHTML=aiExtractedDocuments.length
+            ? "<strong>AI extracted document checklist (review before saving)</strong><ul style='padding-left:20px;margin:8px 0;'>"+aiExtractedDocuments.map((doc,index)=>"<li><label><input type='checkbox' data-ai-doc-index='"+index+"' checked> "+escapeHTML(doc.label)+" "+(doc.required?"(Required)":"(Optional)")+"</label></li>").join("")+"</ul>"
+            : "<span>No document checklist was clearly visible in the upload.</span>";
+        aiDraftNeedsReview=true;
+        aiRequirementsResearch=null;
+        renderAiRequirementsResearch(null);
+        document.querySelectorAll('.documents input[type="checkbox"]').forEach(input=>input.checked=false);
+        renderFieldBuilder();
+        status.textContent="Form extracted. Researching official requirements…";
+        try{
+            const researchResult=await window.ffmApiRequest("/api/admin/forms/ai-research",{method:"POST",body:JSON.stringify({name:draft.name,category:draft.category,description:draft.description,fields:builderFields,documents:aiExtractedDocuments})});
+            aiRequirementsResearch=researchResult.research||null;
+            renderAiRequirementsResearch(aiRequirementsResearch);
+            status.textContent="AI draft and official-source research ready. Verify before publishing.";
+        }catch(researchError){
+            status.textContent="Form extracted; official research needs retry or manual verification.";
+            const preview=document.getElementById("aiRequirementsPreview");
+            if(preview)preview.innerHTML="<div class='notice'>Official requirements research could not be completed: "+escapeHTML(researchError.message||"Please verify manually.")+"</div>";
+        }
+        alert("AI analysis complete.\nFields: "+builderFields.length+"\nDocuments: "+aiExtractedDocuments.length+"\nOfficial research: "+(aiRequirementsResearch?"Ready for admin verification":"Not completed")+"\nPortal compatibility: Needs live testing.\n\n"+(result.analysisNotes||"Review every extracted item. The form is not published."));
+    }catch(error){status.textContent="Analysis failed. Nothing was published.";alert(error.message||"AI could not analyze this file.");}
+    finally{button.disabled=false;}
+}
+
 /* =====================================================
    FORM SAVE
 ===================================================== */
@@ -1614,15 +1706,24 @@ async function saveForm(){
     const category=document.getElementById("category").value.trim();
     const officialLink=document.getElementById("formLink").value.trim();
     const description=document.getElementById("description").value.trim();
-    if(!name||!category||!officialLink){alert("Enter form name, category and official HTTPS link.");return;}
+    const portalEntryUrl=document.getElementById("portalEntryUrl").value.trim();
+    const portalRouteField=document.getElementById("portalRouteField").value.trim();
+    let portalRoutes={};
+    try{portalRoutes=JSON.parse(document.getElementById("portalRoutes").value.trim()||"{}");}catch(_){alert("Service routes must be valid JSON.");return;}
+    if(!portalRoutes||Array.isArray(portalRoutes)||typeof portalRoutes!=="object"){alert("Service routes must be a JSON object.");return;}
+    if([portalEntryUrl,...Object.values(portalRoutes)].filter(Boolean).some(url=>{try{const u=new URL(url);return u.protocol!=="https:"||u.username||u.password;}catch(_){return true;}})){alert("Use valid official HTTPS URLs for all routes.");return;}
+    if(Object.keys(portalRoutes).length&&!portalRouteField){alert("Enter the field key used to select a route.");return;}
+    const targetStatus=aiDraftNeedsReview?"draft":"published";
+    if(!name||!category||(targetStatus==="published"&&!officialLink)){alert(targetStatus==="draft"?"Enter the form name and category before saving the AI draft.":"Enter form name, category and official HTTPS link.");return;}
     const finalFields=builderFields.map(field=>normalizeField(field));
     if(!finalFields.length){alert("Add at least one form field before saving.");return;}
     if(finalFields.some(field=>!field.label.trim()||!field.key.trim())){alert("Every form field needs a key and label.");return;}
     const documents=[];
     document.querySelectorAll('.documents input[type="checkbox"]:checked').forEach(input=>documents.push(input.value));
+    document.querySelectorAll("[data-ai-doc-index]:checked").forEach(input=>{const doc=aiExtractedDocuments[Number(input.dataset.aiDocIndex)];if(doc)documents.push(doc);});
     const forms=getForms();
     const oldForm=editingIndex>=0?forms[editingIndex]:null;
-    const payload={name,category,officialLink,description,documents,fields:finalFields,status:"published"};
+    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,requirementsResearch:aiRequirementsResearch,status:targetStatus};
     const button=document.getElementById("saveButton");
     button.disabled=true;
     try{
@@ -1687,6 +1788,9 @@ function editForm(index){
         "description"
     ).value =
         form.description || "";
+    document.getElementById("portalEntryUrl").value=form.portalEntryUrl||"";
+    document.getElementById("portalRoutes").value=JSON.stringify(form.portalRoutes||{},null,2);
+    document.getElementById("portalRouteField").value=form.portalRouteField||"";
 
 
     /*
@@ -1992,6 +2096,12 @@ function renderForms(){
 ===================================================== */
 
 function clearForm(){
+    aiExtractedDocuments=[];
+    aiRequirementsResearch=null;
+    aiDraftNeedsReview=false;
+    renderAiRequirementsResearch(null);
+    const docsPreview=document.getElementById("aiExtractedDocsPreview");if(docsPreview)docsPreview.innerHTML="";
+
 
     editingIndex =
         -1;
@@ -2015,6 +2125,9 @@ function clearForm(){
     document.getElementById(
         "description"
     ).value = "";
+    document.getElementById("portalEntryUrl").value = "";
+    document.getElementById("portalRoutes").value = "";
+    document.getElementById("portalRouteField").value = "";
 
 
     document

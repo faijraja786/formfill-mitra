@@ -9,7 +9,7 @@ async function tryAutofill(tabId, url) {
       if (pending) await chrome.storage.local.remove("ffmPendingAutofill");
       return;
     }
-    const target = new URL(pending.officialLink);
+    const target = new URL(pending.portalEntryUrl || pending.officialLink);
     // Automatic injection is limited to the exact origin explicitly selected
     // in Final Review and granted by the user. Other redirect domains require
     // the user to open the extension popup and approve that site.

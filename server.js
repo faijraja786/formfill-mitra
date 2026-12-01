@@ -179,7 +179,7 @@ async function seedBiharRtpsForms() {
         { key: "income_support", label: "Income Supporting Document", required: false },
         { key: "self_declaration", label: "Self-declaration / Other Supporting Record", required: false }
       ],
-      fields: [...sharedFields, { key: "occupation", label: "Occupation", type: "text", required: true, options: [] }, { key: "annual_family_income", label: "Approximate Annual Family Income (INR)", type: "number", required: true, options: [] }, { key: "income_source", label: "Main Source of Income", type: "textarea", required: true, options: [] }]
+      fields: [...sharedFields, { key: "issuing_level", label: "Certificate Issuing Level", type: "select", required: true, options: ["Block / Anchal Level", "Sub-Division Level", "District Level"] }, { key: "occupation", label: "Occupation", type: "text", required: true, options: [] }, { key: "annual_family_income", label: "Approximate Annual Family Income (INR)", type: "number", required: true, options: [] }, { key: "income_source", label: "Main Source of Income", type: "textarea", required: true, options: [] }]
     },
     {
       id: "bihar-residential-certificate",
@@ -352,9 +352,18 @@ async function seedBiharRtpsForms() {
       });
       continue;
     }
+    // Read the existing record before applying any incremental migration.
+    const old = existing.data() || {};
+    if (form.id === "bihar-income-certificate" && String(old.systemSeed || "").startsWith("bihar-rtps-") && !(old.fields || []).some(field => field.key === "issuing_level")) {
+      await ref.update({
+        fields: [...(Array.isArray(old.fields) ? old.fields : []), form.fields.find(field => field.key === "issuing_level")],
+        portalRouteField: "issuing_level",
+        updatedAt: now(),
+        updatedBy: "system"
+      });
+    }
     // Migrate previously seeded forms. Older versions only filled an empty
     // checklist, so PAN and other forms could remain stuck with one old slot.
-    const old = existing.data() || {};
     if (old.systemSeed !== "bihar-rtps-v2" && (old.systemSeed === "bihar-rtps-v1" || old.createdBy === "system" || old.updatedBy === "system")) {
       await ref.update({
         documents: form.documents || [],
@@ -564,6 +573,192 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
   }
 });
 
+
+const formAiLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
+const formAnalysisUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 12 * 1024 * 1024, files: 1 },
+  fileFilter(_req, file, callback) {
+    const allowed = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+    if (!allowed.has(String(file.mimetype || "").toLowerCase())) return callback(new Error("Upload a PDF, JPG, PNG or WEBP form file."));
+    callback(null, true);
+  }
+});
+function extractGeminiJson(value) {
+  const textValue = String(value || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const parsed = JSON.parse(textValue);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("AI response was not a JSON object.");
+  return parsed;
+}
+app.post("/api/admin/forms/ai-analyze", formAiLimiter, requireUser, requireProfile, requireRole("admin"), formAnalysisUpload.single("formFile"), async (req, res) => {
+  const file = req.file;
+  if (!file) return fail(res, 400, "Choose a PDF or image of the official form first.");
+  const detectedMime = detectDocumentMime(file.buffer);
+  if (!detectedMime || detectedMime !== file.mimetype) return fail(res, 400, "The uploaded file type could not be verified.");
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return fail(res, 503, "AI form analysis is not configured. Set GEMINI_API_KEY on the backend.");
+  const model = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+  const prompt = [
+    "You are a careful form-schema analyst for Form Fill Mitra, an Indian form preparation platform.",
+    "Analyze the attached official form document/image and return ONLY one JSON object.",
+    "Required keys: name, category, description, officialLink, fields, documents, analysisNotes.",
+    "fields: array of {key,label,type,required,options,autofill}; type must be text/email/tel/number/date/textarea/select; options must be explicit visible options only.",
+    "documents: array of {key,label,required}, based only on explicit visible instructions.",
+    "Extract officialLink only if an exact URL is printed in the upload; otherwise empty string. Never invent URLs.",
+    "Do not guess missing requirements, fees, deadlines, eligibility, portal routes, or dropdown choices. Explain unreadable/uncertain details in analysisNotes.",
+    "Do not claim portal autofill compatibility from a PDF. Compatibility must remain needs_testing until the actual portal is tested.",
+    "Use concise professional English. Maximum 100 fields and 40 documents. Keys must be unique ASCII snake_case.",
+    "If upload is not an application form, return empty fields and explain why."
+  ].join("\n");
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: detectedMime, data: file.buffer.toString("base64") } }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 7000, temperature: 0.1 } })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("Gemini form analysis failed:", response.status, data.error && data.error.message);
+      return fail(res, response.status === 429 ? 429 : 502, response.status === 429 ? "AI usage limit reached. Try again later." : "AI could not analyze this form. Check the Gemini model and API key.");
+    }
+    const output = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts.map(part => part.text || "").join("");
+    const draft = extractGeminiJson(output);
+    const allowedTypes = new Set(["text","email","tel","number","date","textarea","select"]);
+    const seen = new Set();
+    const fields = (Array.isArray(draft.fields) ? draft.fields : []).slice(0,100).map(field => {
+      const label = clean(field && field.label).slice(0,160);
+      let key = clean(field && field.key).replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,100) || "field_" + (seen.size + 1);
+      if (seen.has(key)) key = (key + "_" + (seen.size + 1)).slice(0,100);
+      seen.add(key);
+      let type = clean(field && field.type).toLowerCase();
+      if (!allowedTypes.has(type)) type = "text";
+      const options = type === "select" && Array.isArray(field.options) ? [...new Set(field.options.map(item => clean(item).slice(0,120)).filter(Boolean))].slice(0,100) : [];
+      if (type === "select" && !options.length) type = "text";
+      return { key, label, type, required: field.required === true, options, autofill: clean(field && field.autofill).slice(0,100) };
+    }).filter(field => field.label);
+    const documents = (Array.isArray(draft.documents) ? draft.documents : []).slice(0,40).map((item,index) => ({
+      key: clean(item && item.key).replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,80) || "document_" + (index+1),
+      label: clean(item && item.label).slice(0,160), required: item && item.required === true
+    })).filter(item => item.label);
+    return res.json({ draft: {
+      name: clean(draft.name).slice(0,180), category: clean(draft.category).slice(0,100),
+      description: clean(draft.description).slice(0,2000), officialLink: clean(draft.officialLink).slice(0,1000),
+      fields, documents, portalSupport: "needs_testing",
+      portalSupportNote: "AI extracted the uploaded form only. Live portal navigation and autofill compatibility have not been tested."
+    }, analysisNotes: clean(draft.analysisNotes).slice(0,3000), reviewRequired: true, status: "draft" });
+  } catch (error) {
+    console.error("AI form analysis error:", error.message);
+    return fail(res, 502, "The uploaded form could not be analyzed. Retry or create the form manually.");
+  }
+});
+
+
+function sanitizeRequirementsResearch(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const officialHost = host => host === "gov.in" || host.endsWith(".gov.in") || host === "nic.in" || host.endsWith(".nic.in");
+  const safeUrl = value => {
+    try { const url = new URL(clean(value)); return url.protocol === "https:" && officialHost(url.hostname.toLowerCase()) ? url.href : ""; } catch (_) { return ""; }
+  };
+  const items = key => (Array.isArray(value[key]) ? value[key] : []).slice(0, 20).map(item => ({
+    detail: clean(item && item.detail).slice(0, 500),
+    sourceUrl: safeUrl(item && item.sourceUrl)
+  })).filter(item => item.detail);
+  const sources = (Array.isArray(value.sources) ? value.sources : []).slice(0, 20).map(item => ({
+    title: clean(item && item.title).slice(0, 200),
+    url: safeUrl(item && item.url)
+  })).filter(item => item.url);
+  const allowedSourceUrls = new Set(sources.map(item => item.url));
+  const researchItems = Object.fromEntries(["eligibility", "requiredDocuments", "fees", "deadline", "applicationSteps", "notes"].map(key => [key, items(key)]));
+  for (const list of Object.values(researchItems)) {
+    for (const item of list) if (item.sourceUrl && !allowedSourceUrls.has(item.sourceUrl)) item.sourceUrl = "";
+  }
+  return {
+    status: value.status === "official_sources_found" && sources.length ? "official_sources_found" : "needs_admin_verification",
+    ...researchItems, sources,
+    searchQueries: (Array.isArray(value.searchQueries) ? value.searchQueries : []).slice(0, 10).map(item => clean(item).slice(0, 300)).filter(Boolean),
+    reviewedAt: clean(value.reviewedAt).slice(0, 80),
+    reviewNotice: "AI research is preliminary. Admin must verify every requirement against the linked official sources before publishing."
+  };
+}
+const formResearchLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
+app.post("/api/admin/forms/ai-research", formResearchLimiter, requireUser, requireProfile, requireRole("admin"), async (req, res) => {
+  const body = req.body || {};
+  const name = clean(body.name).slice(0, 180);
+  const category = clean(body.category).slice(0, 100);
+  const description = clean(body.description).slice(0, 1500);
+  const fields = Array.isArray(body.fields) ? body.fields.slice(0, 60).map(item => clean(item && item.label).slice(0, 120)).filter(Boolean) : [];
+  const documents = Array.isArray(body.documents) ? body.documents.slice(0, 30).map(item => clean(item && item.label).slice(0, 120)).filter(Boolean) : [];
+  if (!name || !category) return fail(res, 400, "Analyze the form before researching its requirements.");
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return fail(res, 503, "AI requirements research is not configured on the backend.");
+  const model = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+  const prompt = [
+    "Research the current official requirements for this Indian government application/service using Google Search.",
+    "Prioritize the exact issuing department and official Indian government domains ending in .gov.in or .nic.in.",
+    "Do not use blogs, coaching sites, private agents, forums, or news as authoritative requirements sources.",
+    "Return ONLY JSON with keys: status, eligibility, requiredDocuments, fees, deadline, applicationSteps, notes.",
+    "Each list item must be an object {detail, sourceUrl}; sourceUrl must be an exact URL from an official source actually found in this search, otherwise empty.",
+    "Do not guess fees, dates, eligibility, processing times, or documents. If not found on official sources, say 'Not found in official sources; admin verification required'.",
+    "Treat uploaded-form extraction as context, not proof of current requirements. Explicitly flag conflicts between the upload and current official sources.",
+    "Set status to 'official_sources_found' only when at least one relevant official source was found; otherwise 'needs_admin_verification'.",
+    "Application: " + name,
+    "Category/state context: " + category,
+    "Form description: " + description,
+    "Visible fields: " + fields.join("; "),
+    "Document hints from upload: " + documents.join("; ")
+  ].join("\n");
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        tools: [{ googleSearch: {} }],
+        generationConfig: { maxOutputTokens: 5000, temperature: 1 }
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("Gemini official requirements research failed:", response.status, data.error && data.error.message);
+      return fail(res, response.status === 429 ? 429 : 502, response.status === 429 ? "AI search usage limit reached. Try again later." : "Official requirements research could not be completed.");
+    }
+    const candidate = data.candidates && data.candidates[0];
+    const output = candidate && candidate.content && candidate.content.parts && candidate.content.parts.map(part => part.text || "").join("");
+    const research = extractGeminiJson(output);
+    const metadata = candidate && candidate.groundingMetadata || {};
+    const officialHost = host => host === "gov.in" || host.endsWith(".gov.in") || host === "nic.in" || host.endsWith(".nic.in");
+    const sources = (metadata.groundingChunks || []).map(chunk => chunk.web).filter(web => {
+      if (!web || !web.uri) return false;
+      try { const url = new URL(web.uri); return url.protocol === "https:" && officialHost(url.hostname.toLowerCase()); } catch (_) { return false; }
+    }).map(web => ({ title: clean(web.title).slice(0, 200), url: web.uri })).slice(0, 20);
+    const cleanItems = key => (Array.isArray(research[key]) ? research[key] : []).slice(0, 20).map(item => {
+      const sourceUrl = clean(item && item.sourceUrl).slice(0, 1000);
+      let verifiedOfficialSource = false;
+      try { const url = new URL(sourceUrl); verifiedOfficialSource = url.protocol === "https:" && officialHost(url.hostname.toLowerCase()) && sources.some(source => source.url === sourceUrl); } catch (_) {}
+      return { detail: clean(item && item.detail).slice(0, 500), sourceUrl: verifiedOfficialSource ? sourceUrl : "", sourceVerified: verifiedOfficialSource };
+    }).filter(item => item.detail);
+    const hasOfficialSources = sources.length > 0;
+    const result = {
+      status: hasOfficialSources && research.status === "official_sources_found" ? "official_sources_found" : "needs_admin_verification",
+      eligibility: cleanItems("eligibility"),
+      requiredDocuments: cleanItems("requiredDocuments"),
+      fees: cleanItems("fees"),
+      deadline: cleanItems("deadline"),
+      applicationSteps: cleanItems("applicationSteps"),
+      notes: cleanItems("notes"),
+      sources,
+      searchQueries: (metadata.webSearchQueries || []).map(query => clean(query).slice(0, 300)).filter(Boolean).slice(0, 10),
+      searchSuggestionsHtml: metadata.searchEntryPoint && metadata.searchEntryPoint.renderedContent || "",
+      reviewedAt: now(),
+      reviewNotice: "AI research is preliminary. Admin must open the official sources and verify every requirement before publishing."
+    };
+    return res.json({ research: result, reviewRequired: true });
+  } catch (error) {
+    console.error("Official requirements research error:", error.message);
+    return fail(res, 502, "Official requirements research failed. The form remains an unpublished draft.");
+  }
+});
+
 app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
   const name = clean(body.name);
@@ -575,12 +770,24 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   const documents = body.documents === undefined ? [] : body.documents;
   if (!validDocuments(documents)) return fail(res, 400, "Add a valid document checklist. Each item needs a unique key and label.");
   const status = body.status === "published" ? "published" : "draft";
+  const requirementsResearch = body.requirementsResearch ? sanitizeRequirementsResearch(body.requirementsResearch) : null;
+  if (body.requirementsResearch && !requirementsResearch) return fail(res, 400, "Invalid official requirements research.");
   if (status === "published" && !/^https:\/\//i.test(clean(body.officialLink))) return fail(res, 400, "Add the official HTTPS service link before publishing this form.");
   if (clean(body.officialLink)) { try { const officialUrl = new URL(clean(body.officialLink)); if (officialUrl.protocol !== "https:" || officialUrl.username || officialUrl.password) return fail(res, 400, "Use a valid official HTTPS link without embedded credentials."); } catch (_) { return fail(res, 400, "Enter a valid official HTTPS service link."); } }
+  const portalEntryUrl = clean(body.portalEntryUrl);
+  const portalRoutes = body.portalRoutes === undefined ? {} : body.portalRoutes;
+  const portalRouteField = clean(body.portalRouteField);
+  const routeUrls = [portalEntryUrl, ...(portalRoutes && !Array.isArray(portalRoutes) && typeof portalRoutes === "object" ? Object.values(portalRoutes) : [])].filter(Boolean);
+  if (!portalRoutes || Array.isArray(portalRoutes) || typeof portalRoutes !== "object" || Object.keys(portalRoutes).length > 30) return fail(res, 400, "Service routes must be a valid object.");
+  if (Object.keys(portalRoutes).length && !portalRouteField) return fail(res, 400, "Set the route selector field key.");
+  for (const routeUrl of routeUrls) { try { const u = new URL(clean(routeUrl)); if (u.protocol !== "https:" || u.username || u.password) throw new Error("unsafe"); } catch (_) { return fail(res, 400, "Every application route must be a valid official HTTPS URL."); } }
+  if (Object.entries(portalRoutes).some(([key]) => !clean(key) || clean(key).length > 120)) return fail(res, 400, "Invalid route name.");
   const data = {
     name, category, description: clean(body.description).slice(0, 2000),
     officialLink: clean(body.officialLink).slice(0, 1000),
+    portalEntryUrl: portalEntryUrl.slice(0, 1000), portalRoutes, portalRouteField: portalRouteField.slice(0, 120),
     verificationInstructions: clean(body.verificationInstructions).slice(0, 3000),
+    requirementsResearch,
     paymentInstructions: clean(body.paymentInstructions).slice(0, 2000),
     portalSupport: ["needs_testing","verified_extension","manual_only"].includes(body.portalSupport) ? body.portalSupport : "needs_testing",
     portalSupportNote: clean(body.portalSupportNote).slice(0, 500),
@@ -601,10 +808,11 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
 app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
   const updates = {};
-  for (const key of ["name", "category", "description", "officialLink", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "fields", "documents", "status"]) {
+  for (const key of ["name", "category", "description", "officialLink", "portalEntryUrl", "portalRoutes", "portalRouteField", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "fields", "documents", "requirementsResearch", "status"]) {
     if (body[key] !== undefined) updates[key] = body[key];
   }
   if (updates.name !== undefined && (!clean(updates.name) || clean(updates.name).length > 180)) return fail(res, 400, "Invalid form name.");
+  if (updates.requirementsResearch !== undefined) { updates.requirementsResearch = sanitizeRequirementsResearch(updates.requirementsResearch); if (!updates.requirementsResearch) return fail(res, 400, "Invalid official requirements research."); }
   if (updates.verificationInstructions !== undefined) updates.verificationInstructions = clean(updates.verificationInstructions).slice(0, 3000);
   if (updates.paymentInstructions !== undefined) updates.paymentInstructions = clean(updates.paymentInstructions).slice(0, 2000);
   if (updates.portalSupport !== undefined && !["needs_testing","verified_extension","manual_only"].includes(updates.portalSupport)) return fail(res, 400, "Invalid portal support status.");
@@ -619,6 +827,13 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.category !== undefined && (!clean(updates.category) || clean(updates.category).length > 100)) return fail(res, 400, "Invalid form category.");
   if (updates.fields !== undefined && !validFields(updates.fields)) return fail(res, 400, "Invalid form fields.");
   if (updates.documents !== undefined && !validDocuments(updates.documents)) return fail(res, 400, "Invalid document checklist.");
+  if (updates.portalEntryUrl !== undefined && clean(updates.portalEntryUrl)) { try { const u = new URL(clean(updates.portalEntryUrl)); if (u.protocol !== "https:" || u.username || u.password) throw new Error("unsafe"); } catch (_) { return fail(res, 400, "Direct application entry must be a valid HTTPS URL."); } }
+  if (updates.portalRoutes !== undefined) {
+    if (!updates.portalRoutes || Array.isArray(updates.portalRoutes) || typeof updates.portalRoutes !== "object" || Object.keys(updates.portalRoutes).length > 30) return fail(res, 400, "Service routes must be a valid object.");
+    for (const [key, value] of Object.entries(updates.portalRoutes)) { if (!clean(key) || clean(key).length > 120) return fail(res, 400, "Invalid route name."); try { const u = new URL(clean(value)); if (u.protocol !== "https:" || u.username || u.password) throw new Error("unsafe"); } catch (_) { return fail(res, 400, "Every application route must be a valid official HTTPS URL."); } }
+  }
+  if (updates.portalRouteField !== undefined) updates.portalRouteField = clean(updates.portalRouteField).slice(0, 120);
+  if (updates.portalRoutes && Object.keys(updates.portalRoutes).length && !(updates.portalRouteField || clean(existingFormData.portalRouteField))) return fail(res, 400, "Set the route selector field key.");
   if (updates.officialLink !== undefined && clean(updates.officialLink)) {
     try {
       const url = new URL(clean(updates.officialLink));

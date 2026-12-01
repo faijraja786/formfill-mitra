@@ -41,8 +41,8 @@ async function run() {
   };
   const context = {
     chrome:{storage:{local:{get:async()=>({ffmPendingAutofill:payload}),remove:async()=>{}}}},
-    document:{querySelectorAll:()=>controls,createElement:()=>report,body:{appendChild(){}}},
-    window:{},alert(){},Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}},
+    document:{querySelectorAll:(selector)=>selector==="iframe"?[]:controls,createElement:()=>report,body:{appendChild(){}}},
+    window:{},alert(){},confirm(){return true;},Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}},
     HTMLInputElement,HTMLTextAreaElement,HTMLSelectElement,
     setTimeout,clearTimeout,console
   };

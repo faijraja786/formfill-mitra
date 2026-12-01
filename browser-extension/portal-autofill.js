@@ -122,6 +122,23 @@
   }
   const controls = [...document.querySelectorAll("input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=file]):not([type=password]),select,textarea")]
     .filter(el => !el.disabled && el.getClientRects().length);
+  // Inspect the live portal before changing any field and tell the user what is actually matchable.
+  const preflight = controls.map(el => ({ el, value: findValue(el) }));
+  const mappedCount = preflight.filter(item => item.value !== undefined).length;
+  const requiredUnmatchedBeforeFill = preflight.filter(item => (item.el.required || item.el.getAttribute("aria-required") === "true") && item.value === undefined).length;
+  const iframeCount = document.querySelectorAll("iframe").length;
+  const capabilityStatus = mappedCount === 0
+    ? "NOT SUPPORTED"
+    : (requiredUnmatchedBeforeFill > 0 || iframeCount > 0 ? "PARTIAL SUPPORT" : "SUPPORTED");
+  const capabilityMessage = "Form Fill Mitra portal compatibility check\\n\\nStatus: " + capabilityStatus +
+    "\\nVisible fields: " + controls.length + "\\nFields with matching saved data: " + mappedCount +
+    "\\nRequired fields without a match: " + requiredUnmatchedBeforeFill +
+    (iframeCount ? "\\nEmbedded frames detected: " + iframeCount + " (their fields may need manual entry)." : "") +
+    "\\n\\nContinue with the matching fields only? Review every value before proceeding.";
+  if (!confirm(capabilityMessage)) {
+    window.__FFM_AUTOFILL_RUNNING__ = false;
+    return;
+  }
   let filled=0, unmatched=0, invalid=0;
   const matched=[];
   for (const el of controls) {
@@ -166,7 +183,7 @@
   const mismatched=matched.length-verified;
   const report=document.createElement("section");
   report.style.cssText="position:fixed;z-index:2147483647;top:12px;right:12px;max-width:min(360px,92vw);background:#fff;color:#172033;border:2px solid #2563eb;border-radius:12px;padding:14px;box-shadow:0 8px 32px #0003;font:14px Arial;max-height:70vh;overflow:auto";
-  report.innerHTML="<strong>Form Fill Mitra — Portal Check</strong><p>Fields filled: "+filled+"<br>Values verified in page: "+verified+"<br>Values mismatched after re-read: "+mismatched+"<br>Required fields unmatched: "+unmatched+"<br>Browser validation warnings: "+invalid+"</p><p>Review every field. Dependent dropdowns may need manual selection. CAPTCHA, OTP, payment and submit are never automated.</p><button type='button' style='padding:8px 12px'>Close report</button>";
+  report.innerHTML="<strong>Form Fill Mitra — Portal Check</strong><p><b>Compatibility: "+capabilityStatus+"</b><br>Fields filled: "+filled+"<br>Values verified in page: "+verified+"<br>Values mismatched after re-read: "+mismatched+"<br>Required fields unmatched: "+unmatched+"<br>Browser validation warnings: "+invalid+"</p><p>Review every field. Dependent dropdowns may need manual selection. CAPTCHA, OTP, payment and submit are never automated.</p><button type='button' style='padding:8px 12px'>Close report</button>";
   report.querySelector("button").onclick=()=>report.remove();
   document.body.appendChild(report);
   window.__FFM_AUTOFILL_DONE__=true;

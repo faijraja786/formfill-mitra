@@ -27,7 +27,8 @@ document.getElementById("fill").addEventListener("click", async () => {
     const data = await getFreshPending();
     if (!data) throw new Error("Application handoff expired or missing. Return to Form Fill Mitra and review again.");
     const current = new URL(tab.url);
-    const intended = data.officialLink ? new URL(data.officialLink) : null;
+    const intendedUrl = data.portalEntryUrl || data.officialLink;
+    const intended = intendedUrl ? new URL(intendedUrl) : null;
     if (intended && current.origin !== intended.origin) {
       const ok = confirm("This page is on " + current.hostname + ", while Final Review selected " + intended.hostname + ". Only continue if this is the official portal/redirect you intended.");
       if (!ok) return;

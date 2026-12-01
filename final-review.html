@@ -972,11 +972,13 @@ function loadPortal(){
         );
 
     const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
+    const routeAnswers = getJSON("formData", {});
+    const routeKey = selectedForm && selectedForm.portalRouteField ? String(routeAnswers[selectedForm.portalRouteField] ?? "").trim() : "";
+    const routeMap = selectedForm && selectedForm.portalRoutes && typeof selectedForm.portalRoutes === "object" ? selectedForm.portalRoutes : {};
+    const selectedRoute = routeKey ? Object.entries(routeMap).find(([key]) => key.trim().toLowerCase() === routeKey.toLowerCase())?.[1] : "";
     const link = isPAN
         ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"
-        : (selectedForm && (selectedForm.officialLink || selectedForm.link)
-            ? (selectedForm.officialLink || selectedForm.link)
-            : "");
+        : (selectedRoute || (selectedForm && (selectedForm.portalEntryUrl || selectedForm.officialLink || selectedForm.link)) || "");
 
 
     /*
@@ -1024,8 +1026,8 @@ function loadPortal(){
     const isBiharIncome = selectedForm && selectedForm.id === "bihar-income-certificate";
     const guidance = isPAN
         ? "For an individual PAN application, select the correct individual application option on the official Protean portal. Verify every value there; payment and final submission remain on the official provider website."
-        : isBiharIncome
-        ? "On the official portal, choose Apply Online → RTPS Services → General Administration Department → Issuance of Income Certificate, then select the correct Block, Sub-Division or District level."
+        : isBiharIncome && !selectedRoute
+        ? "Only the general ServicePlus portal is configured. A direct route for the selected Income Certificate level has not yet been verified and configured; do not assume the service is preselected."
         : "This link opens the official service entry point. Follow the selected service instructions and verify every field before submission.";
     const support = selectedForm.portalSupport || "needs_testing";
     const supportText = support === "verified_extension"
@@ -1101,6 +1103,8 @@ function loadPortal(){
                 const payload = {
                     formName: selectedForm && selectedForm.name || "Application",
                     officialLink: validURL,
+                    portalEntryUrl: selectedRoute || selectedForm.portalEntryUrl || validURL,
+                    formId: selectedForm.id || "",
                     applicant: applicantData,
                     answers,
                     fields: formFields
