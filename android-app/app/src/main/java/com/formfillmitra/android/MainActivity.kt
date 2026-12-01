@@ -78,7 +78,7 @@ class MainActivity : Activity() {
                 val payload = JSONObject(responseText).optJSONObject("payload")
                     ?: throw IllegalStateException("The application data could not be read.")
                 val decoded = payload.toString()
-                val portal = payload.optString("officialLink", "")
+                val portal = payload.optString("portalEntryUrl").ifBlank { payload.optString("officialLink", "") }
                 val parsedPortal = Uri.parse(portal)
                 if (parsedPortal.scheme != "https" || parsedPortal.host.isNullOrBlank() || !parsedPortal.userInfo.isNullOrBlank()) {
                     throw IllegalStateException("Only secure HTTPS official portal links are supported.")
@@ -170,7 +170,7 @@ class MainActivity : Activity() {
                 if (savedAt <= 0L || System.currentTimeMillis() - savedAt > MAX_HANDOFF_AGE_MS) {
                     store.clearPendingApplication()
                     status.text = "The temporary application handoff expired. Return to the website and prepare it again."
-                } else openExternalPortal(payload.optString("officialLink", ""))
+                } else openExternalPortal(payload.optString("portalEntryUrl").ifBlank { payload.optString("officialLink", "") })
             }
         })
         root.addView(button("Clear Temporary Application Data") {
