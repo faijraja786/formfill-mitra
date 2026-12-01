@@ -1543,6 +1543,9 @@ async function completeReview(){
                 showStatus("Preparation saved. Automatic filling is not available in this mobile browser; use the manual copy assistant on the official portal. CAPTCHA, OTP, payment and submission stay on the official portal.", "success");
                 // Continue must open the portal on mobile; do not leave the
                 // applicant on this page after saving the reviewed details.
+                // The user explicitly confirmed opening the official portal.
+                // Navigate on mobile too; returning here made Continue appear
+                // to do nothing after saving.
                 window.location.assign(portal);
                 return;
             }
