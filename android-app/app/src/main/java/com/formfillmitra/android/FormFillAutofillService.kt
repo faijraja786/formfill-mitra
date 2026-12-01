@@ -9,11 +9,15 @@ import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
 import android.service.autofill.SaveCallback
 import android.service.autofill.SaveRequest
+import android.view.View
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.text.Normalizer
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 class FormFillAutofillService : AutofillService() {
     override fun onFillRequest(
@@ -36,7 +40,7 @@ class FormFillAutofillService : AutofillService() {
                 return
             }
 
-            val fields = mutableListOf<Pair<AutofillId, String>>()
+            val fields = mutableListOf<Pair<AutofillId, AutofillValue>>()
             for (i in 0 until structure.windowNodeCount) {
                 collectFields(structure.getWindowNodeAt(i).rootViewNode, pending, profile, fields)
             }
@@ -47,7 +51,7 @@ class FormFillAutofillService : AutofillService() {
 
             val dataset = Dataset.Builder(presentation("Fill with Form Fill Mitra"))
             fields.forEach { (id, value) ->
-                dataset.setValue(id, AutofillValue.forText(value), presentation(value.take(32)))
+                dataset.setValue(id, value, presentation(value.toString().take(32)))
             }
             callback.onSuccess(FillResponse.Builder().addDataset(dataset.build()).build())
         } catch (_: Exception) {
@@ -63,18 +67,53 @@ class FormFillAutofillService : AutofillService() {
         node: AssistStructure.ViewNode,
         payload: JSONObject?,
         profile: UserProfile,
-        output: MutableList<Pair<AutofillId, String>>
+        output: MutableList<Pair<AutofillId, AutofillValue>>
     ) {
         val id = node.autofillId
         if (id != null) {
-            val value = valueForNode(node, payload, profile)
-            if (!value.isNullOrBlank() && output.none { it.first == id }) {
+            val text = valueForNode(node, payload, profile)
+            val value = text?.takeIf { it.isNotBlank() }?.let { toAutofillValue(node, it) }
+            if (value != null && output.none { it.first == id }) {
                 output.add(id to value)
             }
         }
         for (i in 0 until node.childCount) {
             collectFields(node.getChildAt(i), payload, profile, output)
         }
+    }
+
+    private fun toAutofillValue(node: AssistStructure.ViewNode, value: String): AutofillValue? {
+        return when (node.autofillType) {
+            View.AUTOFILL_TYPE_TEXT -> AutofillValue.forText(value)
+            View.AUTOFILL_TYPE_DATE -> parseDateMillis(value)?.let { AutofillValue.forDate(it) }
+            View.AUTOFILL_TYPE_LIST -> {
+                val options = node.autofillOptions?.map { it.toString() }.orEmpty()
+                val selected = options.indexOfFirst { normalize(it) == normalize(value) }
+                if (selected >= 0) AutofillValue.forList(selected) else null
+            }
+            else -> null
+        }
+    }
+
+    private fun parseDateMillis(value: String): Long? {
+        val input = value.trim()
+        val formats = listOf(
+            DateTimeFormatter.ISO_LOCAL_DATE,
+            DateTimeFormatter.ofPattern("dd/MM/yyyy"),
+            DateTimeFormatter.ofPattern("dd-MM-yyyy"),
+            DateTimeFormatter.ofPattern("MM/dd/yyyy")
+        )
+        for (format in formats) {
+            try {
+                return LocalDate.parse(input, format)
+                    .atStartOfDay(ZoneOffset.UTC)
+                    .toInstant()
+                    .toEpochMilli()
+            } catch (_: Exception) {
+                // Try the next common date representation.
+            }
+        }
+        return null
     }
 
     private fun valueForNode(
