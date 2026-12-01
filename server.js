@@ -352,6 +352,8 @@ async function seedBiharRtpsForms() {
       });
       continue;
     }
+    // Read the existing record before applying any incremental migration.
+    const old = existing.data() || {};
     if (form.id === "bihar-income-certificate" && String(old.systemSeed || "").startsWith("bihar-rtps-") && !(old.fields || []).some(field => field.key === "issuing_level")) {
       await ref.update({
         fields: [...(Array.isArray(old.fields) ? old.fields : []), form.fields.find(field => field.key === "issuing_level")],
@@ -362,7 +364,6 @@ async function seedBiharRtpsForms() {
     }
     // Migrate previously seeded forms. Older versions only filled an empty
     // checklist, so PAN and other forms could remain stuck with one old slot.
-    const old = existing.data() || {};
     if (old.systemSeed !== "bihar-rtps-v2" && (old.systemSeed === "bihar-rtps-v1" || old.createdBy === "system" || old.updatedBy === "system")) {
       await ref.update({
         documents: form.documents || [],
