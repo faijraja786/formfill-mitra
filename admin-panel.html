@@ -770,6 +770,7 @@ textarea{
             <div class="actions" style="margin-top:12px;"><button type="button" class="btn btn-primary" id="analyzeFormButton" onclick="analyzeUploadedForm()">Analyze with AI</button><span id="aiFormStatus" role="status" aria-live="polite" style="font-size:13px;color:#52647a;"></span></div>
             <p style="font-size:12px;color:#667085;margin:10px 0 0;">PDF, JPG, PNG or WEBP up to 12 MB. Portal compatibility is never inferred from a document; it requires a live test.</p>
             <div id="aiExtractedDocsPreview" style="margin-top:12px;font-size:13px;color:#344054;"></div>
+            <div id="aiRequirementsPreview" style="margin-top:14px;font-size:13px;color:#344054;"></div>
         </div>
 
         <div
@@ -1172,6 +1173,7 @@ function logActivity(){ /* Authoritative events are written by the backend. */ }
 
 let builderFields = [];
 let aiExtractedDocuments = [];
+let aiRequirementsResearch = null;
 let aiDraftNeedsReview = false;
 
 let editingIndex = -1;
@@ -1620,6 +1622,32 @@ function makeKey(value){
 
 
 
+function renderAiRequirementsResearch(research){
+    const container=document.getElementById("aiRequirementsPreview");
+    if(!container)return;
+    if(!research){container.innerHTML="";return;}
+    const labels={eligibility:"Eligibility",requiredDocuments:"Required Documents",fees:"Fees",deadline:"Deadlines",applicationSteps:"Application Steps",notes:"Important Notes"};
+    let html="<section style='padding:14px;border:1px solid #cfe2ff;border-radius:12px;background:#fff;margin-top:12px;'><strong>AI Official Requirements Research</strong><p style='margin:6px 0;color:#8a5a00;'>Preliminary only — verify every item on the official source before publishing.</p>";
+    html+="<p><strong>Status:</strong> "+(research.status==="official_sources_found"?"Official sources found":"Needs admin verification")+"</p>";
+    Object.entries(labels).forEach(([key,label])=>{
+        const items=Array.isArray(research[key])?research[key]:[];
+        if(!items.length)return;
+        html+="<div style='margin-top:9px;'><strong>"+label+"</strong><ul style='padding-left:20px;margin:5px 0;'>"+items.map(item=>"<li>"+escapeHTML(item.detail||"")+(item.sourceUrl?" — <a href='"+escapeHTML(item.sourceUrl)+"' target='_blank' rel='noopener noreferrer'>Official source</a>":" — <em>Source not verified</em>")+"</li>").join("")+"</ul></div>";
+    });
+    const sources=Array.isArray(research.sources)?research.sources:[];
+    if(sources.length)html+="<div style='margin-top:10px;'><strong>Official sources found</strong><ul style='padding-left:20px;margin:5px 0;'>"+sources.map(source=>"<li><a href='"+escapeHTML(source.url)+"' target='_blank' rel='noopener noreferrer'>"+escapeHTML(source.title||source.url)+"</a></li>").join("")+"</ul></div>";
+    if(Array.isArray(research.searchQueries)&&research.searchQueries.length)html+="<p><strong>Search queries:</strong> "+research.searchQueries.map(escapeHTML).join(" · ")+"</p>";
+    html+="<p style='font-size:12px;color:#667085;'>"+escapeHTML(research.reviewNotice||"Admin verification required.")+"</p><div id='aiGoogleSearchSuggestions' style='margin-top:10px;'></div></section>";
+    container.innerHTML=html;
+    const suggestion=document.getElementById("aiGoogleSearchSuggestions");
+    if(suggestion&&research.searchSuggestionsHtml){
+        const frame=document.createElement("iframe");
+        frame.title="Google Search suggestions";frame.setAttribute("sandbox","");
+        frame.style.cssText="width:100%;height:150px;border:1px solid #dce7f7;border-radius:8px;background:#fff;";
+        frame.srcdoc=research.searchSuggestionsHtml;suggestion.appendChild(frame);
+    }
+}
+
 async function analyzeUploadedForm(){
     const input=document.getElementById("aiFormUpload");
     const button=document.getElementById("analyzeFormButton");
@@ -1649,10 +1677,22 @@ async function analyzeUploadedForm(){
             ? "<strong>AI extracted document checklist (review before saving)</strong><ul style='padding-left:20px;margin:8px 0;'>"+aiExtractedDocuments.map((doc,index)=>"<li><label><input type='checkbox' data-ai-doc-index='"+index+"' checked> "+escapeHTML(doc.label)+" "+(doc.required?"(Required)":"(Optional)")+"</label></li>").join("")+"</ul>"
             : "<span>No document checklist was clearly visible in the upload.</span>";
         aiDraftNeedsReview=true;
+        aiRequirementsResearch=null;
+        renderAiRequirementsResearch(null);
         document.querySelectorAll('.documents input[type="checkbox"]').forEach(input=>input.checked=false);
         renderFieldBuilder();
-        status.textContent="AI draft ready. Verify extracted fields and documents.";
-        alert("AI analysis complete.\nFields: "+builderFields.length+"\nDocuments: "+aiExtractedDocuments.length+"\nPortal compatibility: Needs live testing.\n\n"+(result.analysisNotes||"Review every extracted item. The form is not published."));
+        status.textContent="Form extracted. Researching official requirements…";
+        try{
+            const researchResult=await window.ffmApiRequest("/api/admin/forms/ai-research",{method:"POST",body:JSON.stringify({name:draft.name,category:draft.category,description:draft.description,fields:builderFields,documents:aiExtractedDocuments})});
+            aiRequirementsResearch=researchResult.research||null;
+            renderAiRequirementsResearch(aiRequirementsResearch);
+            status.textContent="AI draft and official-source research ready. Verify before publishing.";
+        }catch(researchError){
+            status.textContent="Form extracted; official research needs retry or manual verification.";
+            const preview=document.getElementById("aiRequirementsPreview");
+            if(preview)preview.innerHTML="<div class='notice'>Official requirements research could not be completed: "+escapeHTML(researchError.message||"Please verify manually.")+"</div>";
+        }
+        alert("AI analysis complete.\nFields: "+builderFields.length+"\nDocuments: "+aiExtractedDocuments.length+"\nOfficial research: "+(aiRequirementsResearch?"Ready for admin verification":"Not completed")+"\nPortal compatibility: Needs live testing.\n\n"+(result.analysisNotes||"Review every extracted item. The form is not published."));
     }catch(error){status.textContent="Analysis failed. Nothing was published.";alert(error.message||"AI could not analyze this file.");}
     finally{button.disabled=false;}
 }
@@ -1683,7 +1723,7 @@ async function saveForm(){
     document.querySelectorAll("[data-ai-doc-index]:checked").forEach(input=>{const doc=aiExtractedDocuments[Number(input.dataset.aiDocIndex)];if(doc)documents.push(doc);});
     const forms=getForms();
     const oldForm=editingIndex>=0?forms[editingIndex]:null;
-    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,status:targetStatus};
+    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,requirementsResearch:aiRequirementsResearch,status:targetStatus};
     const button=document.getElementById("saveButton");
     button.disabled=true;
     try{
@@ -2057,7 +2097,9 @@ function renderForms(){
 
 function clearForm(){
     aiExtractedDocuments=[];
+    aiRequirementsResearch=null;
     aiDraftNeedsReview=false;
+    renderAiRequirementsResearch(null);
     const docsPreview=document.getElementById("aiExtractedDocsPreview");if(docsPreview)docsPreview.innerHTML="";
 
 
