@@ -15,6 +15,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,7 +30,12 @@ jobs:
           echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
       - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+        run: |
+          # Avoid a false failure when 'yes' receives SIGPIPE after sdkmanager
+          # has accepted every license. The sdkmanager exit code remains the
+          # pipeline status, so real SDK/license errors still fail the job.
+          set +o pipefail
+          yes | sdkmanager --licenses
       - name: Install Android platform and build tools
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       - name: Set up Gradle
