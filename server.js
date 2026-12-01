@@ -354,7 +354,7 @@ async function seedBiharRtpsForms() {
     }
     if (form.id === "bihar-income-certificate" && String(old.systemSeed || "").startsWith("bihar-rtps-") && !(old.fields || []).some(field => field.key === "issuing_level")) {
       await ref.update({
-        fields: form.fields,
+        fields: [...(Array.isArray(old.fields) ? old.fields : []), form.fields.find(field => field.key === "issuing_level")],
         portalRouteField: "issuing_level",
         updatedAt: now(),
         updatedBy: "system"
