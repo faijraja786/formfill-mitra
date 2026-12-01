@@ -668,14 +668,13 @@ function sanitizeRequirementsResearch(value) {
     url: safeUrl(item && item.url)
   })).filter(item => item.url);
   const allowedSourceUrls = new Set(sources.map(item => item.url));
-  for (const key of ["eligibility", "requiredDocuments", "fees", "deadline", "applicationSteps", "notes"]) {
-    for (const item of items(key)) if (item.sourceUrl && !allowedSourceUrls.has(item.sourceUrl)) item.sourceUrl = "";
+  const researchItems = Object.fromEntries(["eligibility", "requiredDocuments", "fees", "deadline", "applicationSteps", "notes"].map(key => [key, items(key)]));
+  for (const list of Object.values(researchItems)) {
+    for (const item of list) if (item.sourceUrl && !allowedSourceUrls.has(item.sourceUrl)) item.sourceUrl = "";
   }
   return {
     status: value.status === "official_sources_found" && sources.length ? "official_sources_found" : "needs_admin_verification",
-    eligibility: items("eligibility"), requiredDocuments: items("requiredDocuments"),
-    fees: items("fees"), deadline: items("deadline"), applicationSteps: items("applicationSteps"),
-    notes: items("notes"), sources,
+    ...researchItems, sources,
     searchQueries: (Array.isArray(value.searchQueries) ? value.searchQueries : []).slice(0, 10).map(item => clean(item).slice(0, 300)).filter(Boolean),
     reviewedAt: clean(value.reviewedAt).slice(0, 80),
     reviewNotice: "AI research is preliminary. Admin must verify every requirement against the linked official sources before publishing."
