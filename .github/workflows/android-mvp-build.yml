@@ -1,6 +1,7 @@
 name: Android MVP Build
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "android-app/**"
