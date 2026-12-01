@@ -768,6 +768,14 @@ textarea{
             style="margin-top:25px;">
 
             <label>
+        <div class="field full" style="margin:18px 0;padding:18px;border:1px solid #cfe2ff;border-radius:14px;background:#f4f9ff;">
+            <label for="aiFormUpload" style="font-weight:700;">AI Form Analysis</label>
+            <p style="color:#52647a;font-size:13px;line-height:1.5;margin:6px 0 12px;">Upload an official form PDF or clear image. AI extracts visible fields and document requirements into a draft. Admin must verify everything before publishing.</p>
+            <input id="aiFormUpload" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+            <div class="actions" style="margin-top:12px;"><button type="button" class="btn btn-primary" id="analyzeFormButton" onclick="analyzeUploadedForm()">Analyze with AI</button><span id="aiFormStatus" role="status" aria-live="polite" style="font-size:13px;color:#52647a;"></span></div>
+            <p style="font-size:12px;color:#667085;margin:10px 0 0;">PDF, JPG, PNG or WEBP up to 12 MB. Portal compatibility is never inferred from a document; it requires a live test.</p>
+        </div>
+
                 Form Fields / Autofill Configuration
             </label>
 
@@ -1162,6 +1170,8 @@ function logActivity(){ /* Authoritative events are written by the backend. */ }
 ===================================================== */
 
 let builderFields = [];
+let aiExtractedDocuments = [];
+let aiDraftNeedsReview = false;
 
 let editingIndex = -1;
 
@@ -1608,6 +1618,39 @@ function makeKey(value){
 
 
 
+
+async function analyzeUploadedForm(){
+    const input=document.getElementById("aiFormUpload");
+    const button=document.getElementById("analyzeFormButton");
+    const status=document.getElementById("aiFormStatus");
+    const file=input && input.files && input.files[0];
+    if(!file){alert("Choose an official form PDF or image first.");return;}
+    if(file.size>12*1024*1024){alert("The file must be 12 MB or smaller.");return;}
+    if(!/^application\/pdf$|^image\/(jpeg|png|webp)$/.test(file.type)){alert("Upload a PDF, JPG, PNG or WEBP file.");return;}
+    const formData=new FormData();formData.append("formFile",file);
+    button.disabled=true;status.textContent="Analyzing the form…";
+    try{
+        if(typeof window.ffmApiRequest!=="function")throw new Error("Secure admin service is not ready. Refresh and try again.");
+        const result=await window.ffmApiRequest("/api/admin/forms/ai-analyze",{method:"POST",body:formData});
+        const draft=result.draft||{};
+        document.getElementById("formName").value=draft.name||"";
+        document.getElementById("category").value=draft.category||"";
+        document.getElementById("formLink").value=draft.officialLink||"";
+        document.getElementById("description").value=draft.description||"";
+        document.getElementById("portalEntryUrl").value="";
+        document.getElementById("portalRoutes").value="";
+        document.getElementById("portalRouteField").value="";
+        builderFields=Array.isArray(draft.fields)?draft.fields.map(field=>normalizeField(field)):[];
+        aiExtractedDocuments=Array.isArray(draft.documents)?draft.documents:[];
+        aiDraftNeedsReview=true;
+        document.querySelectorAll('.documents input[type="checkbox"]').forEach(input=>input.checked=false);
+        renderFieldBuilder();
+        status.textContent="AI draft ready. Verify extracted fields and documents.";
+        alert("AI analysis complete.\nFields: "+builderFields.length+"\nDocuments: "+aiExtractedDocuments.length+"\nPortal compatibility: Needs live testing.\n\n"+(result.analysisNotes||"Review every extracted item. The form is not published."));
+    }catch(error){status.textContent="Analysis failed. Nothing was published.";alert(error.message||"AI could not analyze this file.");}
+    finally{button.disabled=false;}
+}
+
 /* =====================================================
    FORM SAVE
 ===================================================== */
@@ -1630,9 +1673,10 @@ async function saveForm(){
     if(finalFields.some(field=>!field.label.trim()||!field.key.trim())){alert("Every form field needs a key and label.");return;}
     const documents=[];
     document.querySelectorAll('.documents input[type="checkbox"]:checked').forEach(input=>documents.push(input.value));
+    documents.push(...aiExtractedDocuments);
     const forms=getForms();
     const oldForm=editingIndex>=0?forms[editingIndex]:null;
-    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,status:"published"};
+    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,status:aiDraftNeedsReview?"draft":"published"};
     const button=document.getElementById("saveButton");
     button.disabled=true;
     try{
@@ -2005,6 +2049,9 @@ function renderForms(){
 ===================================================== */
 
 function clearForm(){
+    aiExtractedDocuments=[];
+    aiDraftNeedsReview=false;
+
 
     editingIndex =
         -1;
