@@ -40,7 +40,7 @@ class FormFillAutofillService : AutofillService() {
                 return
             }
 
-            val fields = mutableListOf<Pair<AutofillId, AutofillValue>>()
+            val fields = mutableListOf<Triple<AutofillId, AutofillValue, String>>()
             for (i in 0 until structure.windowNodeCount) {
                 collectFields(structure.getWindowNodeAt(i).rootViewNode, pending, profile, fields)
             }
@@ -50,8 +50,8 @@ class FormFillAutofillService : AutofillService() {
             }
 
             val dataset = Dataset.Builder(presentation("Fill with Form Fill Mitra"))
-            fields.forEach { (id, value) ->
-                dataset.setValue(id, value, presentation(value.toString().take(32)))
+            fields.forEach { (id, value, label) ->
+                dataset.setValue(id, value, presentation(label.take(32)))
             }
             callback.onSuccess(FillResponse.Builder().addDataset(dataset.build()).build())
         } catch (_: Exception) {
@@ -67,14 +67,14 @@ class FormFillAutofillService : AutofillService() {
         node: AssistStructure.ViewNode,
         payload: JSONObject?,
         profile: UserProfile,
-        output: MutableList<Pair<AutofillId, AutofillValue>>
+        output: MutableList<Triple<AutofillId, AutofillValue, String>>
     ) {
         val id = node.autofillId
         if (id != null) {
             val text = valueForNode(node, payload, profile)
             val value = text?.takeIf { it.isNotBlank() }?.let { toAutofillValue(node, it) }
             if (value != null && output.none { it.first == id }) {
-                output.add(id to value)
+                output.add(Triple(id, value, text))
             }
         }
         for (i in 0 until node.childCount) {
