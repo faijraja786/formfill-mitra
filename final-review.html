@@ -1540,7 +1540,10 @@ async function completeReview(){
                 return;
             }
             if (touchDevice) {
-                showStatus("Preparation saved. This device cannot launch the Form Fill Mitra Android handoff. Use the mobile copy assistant to enter reviewed details on the official portal.", "success");
+                showStatus("Preparation saved. Automatic filling is not available in this mobile browser; use the manual copy assistant on the official portal. CAPTCHA, OTP, payment and submission stay on the official portal.", "success");
+                // Continue must open the portal on mobile; do not leave the
+                // applicant on this page after saving the reviewed details.
+                window.location.assign(portal);
                 return;
             }
             window.location.assign(portal);
