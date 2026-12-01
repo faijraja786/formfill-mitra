@@ -80,7 +80,7 @@ jobs:
               "form-details.html": ["localDocs(user.uid)", "selectedVaultDocumentIds", "transaction.oncomplete = () => finish(resolve)", "validPrevious", "additionalNumber"],
               "professional-clients.html": ["professional-clients.js?v=privacy-local-1", "migrateClients"],
               "professional-clients.js": ["indexedDB.open(DB,1)", "/api/clients", "migrateClients"],
-              "final-review.html": ["localRecord.file instanceof Blob", "selectedLocalDocs", "getOnlyAvailableUploadedDocuments", "Object.keys(available)", "alreadySaved.add(documentKey)", "Application preparation failed"],
+              "final-review.html": ["localRecord.file instanceof Blob", "selectedLocalDocs", "getOnlyAvailableUploadedDocuments", "Object.keys(available)", "alreadySaved.add(documentKey)", "Application preparation failed", 'button[onclick="completeReview()"]', "if (touchDevice && /Android/i.test(navigator.userAgent))", "/api/mobile-handoffs"],
               "server.js": ["personalDataExpiresAt", "purgeExpiredApplicationData", "getAllApplicationDocumentSnapshots", "req.body.confirmed !== true", "return fail(res, 410", 'app.get("/api/tasks"', 'app.post("/api/tasks"', 'app.patch("/api/tasks/:id"', 'app.delete("/api/tasks/:id"', 'app.delete("/api/clients/:id"', "bihar-bcst-talent-search-admit-card", "BCST Exam Registration Slip / Registration Proof", "https://bcstpatna.bihar.gov.in/"]
           }
           failed = False
@@ -95,6 +95,18 @@ jobs:
                   print(f"FAIL {filename}: legacy browser-only data storage remains")
               if not failed:
                   print(f"PASS {filename}")
+          final_review = Path("final-review.html").read_text(encoding="utf-8")
+          if 'document.querySelector(".btn-success")' in final_review:
+              failed = True
+              print("FAIL final-review.html: ambiguous .btn-success selector can target the dialog button")
+          android_handoff = final_review.find("if (touchDevice && /Android/i.test(navigator.userAgent))")
+          extension_handoff = final_review.find("handoffToAutofillExtension(portal)")
+          if android_handoff < 0 or extension_handoff < 0 or android_handoff > extension_handoff:
+              failed = True
+              print("FAIL final-review.html: Android handoff must run before desktop extension checks")
+          else:
+              print("PASS final-review.html: dedicated Confirm button and Android-first handoff")
+
           server = Path("server.js").read_text(encoding="utf-8")
           client_post_routes = server.count('app.post("/api/clients"')
           if client_post_routes != 1:
