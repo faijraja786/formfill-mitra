@@ -652,6 +652,86 @@ app.post("/api/admin/forms/ai-analyze", formAiLimiter, requireUser, requireProfi
   }
 });
 
+
+const formResearchLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
+app.post("/api/admin/forms/ai-research", formResearchLimiter, requireUser, requireProfile, requireRole("admin"), async (req, res) => {
+  const body = req.body || {};
+  const name = clean(body.name).slice(0, 180);
+  const category = clean(body.category).slice(0, 100);
+  const description = clean(body.description).slice(0, 1500);
+  const fields = Array.isArray(body.fields) ? body.fields.slice(0, 60).map(item => clean(item && item.label).slice(0, 120)).filter(Boolean) : [];
+  const documents = Array.isArray(body.documents) ? body.documents.slice(0, 30).map(item => clean(item && item.label).slice(0, 120)).filter(Boolean) : [];
+  if (!name || !category) return fail(res, 400, "Analyze the form before researching its requirements.");
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return fail(res, 503, "AI requirements research is not configured on the backend.");
+  const model = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+  const prompt = [
+    "Research the current official requirements for this Indian government application/service using Google Search.",
+    "Prioritize the exact issuing department and official Indian government domains ending in .gov.in or .nic.in.",
+    "Do not use blogs, coaching sites, private agents, forums, or news as authoritative requirements sources.",
+    "Return ONLY JSON with keys: status, eligibility, requiredDocuments, fees, deadline, applicationSteps, notes.",
+    "Each list item must be an object {detail, sourceUrl}; sourceUrl must be an exact URL from an official source actually found in this search, otherwise empty.",
+    "Do not guess fees, dates, eligibility, processing times, or documents. If not found on official sources, say 'Not found in official sources; admin verification required'.",
+    "Treat uploaded-form extraction as context, not proof of current requirements. Explicitly flag conflicts between the upload and current official sources.",
+    "Set status to 'official_sources_found' only when at least one relevant official source was found; otherwise 'needs_admin_verification'.",
+    "Application: " + name,
+    "Category/state context: " + category,
+    "Form description: " + description,
+    "Visible fields: " + fields.join("; "),
+    "Document hints from upload: " + documents.join("; ")
+  ].join("\n");
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        tools: [{ googleSearch: {} }],
+        generationConfig: { maxOutputTokens: 5000, temperature: 1 }
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("Gemini official requirements research failed:", response.status, data.error && data.error.message);
+      return fail(res, response.status === 429 ? 429 : 502, response.status === 429 ? "AI search usage limit reached. Try again later." : "Official requirements research could not be completed.");
+    }
+    const candidate = data.candidates && data.candidates[0];
+    const output = candidate && candidate.content && candidate.content.parts && candidate.content.parts.map(part => part.text || "").join("");
+    const research = extractGeminiJson(output);
+    const metadata = candidate && candidate.groundingMetadata || {};
+    const officialHost = host => host === "gov.in" || host.endsWith(".gov.in") || host === "nic.in" || host.endsWith(".nic.in");
+    const sources = (metadata.groundingChunks || []).map(chunk => chunk.web).filter(web => {
+      if (!web || !web.uri) return false;
+      try { const url = new URL(web.uri); return url.protocol === "https:" && officialHost(url.hostname.toLowerCase()); } catch (_) { return false; }
+    }).map(web => ({ title: clean(web.title).slice(0, 200), url: web.uri })).slice(0, 20);
+    const cleanItems = key => (Array.isArray(research[key]) ? research[key] : []).slice(0, 20).map(item => {
+      const sourceUrl = clean(item && item.sourceUrl).slice(0, 1000);
+      let verifiedOfficialSource = false;
+      try { const url = new URL(sourceUrl); verifiedOfficialSource = url.protocol === "https:" && officialHost(url.hostname.toLowerCase()) && sources.some(source => source.url === sourceUrl); } catch (_) {}
+      return { detail: clean(item && item.detail).slice(0, 500), sourceUrl: verifiedOfficialSource ? sourceUrl : "", sourceVerified: verifiedOfficialSource };
+    }).filter(item => item.detail);
+    const hasOfficialSources = sources.length > 0;
+    const result = {
+      status: hasOfficialSources && research.status === "official_sources_found" ? "official_sources_found" : "needs_admin_verification",
+      eligibility: cleanItems("eligibility"),
+      requiredDocuments: cleanItems("requiredDocuments"),
+      fees: cleanItems("fees"),
+      deadline: cleanItems("deadline"),
+      applicationSteps: cleanItems("applicationSteps"),
+      notes: cleanItems("notes"),
+      sources,
+      searchQueries: (metadata.webSearchQueries || []).map(query => clean(query).slice(0, 300)).filter(Boolean).slice(0, 10),
+      searchSuggestionsHtml: metadata.searchEntryPoint && metadata.searchEntryPoint.renderedContent || "",
+      reviewedAt: now(),
+      reviewNotice: "AI research is preliminary. Admin must open the official sources and verify every requirement before publishing."
+    };
+    return res.json({ research: result, reviewRequired: true });
+  } catch (error) {
+    console.error("Official requirements research error:", error.message);
+    return fail(res, 502, "Official requirements research failed. The form remains an unpublished draft.");
+  }
+});
+
 app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
   const name = clean(body.name);
