@@ -572,6 +572,85 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
   }
 });
 
+
+const formAiLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
+const formAnalysisUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 12 * 1024 * 1024, files: 1 },
+  fileFilter(_req, file, callback) {
+    const allowed = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+    if (!allowed.has(String(file.mimetype || "").toLowerCase())) return callback(new Error("Upload a PDF, JPG, PNG or WEBP form file."));
+    callback(null, true);
+  }
+});
+function extractGeminiJson(value) {
+  const textValue = String(value || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const parsed = JSON.parse(textValue);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("AI response was not a JSON object.");
+  return parsed;
+}
+app.post("/api/admin/forms/ai-analyze", formAiLimiter, requireUser, requireProfile, requireRole("admin"), formAnalysisUpload.single("formFile"), async (req, res) => {
+  const file = req.file;
+  if (!file) return fail(res, 400, "Choose a PDF or image of the official form first.");
+  const detectedMime = detectDocumentMime(file.buffer);
+  if (!detectedMime || detectedMime !== file.mimetype) return fail(res, 400, "The uploaded file type could not be verified.");
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return fail(res, 503, "AI form analysis is not configured. Set GEMINI_API_KEY on the backend.");
+  const model = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+  const prompt = [
+    "You are a careful form-schema analyst for Form Fill Mitra, an Indian form preparation platform.",
+    "Analyze the attached official form document/image and return ONLY one JSON object.",
+    "Required keys: name, category, description, officialLink, fields, documents, analysisNotes.",
+    "fields: array of {key,label,type,required,options,autofill}; type must be text/email/tel/number/date/textarea/select; options must be explicit visible options only.",
+    "documents: array of {key,label,required}, based only on explicit visible instructions.",
+    "Extract officialLink only if an exact URL is printed in the upload; otherwise empty string. Never invent URLs.",
+    "Do not guess missing requirements, fees, deadlines, eligibility, portal routes, or dropdown choices. Explain unreadable/uncertain details in analysisNotes.",
+    "Do not claim portal autofill compatibility from a PDF. Compatibility must remain needs_testing until the actual portal is tested.",
+    "Use concise professional English. Maximum 100 fields and 40 documents. Keys must be unique ASCII snake_case.",
+    "If upload is not an application form, return empty fields and explain why."
+  ].join("\n");
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: detectedMime, data: file.buffer.toString("base64") } }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 7000, temperature: 0.1 } })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("Gemini form analysis failed:", response.status, data.error && data.error.message);
+      return fail(res, response.status === 429 ? 429 : 502, response.status === 429 ? "AI usage limit reached. Try again later." : "AI could not analyze this form. Check the Gemini model and API key.");
+    }
+    const output = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts.map(part => part.text || "").join("");
+    const draft = extractGeminiJson(output);
+    const allowedTypes = new Set(["text","email","tel","number","date","textarea","select"]);
+    const seen = new Set();
+    const fields = (Array.isArray(draft.fields) ? draft.fields : []).slice(0,100).map(field => {
+      const label = clean(field && field.label).slice(0,160);
+      let key = clean(field && field.key).replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,100) || "field_" + (seen.size + 1);
+      if (seen.has(key)) key = (key + "_" + (seen.size + 1)).slice(0,100);
+      seen.add(key);
+      let type = clean(field && field.type).toLowerCase();
+      if (!allowedTypes.has(type)) type = "text";
+      const options = type === "select" && Array.isArray(field.options) ? [...new Set(field.options.map(item => clean(item).slice(0,120)).filter(Boolean))].slice(0,100) : [];
+      if (type === "select" && !options.length) type = "text";
+      return { key, label, type, required: field.required === true, options, autofill: clean(field && field.autofill).slice(0,100) };
+    }).filter(field => field.label);
+    const documents = (Array.isArray(draft.documents) ? draft.documents : []).slice(0,40).map((item,index) => ({
+      key: clean(item && item.key).replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,80) || "document_" + (index+1),
+      label: clean(item && item.label).slice(0,160), required: item && item.required === true
+    })).filter(item => item.label);
+    return res.json({ draft: {
+      name: clean(draft.name).slice(0,180), category: clean(draft.category).slice(0,100),
+      description: clean(draft.description).slice(0,2000), officialLink: clean(draft.officialLink).slice(0,1000),
+      fields, documents, portalSupport: "needs_testing",
+      portalSupportNote: "AI extracted the uploaded form only. Live portal navigation and autofill compatibility have not been tested."
+    }, analysisNotes: clean(draft.analysisNotes).slice(0,3000), reviewRequired: true, status: "draft" });
+  } catch (error) {
+    console.error("AI form analysis error:", error.message);
+    return fail(res, 502, "The uploaded form could not be analyzed. Retry or create the form manually.");
+  }
+});
+
 app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
   const name = clean(body.name);
