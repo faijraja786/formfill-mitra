@@ -769,6 +769,7 @@ textarea{
             <input id="aiFormUpload" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
             <div class="actions" style="margin-top:12px;"><button type="button" class="btn btn-primary" id="analyzeFormButton" onclick="analyzeUploadedForm()">Analyze with AI</button><span id="aiFormStatus" role="status" aria-live="polite" style="font-size:13px;color:#52647a;"></span></div>
             <p style="font-size:12px;color:#667085;margin:10px 0 0;">PDF, JPG, PNG or WEBP up to 12 MB. Portal compatibility is never inferred from a document; it requires a live test.</p>
+            <div id="aiExtractedDocsPreview" style="margin-top:12px;font-size:13px;color:#344054;"></div>
         </div>
 
         <div
@@ -1643,6 +1644,10 @@ async function analyzeUploadedForm(){
         editingIndex=-1;
         builderFields=Array.isArray(draft.fields)?draft.fields.map(field=>normalizeField(field)):[];
         aiExtractedDocuments=Array.isArray(draft.documents)?draft.documents:[];
+        const docsPreview=document.getElementById("aiExtractedDocsPreview");
+        if(docsPreview)docsPreview.innerHTML=aiExtractedDocuments.length
+            ? "<strong>AI extracted document checklist (review before saving)</strong><ul style='padding-left:20px;margin:8px 0;'>"+aiExtractedDocuments.map((doc,index)=>"<li><label><input type='checkbox' data-ai-doc-index='"+index+"' checked> "+escapeHTML(doc.label)+" "+(doc.required?"(Required)":"(Optional)")+"</label></li>").join("")+"</ul>"
+            : "<span>No document checklist was clearly visible in the upload.</span>";
         aiDraftNeedsReview=true;
         document.querySelectorAll('.documents input[type="checkbox"]').forEach(input=>input.checked=false);
         renderFieldBuilder();
@@ -1675,7 +1680,7 @@ async function saveForm(){
     if(finalFields.some(field=>!field.label.trim()||!field.key.trim())){alert("Every form field needs a key and label.");return;}
     const documents=[];
     document.querySelectorAll('.documents input[type="checkbox"]:checked').forEach(input=>documents.push(input.value));
-    documents.push(...aiExtractedDocuments);
+    document.querySelectorAll("[data-ai-doc-index]:checked").forEach(input=>{const doc=aiExtractedDocuments[Number(input.dataset.aiDocIndex)];if(doc)documents.push(doc);});
     const forms=getForms();
     const oldForm=editingIndex>=0?forms[editingIndex]:null;
     const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,status:targetStatus};
@@ -2053,6 +2058,7 @@ function renderForms(){
 function clearForm(){
     aiExtractedDocuments=[];
     aiDraftNeedsReview=false;
+    const docsPreview=document.getElementById("aiExtractedDocsPreview");if(docsPreview)docsPreview.innerHTML="";
 
 
     editingIndex =
