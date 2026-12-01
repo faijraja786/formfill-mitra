@@ -179,7 +179,7 @@ async function seedBiharRtpsForms() {
         { key: "income_support", label: "Income Supporting Document", required: false },
         { key: "self_declaration", label: "Self-declaration / Other Supporting Record", required: false }
       ],
-      fields: [...sharedFields, { key: "occupation", label: "Occupation", type: "text", required: true, options: [] }, { key: "annual_family_income", label: "Approximate Annual Family Income (INR)", type: "number", required: true, options: [] }, { key: "income_source", label: "Main Source of Income", type: "textarea", required: true, options: [] }]
+      fields: [...sharedFields, { key: "issuing_level", label: "Certificate Issuing Level", type: "select", required: true, options: ["Block / Anchal Level", "Sub-Division Level", "District Level"] }, { key: "occupation", label: "Occupation", type: "text", required: true, options: [] }, { key: "annual_family_income", label: "Approximate Annual Family Income (INR)", type: "number", required: true, options: [] }, { key: "income_source", label: "Main Source of Income", type: "textarea", required: true, options: [] }]
     },
     {
       id: "bihar-residential-certificate",
@@ -351,6 +351,14 @@ async function seedBiharRtpsForms() {
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
+    }
+    if (form.id === "bihar-income-certificate" && String(old.systemSeed || "").startsWith("bihar-rtps-") && !(old.fields || []).some(field => field.key === "issuing_level")) {
+      await ref.update({
+        fields: form.fields,
+        portalRouteField: "issuing_level",
+        updatedAt: now(),
+        updatedBy: "system"
+      });
     }
     // Migrate previously seeded forms. Older versions only filled an empty
     // checklist, so PAN and other forms could remain stuck with one old slot.
