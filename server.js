@@ -577,9 +577,18 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   const status = body.status === "published" ? "published" : "draft";
   if (status === "published" && !/^https:\/\//i.test(clean(body.officialLink))) return fail(res, 400, "Add the official HTTPS service link before publishing this form.");
   if (clean(body.officialLink)) { try { const officialUrl = new URL(clean(body.officialLink)); if (officialUrl.protocol !== "https:" || officialUrl.username || officialUrl.password) return fail(res, 400, "Use a valid official HTTPS link without embedded credentials."); } catch (_) { return fail(res, 400, "Enter a valid official HTTPS service link."); } }
+  const portalEntryUrl = clean(body.portalEntryUrl);
+  const portalRoutes = body.portalRoutes === undefined ? {} : body.portalRoutes;
+  const portalRouteField = clean(body.portalRouteField);
+  const routeUrls = [portalEntryUrl, ...(portalRoutes && !Array.isArray(portalRoutes) && typeof portalRoutes === "object" ? Object.values(portalRoutes) : [])].filter(Boolean);
+  if (!portalRoutes || Array.isArray(portalRoutes) || typeof portalRoutes !== "object" || Object.keys(portalRoutes).length > 30) return fail(res, 400, "Service routes must be a valid object.");
+  if (Object.keys(portalRoutes).length && !portalRouteField) return fail(res, 400, "Set the route selector field key.");
+  for (const routeUrl of routeUrls) { try { const u = new URL(clean(routeUrl)); if (u.protocol !== "https:" || u.username || u.password) throw new Error("unsafe"); } catch (_) { return fail(res, 400, "Every application route must be a valid official HTTPS URL."); } }
+  if (Object.entries(portalRoutes).some(([key]) => !clean(key) || clean(key).length > 120)) return fail(res, 400, "Invalid route name.");
   const data = {
     name, category, description: clean(body.description).slice(0, 2000),
     officialLink: clean(body.officialLink).slice(0, 1000),
+    portalEntryUrl: portalEntryUrl.slice(0, 1000), portalRoutes, portalRouteField: portalRouteField.slice(0, 120),
     verificationInstructions: clean(body.verificationInstructions).slice(0, 3000),
     paymentInstructions: clean(body.paymentInstructions).slice(0, 2000),
     portalSupport: ["needs_testing","verified_extension","manual_only"].includes(body.portalSupport) ? body.portalSupport : "needs_testing",
@@ -601,7 +610,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
 app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
   const updates = {};
-  for (const key of ["name", "category", "description", "officialLink", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "fields", "documents", "status"]) {
+  for (const key of ["name", "category", "description", "officialLink", "portalEntryUrl", "portalRoutes", "portalRouteField", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "fields", "documents", "status"]) {
     if (body[key] !== undefined) updates[key] = body[key];
   }
   if (updates.name !== undefined && (!clean(updates.name) || clean(updates.name).length > 180)) return fail(res, 400, "Invalid form name.");
