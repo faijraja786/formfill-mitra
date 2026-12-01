@@ -349,7 +349,8 @@ button{
     <!-- Dynamic form -->
     <div class="card">
 
-        <h2>Application Details</h2>
+        <h2>Key Applicant Details</h2>
+        <p id="detailsHelper" class="help" style="margin:0 0 16px;line-height:1.6">We have prefilled what we could read. Check these key details and complete only what is missing.</p>
 
         <div id="dynamicForm" class="grid">
             <div class="empty">
@@ -441,32 +442,11 @@ button{
 
     <!-- Continue -->
     <div class="card">
-
-        <h2>Final Verification</h2>
-
-        <p>
-            After checking all information, continue to Final Review.
-        </p>
-
-        <div class="actions">
-
-            <button
-                type="button"
-                class="btn-secondary"
-                onclick="saveChanges()">
-                Save as Draft
+        <div class="actions" style="justify-content:flex-end">
+            <button type="button" class="btn-primary" onclick="continueToFinalReview()">
+                Continue →
             </button>
-            <button type="button" class="btn-dark clear-btn" onclick="clearFormFields()">Clear</button>
-
-            <button
-                type="button"
-                class="btn-primary"
-                onclick="continueToFinalReview()">
-                Continue to Final Review →
-            </button>
-
         </div>
-
     </div>
 
 </div>
@@ -1141,10 +1121,25 @@ function loadForm(){
     }
 
 
-    const html =
-        fields
-        .map(createField)
-        .join("");
+    // Keep the admin's complete field schema for portal mapping, but ask
+    // the applicant only for common identity/contact/address details here.
+    // Other portal-specific fields remain available to the official portal.
+    const essentialGroups = ["full_name","father_name","mother_name","dob","gender","mobile","email","state","district","village_city","pin","full_address","category"];
+    const essentialAliases = essentialGroups.flatMap(group => [group, ...(aliases[group] || [])])
+        .map(normalizeKey).filter(alias => alias !== "name" && alias !== "address");
+    const visibleFields = fields.filter(field => {
+        const candidates = [field.key, field.autofill, field.autofillKey, field.label, field.name]
+            .map(normalizeKey).filter(Boolean);
+        return candidates.some(candidate =>
+            candidate === "name" || candidate === "address" ||
+            essentialAliases.some(alias => candidate === alias || (alias.length > 3 && candidate.includes(alias)))
+        );
+    });
+    const html = visibleFields.length
+        ? visibleFields.map(createField).join("")
+        : '<div class="empty">No common applicant details are required here. Continue to the official portal for its form-specific questions.</div>';
+    const helper = document.getElementById("detailsHelper");
+    if (helper) helper.textContent = "We have prefilled what we could read. Check these key details and complete only what is missing. Any extra portal-specific questions can be completed on the official website.";
 
 
     document.getElementById(
@@ -1194,7 +1189,9 @@ function loadForm(){
 
 function collectFormData(){
 
-    const data = {};
+    // Preserve previously saved portal-specific answers even though this
+    // compact screen only displays common applicant details.
+    const data = { ...(savedAnswers || {}) };
 
     document
         .querySelectorAll(
@@ -1223,49 +1220,12 @@ function validateForm(){
     const errors = [];
 
 
-    fields.forEach(field => {
-
-        const key =
-            normalizeKey(
-                field.key ||
-                field.name
-            );
-
-        const required =
-            field.required === true ||
-            field.required === "true";
-
-
-        if(!required){
-            return;
-        }
-
-
-        const element =
-            document.querySelector(
-                `[data-field-key="${CSS.escape(key)}"]`
-            );
-
-
-        if(!element){
-            return;
-        }
-
-
-        const value =
-            element.value.trim();
-
-
-        if(!value){
-
-            errors.push(
-                field.label ||
-                key.replace(/_/g," ")
-            );
-        }
-
+    document.querySelectorAll("#dynamicForm [data-field-key]").forEach(element => {
+        const key = element.dataset.fieldKey;
+        const field = (fields || []).find(item => normalizeKey(item.key || item.name) === key);
+        if (!field || !(field.required === true || field.required === "true")) return;
+        if (!String(element.value || "").trim()) errors.push(field.label || key.replace(/_/g, " "));
     });
-
 
     /*
        Mobile validation

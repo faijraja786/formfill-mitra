@@ -1064,6 +1064,7 @@ function loadPortal(){
         }
         return "";
     };
+    const missingPortalFields = checkRequiredFormFields();
     const mobileRows = formFields.map(field => ({
         label: field.label || field.name || field.key || "Application field",
         value: getReviewedValue(field)
@@ -1072,10 +1073,12 @@ function loadPortal(){
         <div class="warning">
             <strong>Portal support:</strong> ${escapeHTML(supportText)}
             <p>${escapeHTML(guidance)}</p>
-            <p>Desktop autofill requires the Form Fill Mitra browser extension and permission for this official portal. On Android/mobile, use the field-by-field copy assistant below; a normal website cannot type directly into another app or browser tab.</p>
+            ${missingPortalFields.length ? `<p><strong>Still missing:</strong> ${escapeHTML(missingPortalFields.slice(0,8).join(", "))}${missingPortalFields.length>8 ? " and " + (missingPortalFields.length-8) + " more" : ""}. These portal-specific fields are not asked on the short details screen; complete them on the official portal if it requires them.</p>` : ""}
+            <p>Desktop autofill requires the Form Fill Mitra browser extension and permission for this official portal. On Android/mobile, use the Form Fill Mitra Autofill service when the Android system offers it, or use the field-by-field copy assistant. A normal website cannot type directly into another app or browser tab.</p>
             <p>Verify every field on the official portal. Complete CAPTCHA and OTP there, and submit only after checking the final application.</p>
         </div>
         <button type="button" id="copyPortalDetails" class="btn-secondary" style="margin:10px 0;padding:11px 16px;border:0;border-radius:8px;cursor:pointer">Copy all reviewed details</button>
+        <button type="button" id="sendToAndroidApp" class="btn-success" style="display:none;margin:10px 0;padding:11px 16px;border:0;border-radius:8px;cursor:pointer">Open in Form Fill Mitra App & Autofill</button>
         <section class="security" style="margin:12px 0;padding:14px;border-radius:10px">
             <h3 style="margin:0 0 8px">Mobile field-by-field assistant</h3>
             <p style="margin:0 0 12px">Open the official portal, return to this page for each field, tap Copy, then paste into the matching field. Your data stays in this browser session.</p>
@@ -1087,6 +1090,41 @@ function loadPortal(){
             Open Official ${escapeHTML(selectedForm.name || "Service")} Portal ↗
         </a>
     `;
+    const androidButton = document.getElementById("sendToAndroidApp");
+    if (androidButton && /Android/i.test(navigator.userAgent)) {
+        androidButton.style.display = "inline-flex";
+        androidButton.addEventListener("click", async () => {
+            androidButton.disabled = true;
+            androidButton.textContent = "Preparing secure handoff…";
+            try {
+                const { apiRequest } = await import("./api-client.js");
+                const payload = {
+                    formName: selectedForm && selectedForm.name || "Application",
+                    officialLink: validURL,
+                    applicant: applicantData,
+                    answers,
+                    fields: formFields
+                };
+                const handoff = await apiRequest("/api/mobile-handoffs", {
+                    method: "POST",
+                    body: JSON.stringify({ payload })
+                });
+                if (!handoff || !/^[a-f0-9]{64}$/.test(handoff.token || "")) {
+                    throw new Error("The server did not return a valid handoff token.");
+                }
+                androidButton.textContent = "Opening Form Fill Mitra App…";
+                window.location.href = "formfillmitra://handoff?token=" + encodeURIComponent(handoff.token);
+                showStatus("Your reviewed details were prepared for the Android app. Check the app and review every field on the official portal.", "success");
+            } catch (error) {
+                showStatus(error.message || "Could not prepare the Android Autofill handoff. Use the mobile copy assistant below.", "error");
+            } finally {
+                setTimeout(() => {
+                    androidButton.disabled = false;
+                    androidButton.textContent = "Open in Form Fill Mitra App & Autofill";
+                }, 2500);
+            }
+        });
+    }
     const copyButton = document.getElementById("copyPortalDetails");
     if(copyButton) copyButton.addEventListener("click", async () => {
         const lines = mobileRows.map(item => item.label + ": " + item.value);
@@ -1248,10 +1286,14 @@ async function getOnlyAvailableUploadedDocuments(){
 
 async function completeReview(){
 
+    // Do not force applicants to complete every admin-defined portal field
+    // on this page. Missing portal-specific values are disclosed above and
+    // can be entered on the official service when it requests them.
     const missingFields = checkRequiredFormFields();
     if(missingFields.length){
-        showStatus("Please complete these required fields in Form Fill Mitra before continuing: " + missingFields.slice(0,8).join(", ") + (missingFields.length>8 ? " and " + (missingFields.length-8) + " more." : "."), "error");
-        return;
+        localStorage.setItem("missingPortalFields", JSON.stringify(missingFields));
+    } else {
+        localStorage.removeItem("missingPortalFields");
     }
 
     const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
@@ -1278,7 +1320,7 @@ async function completeReview(){
         return;
     }
 
-    const button = document.querySelector(".btn-success");
+    const button = document.querySelector('button[onclick="completeReview()"]');
     let uploadedDocumentCount = 0;
     const missingDocuments = [];
     if(button){ button.disabled = true; button.textContent = "Saving securely…"; }
@@ -1450,16 +1492,35 @@ async function completeReview(){
         const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
         const portal = isPAN ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html" : (selectedForm.officialLink || selectedForm.link);
         if (portal) {
+            // Android has its own secure companion-app handoff. Do this before
+            // checking the desktop browser extension so Android users are not
+            // incorrectly asked to connect an extension they cannot use here.
+            const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+            if (touchDevice && /Android/i.test(navigator.userAgent)) {
+                const handoffPayload = {
+                    formName: selectedForm && selectedForm.name || "Application",
+                    officialLink: portal,
+                    applicant: applicant || {},
+                    answers: getJSON("formData", {}),
+                    fields: Array.isArray(selectedForm && selectedForm.fields) ? selectedForm.fields : []
+                };
+                const mobileHandoff = await apiRequest("/api/mobile-handoffs", {
+                    method: "POST",
+                    body: JSON.stringify({ payload: handoffPayload })
+                });
+                if (!mobileHandoff || !/^[a-f0-9]{64}$/.test(mobileHandoff.token || "")) {
+                    throw new Error("Secure Android handoff could not be created. Please use the mobile copy assistant below.");
+                }
+                showStatus("Preparation saved. Opening Form Fill Mitra app with your reviewed details. In the app, open the official portal, then choose Form Fill Mitra Autofill when Android offers it. CAPTCHA, OTP, payment, e-sign and final submission stay manual.", "success");
+                window.location.href = "formfillmitra://handoff?token=" + encodeURIComponent(mobileHandoff.token);
+                return;
+            }
+
             const support = selectedForm.portalSupport || "needs_testing";
             if (support === "manual_only") {
                 const proceed = await askPortalContinue("This portal is configured for manual assistance. Form Fill Mitra cannot autofill it. Open the official portal and use the reviewed details?");
                 if (!proceed) return;
             } else {
-                // Attempt extension handoff for every non-manual portal. The
-                // previous code only handed off when admins had pre-marked a
-                // portal as verified, so all default needs_testing forms skipped
-                // autofill completely. Permission and field matching remain
-                // user-controlled in the extension.
                 const handoff = await handoffToAutofillExtension(portal);
                 if (handoff !== "stored") {
                     const reason = support === "verified_extension"
@@ -1472,14 +1533,14 @@ async function completeReview(){
                     if (!proceed) return;
                 }
             }
-            // Keep Final Review available on touch/mobile devices so users can
-            // switch back to copy each field while the official portal stays open.
-            const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+            // Keep the manual copy assistant available on other touch devices.
             if (touchDevice) {
-                showStatus("Your details are prepared. Automatic filling is not available in this mobile browser; use the manual copy assistant on the official portal. CAPTCHA, OTP, payment and submission stay on the official portal.", "success");
+                showStatus("Preparation saved. Automatic filling is not available in this mobile browser; use the manual copy assistant on the official portal. CAPTCHA, OTP, payment and submission stay on the official portal.", "success");
+                // Continue must open the portal on mobile; do not leave the
+                // applicant on this page after saving the reviewed details.
                 // The user explicitly confirmed opening the official portal.
                 // Navigate on mobile too; returning here made Continue appear
-                // to do nothing after saving the preparation.
+                // to do nothing after saving.
                 window.location.assign(portal);
                 return;
             }
