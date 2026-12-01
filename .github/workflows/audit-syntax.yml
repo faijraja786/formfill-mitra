@@ -100,7 +100,7 @@ jobs:
               failed = True
               print("FAIL final-review.html: ambiguous .btn-success selector can target the dialog button")
           android_handoff = final_review.find("if (touchDevice && /Android/i.test(navigator.userAgent))")
-          extension_handoff = final_review.find("handoffToAutofillExtension(portal)")
+          extension_handoff = final_review.find("const handoff = await handoffToAutofillExtension(portal)")
           if android_handoff < 0 or extension_handoff < 0 or android_handoff > extension_handoff:
               failed = True
               print("FAIL final-review.html: Android handoff must run before desktop extension checks")
