@@ -628,6 +628,13 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.category !== undefined && (!clean(updates.category) || clean(updates.category).length > 100)) return fail(res, 400, "Invalid form category.");
   if (updates.fields !== undefined && !validFields(updates.fields)) return fail(res, 400, "Invalid form fields.");
   if (updates.documents !== undefined && !validDocuments(updates.documents)) return fail(res, 400, "Invalid document checklist.");
+  if (updates.portalEntryUrl !== undefined && clean(updates.portalEntryUrl)) { try { const u = new URL(clean(updates.portalEntryUrl)); if (u.protocol !== "https:" || u.username || u.password) throw new Error("unsafe"); } catch (_) { return fail(res, 400, "Direct application entry must be a valid HTTPS URL."); } }
+  if (updates.portalRoutes !== undefined) {
+    if (!updates.portalRoutes || Array.isArray(updates.portalRoutes) || typeof updates.portalRoutes !== "object" || Object.keys(updates.portalRoutes).length > 30) return fail(res, 400, "Service routes must be a valid object.");
+    for (const [key, value] of Object.entries(updates.portalRoutes)) { if (!clean(key) || clean(key).length > 120) return fail(res, 400, "Invalid route name."); try { const u = new URL(clean(value)); if (u.protocol !== "https:" || u.username || u.password) throw new Error("unsafe"); } catch (_) { return fail(res, 400, "Every application route must be a valid official HTTPS URL."); } }
+  }
+  if (updates.portalRouteField !== undefined) updates.portalRouteField = clean(updates.portalRouteField).slice(0, 120);
+  if (updates.portalRoutes && Object.keys(updates.portalRoutes).length && !(updates.portalRouteField || clean(existingFormData.portalRouteField))) return fail(res, 400, "Set the route selector field key.");
   if (updates.officialLink !== undefined && clean(updates.officialLink)) {
     try {
       const url = new URL(clean(updates.officialLink));
