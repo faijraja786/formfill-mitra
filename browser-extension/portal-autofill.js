@@ -124,7 +124,6 @@
     .filter(el => !el.disabled && el.getClientRects().length);
   // Inspect the live portal before changing any field and tell the user what is actually matchable.
   const preflight = controls.map(el => ({ el, value: findValue(el) }));
-  const requiredControls = controls.filter(el => el.required || el.getAttribute("aria-required") === "true");
   const mappedCount = preflight.filter(item => item.value !== undefined).length;
   const requiredUnmatchedBeforeFill = preflight.filter(item => (item.el.required || item.el.getAttribute("aria-required") === "true") && item.value === undefined).length;
   const iframeCount = document.querySelectorAll("iframe").length;
