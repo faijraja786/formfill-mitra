@@ -1640,6 +1640,7 @@ async function analyzeUploadedForm(){
         document.getElementById("portalEntryUrl").value="";
         document.getElementById("portalRoutes").value="";
         document.getElementById("portalRouteField").value="";
+        editingIndex=-1;
         builderFields=Array.isArray(draft.fields)?draft.fields.map(field=>normalizeField(field)):[];
         aiExtractedDocuments=Array.isArray(draft.documents)?draft.documents:[];
         aiDraftNeedsReview=true;
@@ -1667,7 +1668,8 @@ async function saveForm(){
     if(!portalRoutes||Array.isArray(portalRoutes)||typeof portalRoutes!=="object"){alert("Service routes must be a JSON object.");return;}
     if([portalEntryUrl,...Object.values(portalRoutes)].filter(Boolean).some(url=>{try{const u=new URL(url);return u.protocol!=="https:"||u.username||u.password;}catch(_){return true;}})){alert("Use valid official HTTPS URLs for all routes.");return;}
     if(Object.keys(portalRoutes).length&&!portalRouteField){alert("Enter the field key used to select a route.");return;}
-    if(!name||!category||!officialLink){alert("Enter form name, category and official HTTPS link.");return;}
+    const targetStatus=aiDraftNeedsReview?"draft":"published";
+    if(!name||!category||(targetStatus==="published"&&!officialLink)){alert(targetStatus==="draft"?"Enter the form name and category before saving the AI draft.":"Enter form name, category and official HTTPS link.");return;}
     const finalFields=builderFields.map(field=>normalizeField(field));
     if(!finalFields.length){alert("Add at least one form field before saving.");return;}
     if(finalFields.some(field=>!field.label.trim()||!field.key.trim())){alert("Every form field needs a key and label.");return;}
@@ -1676,7 +1678,7 @@ async function saveForm(){
     documents.push(...aiExtractedDocuments);
     const forms=getForms();
     const oldForm=editingIndex>=0?forms[editingIndex]:null;
-    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,status:aiDraftNeedsReview?"draft":"published"};
+    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,status:targetStatus};
     const button=document.getElementById("saveButton");
     button.disabled=true;
     try{
