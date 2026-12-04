@@ -510,8 +510,6 @@ let localOcrWorkerPromise = null;
 let activeOcrProgress = null;
 
 // Pin the OCR worker, WASM runtime and language assets to known compatible CDN paths.
-let localOcrWorkerPromise = null;
-let activeOcrProgress = null;
 
 async function getLocalOcrWorker(){
     if(!localOcrWorkerPromise){
