@@ -136,6 +136,22 @@ jobs:
           else:
               print("PASS server.js: deleted/completed applications reject new document uploads")
 
+          ai_assistant = Path("ai-assistant.html").read_text(encoding="utf-8")
+          if 'localStorage.getItem("ffm_admin_forms")' in ai_assistant:
+              failed = True
+              print("FAIL ai-assistant.html: admin form analysis still reads the retired browser-only catalogue")
+          elif 'apiRequest("/api/forms")' not in ai_assistant or 'apiRequest("/health")' not in ai_assistant:
+              failed = True
+              print("FAIL ai-assistant.html: live backend form and health checks are missing")
+          else:
+              print("PASS ai-assistant.html: admin checks use the live backend")
+
+          if server.count('app.post("/api/admin/forms/ai-analyze"') != 1:
+              failed = True
+              print("FAIL server.js: duplicate admin form analysis route remains")
+          else:
+              print("PASS server.js: exactly one admin form analysis route")
+
           if failed:
               sys.exit(1)
           PY
