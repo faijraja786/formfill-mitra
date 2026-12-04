@@ -2058,6 +2058,29 @@ app.post("/api/mobile-handoffs/exchange", async (req, res) => {
   }
 });
 
+// Short-lived Android handoffs contain applicant details. Remove expired records
+// even when a user never opens the app or exchanges the one-time token.
+async function purgeExpiredMobileHandoffs() {
+  if (!db) return;
+  try {
+    while (true) {
+      const snap = await db.collection("mobileHandoffs")
+        .where("expiresAt", "<=", Date.now())
+        .limit(200)
+        .get();
+      if (!snap.size) break;
+      const batch = db.batch();
+      snap.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      if (snap.size < 200) break;
+    }
+  } catch (error) {
+    console.error("Expired mobile handoff cleanup failed:", error.message);
+  }
+}
+setTimeout(() => purgeExpiredMobileHandoffs().catch(error => console.error("Startup mobile handoff cleanup failed:", error.message)), 20000);
+setInterval(() => purgeExpiredMobileHandoffs().catch(error => console.error("Periodic mobile handoff cleanup failed:", error.message)), 60 * 1000);
+
 app.use((error, _req, res, _next) => {
   if (error instanceof multer.MulterError) return fail(res, error.code === "LIMIT_FILE_SIZE" ? 413 : 400, error.message);
   if (error.message === "Origin not allowed by CORS") return fail(res, 403, "This website origin is not allowed.");
