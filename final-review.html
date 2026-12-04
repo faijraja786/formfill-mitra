@@ -1030,6 +1030,10 @@ function loadPortal(){
         ? "Only the general ServicePlus portal is configured. A direct route for the selected Income Certificate level has not yet been verified and configured; do not assume the service is preselected."
         : "This link opens the official service entry point. Follow the selected service instructions and verify every field before submission.";
     const support = selectedForm.portalSupport || "needs_testing";
+    if (support !== "verified_extension") {
+        box.innerHTML = `<div class="warning"><strong>Autofill is not available for this portal.</strong><p>This service has not passed Form Fill Mitra compatibility testing, so it is hidden from the supported portal flow. Return to Browse Forms and choose a verified service.</p></div>`;
+        return;
+    }
     const supportText = support === "verified_extension"
         ? "Admin marked this portal as tested with the browser extension. This does not guarantee every browser, mobile device, field or portal session will work."
         : support === "manual_only"
@@ -1289,6 +1293,11 @@ async function getOnlyAvailableUploadedDocuments(){
 
 
 async function completeReview(){
+
+    if (!selectedForm || selectedForm.portalSupport !== "verified_extension") {
+        showStatus("Autofill is not verified for this portal. It cannot be continued from Form Fill Mitra.", "error");
+        return;
+    }
 
     // Do not force applicants to complete every admin-defined portal field
     // on this page. Missing portal-specific values are disclosed above and

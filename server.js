@@ -564,7 +564,7 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
     await seedBiharRtpsForms();
     const snap = await db.collection("forms").get();
     const forms = snap.docs.map(safeDoc)
-      .filter(form => req.profile.role === "admin" || form.status === "published")
+      .filter(form => req.profile.role === "admin" || (form.status === "published" && form.portalSupport === "verified_extension"))
       .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
     return res.json({ forms });
   } catch (error) {
@@ -782,6 +782,14 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   if (Object.keys(portalRoutes).length && !portalRouteField) return fail(res, 400, "Set the route selector field key.");
   for (const routeUrl of routeUrls) { try { const u = new URL(clean(routeUrl)); if (u.protocol !== "https:" || u.username || u.password) throw new Error("unsafe"); } catch (_) { return fail(res, 400, "Every application route must be a valid official HTTPS URL."); } }
   if (Object.entries(portalRoutes).some(([key]) => !clean(key) || clean(key).length > 120)) return fail(res, 400, "Invalid route name.");
+  if (Object.keys(portalRoutes).length) {
+    const selector = fields.find(field => field.key === portalRouteField && field.type === "select");
+    if (!selector) return fail(res, 400, "The route selector must match an existing dropdown field.");
+    const options = new Set((selector.options || []).map(option => clean(option).toLowerCase()));
+    if (Object.keys(portalRoutes).some(key => !options.has(clean(key).toLowerCase()))) {
+      return fail(res, 400, "Every service route key must match an option in the route selector dropdown.");
+    }
+  }
   const data = {
     name, category, description: clean(body.description).slice(0, 2000),
     officialLink: clean(body.officialLink).slice(0, 1000),
@@ -819,7 +827,17 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.portalSupportNote !== undefined) updates.portalSupportNote = clean(updates.portalSupportNote).slice(0, 500);
   const existingFormSnap = await db.collection("forms").doc(req.params.id).get();
   const existingFormData = existingFormSnap.exists ? existingFormSnap.data() : {};
-  if (updates.officialLink !== undefined && clean(updates.officialLink) !== clean(existingFormData.officialLink) && updates.portalSupport === undefined) updates.portalSupport = "needs_testing";
+  const portalConfigurationChanged =
+    (updates.officialLink !== undefined && clean(updates.officialLink) !== clean(existingFormData.officialLink)) ||
+    (updates.portalEntryUrl !== undefined && clean(updates.portalEntryUrl) !== clean(existingFormData.portalEntryUrl)) ||
+    (updates.portalRouteField !== undefined && clean(updates.portalRouteField) !== clean(existingFormData.portalRouteField)) ||
+    (updates.portalRoutes !== undefined && JSON.stringify(updates.portalRoutes || {}) !== JSON.stringify(existingFormData.portalRoutes || {}));
+  if (portalConfigurationChanged) {
+    // Any URL or route change invalidates the previous compatibility test.
+    // Admin must save, test the exact new route, then explicitly re-verify it.
+    updates.portalSupport = "needs_testing";
+    updates.portalSupportNote = "";
+  }
   if (updates.portalSupport === "verified_extension") {
     const compatibilityNote = updates.portalSupportNote !== undefined ? clean(updates.portalSupportNote) : clean(existingFormData.portalSupportNote);
     if (!compatibilityNote) return fail(res, 400, "Add compatibility test notes before marking this portal verified.");
@@ -834,6 +852,17 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   }
   if (updates.portalRouteField !== undefined) updates.portalRouteField = clean(updates.portalRouteField).slice(0, 120);
   if (updates.portalRoutes && Object.keys(updates.portalRoutes).length && !(updates.portalRouteField || clean(existingFormData.portalRouteField))) return fail(res, 400, "Set the route selector field key.");
+  const effectiveFields = updates.fields !== undefined ? updates.fields : (existingFormData.fields || []);
+  const effectiveRouteField = updates.portalRouteField !== undefined ? updates.portalRouteField : clean(existingFormData.portalRouteField);
+  const effectiveRoutes = updates.portalRoutes !== undefined ? updates.portalRoutes : (existingFormData.portalRoutes || {});
+  if (effectiveRoutes && Object.keys(effectiveRoutes).length) {
+    const selector = effectiveFields.find(field => field.key === effectiveRouteField && field.type === "select");
+    if (!selector) return fail(res, 400, "The route selector must match an existing dropdown field.");
+    const options = new Set((selector.options || []).map(option => clean(option).toLowerCase()));
+    if (Object.keys(effectiveRoutes).some(key => !options.has(clean(key).toLowerCase()))) {
+      return fail(res, 400, "Every service route key must match an option in the route selector dropdown.");
+    }
+  }
   if (updates.officialLink !== undefined && clean(updates.officialLink)) {
     try {
       const url = new URL(clean(updates.officialLink));
@@ -891,6 +920,7 @@ app.post("/api/applications", requireUser, requireProfile, async (req, res) => {
     const formSnap = await db.collection("forms").doc(formId).get();
     if (!formSnap.exists || formSnap.data().status !== "published") return fail(res, 404, "Published form not found.");
     const form = safeDoc(formSnap);
+    if (form.portalSupport !== "verified_extension") return fail(res, 409, "This portal has not passed Autofill compatibility verification and is unavailable in Form Fill Mitra.");
     const professionalId = req.profile.role === "professional" ? req.user.uid : null;
     const clientId = req.profile.role === "professional" ? clean(body.clientId) : "";
     if (req.profile.role === "personal" && clean(body.clientId)) return fail(res, 400, "Personal applications cannot be linked to Professional client records.");
@@ -899,6 +929,8 @@ app.post("/api/applications", requireUser, requireProfile, async (req, res) => {
       formSnapshot: {
         id: form.id, name: form.name, category: form.category,
         description: form.description || "", officialLink: form.officialLink || "",
+        portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.portalSupportNote || "",
+        portalEntryUrl: form.portalEntryUrl || "", portalRoutes: form.portalRoutes || {}, portalRouteField: form.portalRouteField || "",
         fields: form.fields || [], documents: form.documents || [],
         verificationInstructions: form.verificationInstructions || "",
         paymentInstructions: form.paymentInstructions || ""
@@ -1642,12 +1674,12 @@ async function requestGeminiDocumentWithFallback(apiKey, primaryModel, prompt, f
           { text: prompt },
           { inlineData: { mimeType: file.mimetype, data: file.buffer.toString("base64") } }
         ]}],
-        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 1200, thinkingConfig: { thinkingLevel: "LOW" } }
+        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } }
       })
     });
     lastResponse = response;
     if (response.ok) return { response, modelUsed: modelName };
-    if (response.status !== 429 && response.status !== 503) return { response, modelUsed: modelName };
+    if (![404, 429, 500, 502, 503, 504].includes(response.status)) return { response, modelUsed: modelName };
   }
   return { response: lastResponse, modelUsed: lastModel };
 }
@@ -1770,7 +1802,7 @@ app.post("/api/ocr/image", ocrLimiter, requireUser, requireProfile, upload.singl
   const prompt = [
     "Extract only the requested applicant fields from this document for a form-preparation draft.",
     "Document category: " + documentLabel + ".",
-    "Return ONLY compact valid JSON: {\"fields\":{...}}. Use the exact requested field keys; omit values not clearly visible or set them to null.",
+    "Return ONLY valid JSON with this exact shape: {\"rawText\":\"readable text from the document, up to 8000 characters\",\"fields\":{...}}. Transcribe visible text into rawText, preserving Hindi and English, line breaks, names, dates and numbers. In fields, use the exact requested field keys; omit values not clearly visible or set them to null.",
     "Read Hindi and English. Copy names and values faithfully. Never guess or invent.",
     "For DOB, use only a clearly labeled date of birth (जन्म तिथि); never use issue, print, or expiry dates. Return dates as YYYY-MM-DD only when unambiguous.",
     "Return phone numbers as digits. Include sensitive ID numbers only when a requested field explicitly asks for that exact number.",
@@ -1927,6 +1959,35 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       return fail(res, 400, "Application handoff data is invalid.");
     }
+    const formId = clean(payload.formId);
+    if (!formId) return fail(res, 400, "Select a supported form before opening Android Autofill.");
+    const formSnap = await db.collection("forms").doc(formId).get();
+    if (!formSnap.exists) return fail(res, 404, "The selected form is no longer available.");
+    const form = formSnap.data() || {};
+    if (form.status !== "published" || form.portalSupport !== "verified_extension") {
+      return fail(res, 409, "This portal has not passed Autofill compatibility verification and cannot be opened through Android Autofill.");
+    }
+    const approvedPortalUrls = [
+      form.officialLink,
+      form.portalEntryUrl,
+      ...Object.values(form.portalRoutes && typeof form.portalRoutes === "object" && !Array.isArray(form.portalRoutes) ? form.portalRoutes : {})
+    ].map(value => {
+      try {
+        const url = new URL(clean(value));
+        return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+      } catch (_) { return ""; }
+    }).filter(Boolean);
+    const requestedPortalUrls = [payload.officialLink, payload.portalEntryUrl].filter(Boolean).map(value => {
+      try {
+        const url = new URL(clean(value));
+        return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+      } catch (_) { return ""; }
+    });
+    if (!requestedPortalUrls.length || requestedPortalUrls.length !== [payload.officialLink, payload.portalEntryUrl].filter(Boolean).length ||
+        requestedPortalUrls.some(url => !approvedPortalUrls.includes(url))) {
+      return fail(res, 403, "The requested portal URL is not an approved route for this verified form.");
+    }
+
     const serialized = JSON.stringify(payload);
     if (Buffer.byteLength(serialized, "utf8") > 20000) {
       return fail(res, 413, "This application is too large for Android Autofill. Use the website's mobile copy assistant.");
@@ -1996,6 +2057,29 @@ app.post("/api/mobile-handoffs/exchange", async (req, res) => {
     return fail(res, 500, "Could not receive the application. Return to Final Review and try again.");
   }
 });
+
+// Short-lived Android handoffs contain applicant details. Remove expired records
+// even when a user never opens the app or exchanges the one-time token.
+async function purgeExpiredMobileHandoffs() {
+  if (!db) return;
+  try {
+    while (true) {
+      const snap = await db.collection("mobileHandoffs")
+        .where("expiresAt", "<=", Date.now())
+        .limit(200)
+        .get();
+      if (!snap.size) break;
+      const batch = db.batch();
+      snap.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      if (snap.size < 200) break;
+    }
+  } catch (error) {
+    console.error("Expired mobile handoff cleanup failed:", error.message);
+  }
+}
+setTimeout(() => purgeExpiredMobileHandoffs().catch(error => console.error("Startup mobile handoff cleanup failed:", error.message)), 20000);
+setInterval(() => purgeExpiredMobileHandoffs().catch(error => console.error("Periodic mobile handoff cleanup failed:", error.message)), 60 * 1000);
 
 app.use((error, _req, res, _next) => {
   if (error instanceof multer.MulterError) return fail(res, error.code === "LIMIT_FILE_SIZE" ? 413 : 400, error.message);

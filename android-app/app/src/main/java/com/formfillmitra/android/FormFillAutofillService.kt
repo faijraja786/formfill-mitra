@@ -31,7 +31,12 @@ class FormFillAutofillService : AutofillService() {
             val savedAt = store.pendingApplicationSavedAt()
             val pending = if (raw.isNotBlank() && savedAt > 0L &&
                 System.currentTimeMillis() - savedAt <= 3 * 60 * 60 * 1000L
-            ) JSONObject(raw) else null
+            ) {
+                JSONObject(raw)
+            } else {
+                if (raw.isNotBlank()) store.clearPendingApplication()
+                null
+            }
 
             val profile = store.load()
             val structure = request.fillContexts.lastOrNull()?.structure
@@ -50,8 +55,8 @@ class FormFillAutofillService : AutofillService() {
             }
 
             val dataset = Dataset.Builder(presentation("Fill with Form Fill Mitra"))
-            fields.forEach { (id, value, label) ->
-                dataset.setValue(id, value, presentation(label.take(32)))
+            fields.forEach { (id, value, _) ->
+                dataset.setValue(id, value, presentation("Fill with Form Fill Mitra"))
             }
             callback.onSuccess(FillResponse.Builder().addDataset(dataset.build()).build())
         } catch (_: Exception) {
@@ -130,6 +135,20 @@ class FormFillAutofillService : AutofillService() {
             append(node.hint ?: "")
             append(" ")
             append(node.text?.toString() ?: "")
+            append(" ")
+            append(node.className ?: "")
+            append(" ")
+            append(node.webDomain ?: "")
+            append(" ")
+            // Chrome exposes many web-form labels and field names through
+            // HtmlInfo rather than ViewNode.hint/idEntry. Include those
+            // attributes so the reviewed field definitions can match them.
+            node.htmlInfo?.attributes?.forEach { attribute ->
+                append(attribute.first ?: "")
+                append(" ")
+                append(attribute.second ?: "")
+                append(" ")
+            }
         }
         val normalized = normalize(clues)
         val values = linkedMapOf<String, String>()
