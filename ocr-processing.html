@@ -472,9 +472,36 @@ async function compressImageForAI(file){
     }
 }
 
+let tesseractScriptPromise = null;
+
+async function loadTesseract(){
+    // Use the browser UMD build: the dist ESM bundle served by some CDNs
+    // does not expose createWorker as a named export in every browser.
+    if(window.Tesseract && typeof window.Tesseract.createWorker === "function"){
+        return window.Tesseract;
+    }
+    if(!tesseractScriptPromise){
+        tesseractScriptPromise = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+            script.async = true;
+            script.onload = () => {
+                if(window.Tesseract && typeof window.Tesseract.createWorker === "function"){
+                    resolve(window.Tesseract);
+                }else{
+                    reject(new Error("The document reader loaded, but its createWorker function is unavailable. Please refresh and retry."));
+                }
+            };
+            script.onerror = () => reject(new Error("The on-device document reader could not be downloaded. Check your internet connection and retry."));
+            document.head.appendChild(script);
+        });
+    }
+    return tesseractScriptPromise;
+}
+
 async function createLocalOcrWorker(onProgress){
-    const { createWorker } = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js");
-    return createWorker("eng+hin", 1, {
+    const Tesseract = await loadTesseract();
+    return Tesseract.createWorker("eng+hin", 1, {
         logger(message){
             if(message && message.status === "recognizing text" && typeof onProgress === "function"){
                 onProgress(Math.round((message.progress || 0) * 100));
