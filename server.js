@@ -1494,6 +1494,9 @@ app.post("/api/applications/:id/documents/from-vault", requireUser, requireProfi
     const application = await getAccessibleApplication(req, req.params.id);
     if (application === false) return fail(res, 403, "You do not have access to this application.");
     if (!application) return fail(res, 404, "Application not found.");
+    if (application.data.personalDataPurged === true || ["approved", "completed"].includes(application.data.status)) {
+      return fail(res, 409, "This application is closed for document uploads because its preparation is complete or its personal data has been deleted.");
+    }
     if (application.data.userId !== req.user.uid) return fail(res, 403, "Only the owner can reuse saved documents.");
     const appDocs = application.ref.collection("documents");
     const existingSnap = await appDocs.get();
@@ -1547,6 +1550,9 @@ app.post("/api/applications/:id/documents", requireUser, requireProfile, documen
     const application = await getAccessibleApplication(req, req.params.id);
     if (application === false) return fail(res, 403, "You do not have access to this application.");
     if (!application) return fail(res, 404, "Application not found.");
+    if (application.data.personalDataPurged === true || ["approved", "completed"].includes(application.data.status)) {
+      return fail(res, 409, "This application is closed for document uploads because its preparation is complete or its personal data has been deleted.");
+    }
     if (!["personal", "professional", "admin"].includes(req.profile.role)) return fail(res, 403, "This account cannot upload applicant documents.");
     const id = crypto.randomUUID();
     const name = safeFileName(req.file.originalname);
