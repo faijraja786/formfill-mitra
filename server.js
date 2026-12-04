@@ -782,6 +782,14 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   if (Object.keys(portalRoutes).length && !portalRouteField) return fail(res, 400, "Set the route selector field key.");
   for (const routeUrl of routeUrls) { try { const u = new URL(clean(routeUrl)); if (u.protocol !== "https:" || u.username || u.password) throw new Error("unsafe"); } catch (_) { return fail(res, 400, "Every application route must be a valid official HTTPS URL."); } }
   if (Object.entries(portalRoutes).some(([key]) => !clean(key) || clean(key).length > 120)) return fail(res, 400, "Invalid route name.");
+  if (Object.keys(portalRoutes).length) {
+    const selector = fields.find(field => field.key === portalRouteField && field.type === "select");
+    if (!selector) return fail(res, 400, "The route selector must match an existing dropdown field.");
+    const options = new Set((selector.options || []).map(option => clean(option).toLowerCase()));
+    if (Object.keys(portalRoutes).some(key => !options.has(clean(key).toLowerCase()))) {
+      return fail(res, 400, "Every service route key must match an option in the route selector dropdown.");
+    }
+  }
   const data = {
     name, category, description: clean(body.description).slice(0, 2000),
     officialLink: clean(body.officialLink).slice(0, 1000),
@@ -844,6 +852,17 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   }
   if (updates.portalRouteField !== undefined) updates.portalRouteField = clean(updates.portalRouteField).slice(0, 120);
   if (updates.portalRoutes && Object.keys(updates.portalRoutes).length && !(updates.portalRouteField || clean(existingFormData.portalRouteField))) return fail(res, 400, "Set the route selector field key.");
+  const effectiveFields = updates.fields !== undefined ? updates.fields : (existingFormData.fields || []);
+  const effectiveRouteField = updates.portalRouteField !== undefined ? updates.portalRouteField : clean(existingFormData.portalRouteField);
+  const effectiveRoutes = updates.portalRoutes !== undefined ? updates.portalRoutes : (existingFormData.portalRoutes || {});
+  if (effectiveRoutes && Object.keys(effectiveRoutes).length) {
+    const selector = effectiveFields.find(field => field.key === effectiveRouteField && field.type === "select");
+    if (!selector) return fail(res, 400, "The route selector must match an existing dropdown field.");
+    const options = new Set((selector.options || []).map(option => clean(option).toLowerCase()));
+    if (Object.keys(effectiveRoutes).some(key => !options.has(clean(key).toLowerCase()))) {
+      return fail(res, 400, "Every service route key must match an option in the route selector dropdown.");
+    }
+  }
   if (updates.officialLink !== undefined && clean(updates.officialLink)) {
     try {
       const url = new URL(clean(updates.officialLink));
