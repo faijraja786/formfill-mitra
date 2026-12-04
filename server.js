@@ -819,7 +819,17 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.portalSupportNote !== undefined) updates.portalSupportNote = clean(updates.portalSupportNote).slice(0, 500);
   const existingFormSnap = await db.collection("forms").doc(req.params.id).get();
   const existingFormData = existingFormSnap.exists ? existingFormSnap.data() : {};
-  if (updates.officialLink !== undefined && clean(updates.officialLink) !== clean(existingFormData.officialLink) && updates.portalSupport === undefined) updates.portalSupport = "needs_testing";
+  const portalConfigurationChanged =
+    (updates.officialLink !== undefined && clean(updates.officialLink) !== clean(existingFormData.officialLink)) ||
+    (updates.portalEntryUrl !== undefined && clean(updates.portalEntryUrl) !== clean(existingFormData.portalEntryUrl)) ||
+    (updates.portalRouteField !== undefined && clean(updates.portalRouteField) !== clean(existingFormData.portalRouteField)) ||
+    (updates.portalRoutes !== undefined && JSON.stringify(updates.portalRoutes || {}) !== JSON.stringify(existingFormData.portalRoutes || {}));
+  if (portalConfigurationChanged) {
+    // Any URL or route change invalidates the previous compatibility test.
+    // Admin must save, test the exact new route, then explicitly re-verify it.
+    updates.portalSupport = "needs_testing";
+    updates.portalSupportNote = "";
+  }
   if (updates.portalSupport === "verified_extension") {
     const compatibilityNote = updates.portalSupportNote !== undefined ? clean(updates.portalSupportNote) : clean(existingFormData.portalSupportNote);
     if (!compatibilityNote) return fail(res, 400, "Add compatibility test notes before marking this portal verified.");
