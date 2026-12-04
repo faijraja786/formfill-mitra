@@ -504,15 +504,28 @@ async function loadTesseract(){
     });
 }
 
-async function createLocalOcrWorker(onProgress){
-    const Tesseract = await loadTesseract();
-    return Tesseract.createWorker("eng+hin", 1, {
-        logger(message){
-            if(message && message.status === "recognizing text" && typeof onProgress === "function"){
-                onProgress(Math.round((message.progress || 0) * 100));
-            }
-        }
-    });
+// Keep one OCR worker alive for this page. Recreating it for every file
+// reloads the large Hindi/English language data and is especially slow on phones.
+let localOcrWorkerPromise = null;
+let activeOcrProgress = null;
+
+async function getLocalOcrWorker(){
+    if(!localOcrWorkerPromise){
+        localOcrWorkerPromise = (async () => {
+            const Tesseract = await loadTesseract();
+            return Tesseract.createWorker("eng+hin", 1, {
+                logger(message){
+                    if(message && message.status === "recognizing text" && typeof activeOcrProgress === "function"){
+                        activeOcrProgress(Math.round((message.progress || 0) * 100));
+                    }
+                }
+            });
+        })().catch(error => {
+            localOcrWorkerPromise = null;
+            throw error;
+        });
+    }
+    return localOcrWorkerPromise;
 }
 
 async function readPdfPages(file, onProgress){
@@ -556,15 +569,16 @@ function extractApplicantFields(text){
 }
 
 async function runLocalDocumentOcr(file, onProgress){
-    const worker = await createLocalOcrWorker(onProgress);
+    activeOcrProgress = onProgress || null;
+    const worker = await getLocalOcrWorker();
     try{
         let text = "";
         let pageNote = "";
-        if(file.type === "application/pdf" || /\.pdf$/i.test(file.name || "")){
+        if(file.type === "application/pdf" || /\\.pdf$/i.test(file.name || "")){
             const pdf = await readPdfPages(file, onProgress);
             for(let i = 0; i < pdf.images.length; i++){
                 const result = await worker.recognize(pdf.images[i]);
-                text += (text ? "\n\n" : "") + "Page " + (i + 1) + "\n" + (result.data.text || "");
+                text += (text ? "\\n\\n" : "") + "Page " + (i + 1) + "\\n" + (result.data.text || "");
             }
             if(pdf.totalPages > pdf.processedPages) pageNote = " First " + pdf.processedPages + " of " + pdf.totalPages + " pages were read; review the remaining pages manually.";
         }else{
@@ -573,8 +587,12 @@ async function runLocalDocumentOcr(file, onProgress){
         }
         const extracted = extractApplicantFields(text);
         return { text: text.trim(), extracted, pageNote };
+    }catch(error){
+        localOcrWorkerPromise = null;
+        try{ await worker.terminate(); }catch(_){}
+        throw error;
     }finally{
-        await worker.terminate();
+        activeOcrProgress = null;
     }
 }
 
@@ -592,11 +610,16 @@ async function startOCR(){
     document.getElementById("formName").textContent = selectedForm.name || "Selected Form";
     const candidateKeys = Object.keys(uploadedDocuments);
     const keys = [];
+    const documentRecords = new Map();
     for(const key of candidateKeys){
         try{
             const record = await getDocument(key);
-            if(record && record.file instanceof Blob && record.file.size > 0) keys.push(key);
-            else delete uploadedDocuments[key];
+            if(record && record.file instanceof Blob && record.file.size > 0){
+                keys.push(key);
+                documentRecords.set(key, record);
+            }else{
+                delete uploadedDocuments[key];
+            }
         }catch(error){
             console.warn("Skipping unavailable upload " + key + ":", error);
             delete uploadedDocuments[key];
@@ -617,7 +640,7 @@ async function startOCR(){
     for(const key of keys){
         let fileName = uploadedDocuments[key]?.name || key;
         try{
-            const fileRecord = await getDocument(key);
+            const fileRecord = documentRecords.get(key);
             const file = fileRecord && fileRecord.file;
             fileName = fileRecord && fileRecord.name || fileName;
             const extension = String(fileName).split(".").pop().toLowerCase();
