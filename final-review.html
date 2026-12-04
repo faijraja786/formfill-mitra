@@ -1494,7 +1494,19 @@ async function completeReview(){
         );
         if(button){ button.disabled = true; button.textContent = "Preparation Saved"; }
         const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
-        const portal = isPAN ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html" : (selectedForm.officialLink || selectedForm.link);
+        const routeAnswers = getJSON("formData", {});
+        const routeKey = selectedForm && selectedForm.portalRouteField
+            ? String(routeAnswers[selectedForm.portalRouteField] ?? "").trim()
+            : "";
+        const routeMap = selectedForm && selectedForm.portalRoutes && typeof selectedForm.portalRoutes === "object"
+            ? selectedForm.portalRoutes
+            : {};
+        const selectedRoute = routeKey
+            ? Object.entries(routeMap).find(([key]) => key.trim().toLowerCase() === routeKey.toLowerCase())?.[1]
+            : "";
+        const portal = isPAN
+            ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"
+            : (selectedRoute || selectedForm.portalEntryUrl || selectedForm.officialLink || selectedForm.link || "");
         if (portal) {
             // Android has its own secure companion-app handoff. Do this before
             // checking the desktop browser extension so Android users are not
@@ -1503,7 +1515,9 @@ async function completeReview(){
             if (touchDevice && /Android/i.test(navigator.userAgent)) {
                 const handoffPayload = {
                     formName: selectedForm && selectedForm.name || "Application",
-                    officialLink: portal,
+                    officialLink: selectedForm.officialLink || selectedForm.link || portal,
+                    portalEntryUrl: portal,
+                    formId: selectedForm.id || "",
                     applicant: applicant || {},
                     answers: getJSON("formData", {}),
                     fields: Array.isArray(selectedForm && selectedForm.fields) ? selectedForm.fields : []
