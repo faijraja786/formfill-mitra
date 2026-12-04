@@ -1674,12 +1674,12 @@ async function requestGeminiDocumentWithFallback(apiKey, primaryModel, prompt, f
           { text: prompt },
           { inlineData: { mimeType: file.mimetype, data: file.buffer.toString("base64") } }
         ]}],
-        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 1200, thinkingConfig: { thinkingLevel: "LOW" } }
+        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } }
       })
     });
     lastResponse = response;
     if (response.ok) return { response, modelUsed: modelName };
-    if (response.status !== 429 && response.status !== 503) return { response, modelUsed: modelName };
+    if (![404, 429, 500, 502, 503, 504].includes(response.status)) return { response, modelUsed: modelName };
   }
   return { response: lastResponse, modelUsed: lastModel };
 }
@@ -1802,7 +1802,7 @@ app.post("/api/ocr/image", ocrLimiter, requireUser, requireProfile, upload.singl
   const prompt = [
     "Extract only the requested applicant fields from this document for a form-preparation draft.",
     "Document category: " + documentLabel + ".",
-    "Return ONLY compact valid JSON: {\"fields\":{...}}. Use the exact requested field keys; omit values not clearly visible or set them to null.",
+    "Return ONLY valid JSON with this exact shape: {\"rawText\":\"readable text from the document, up to 8000 characters\",\"fields\":{...}}. Transcribe visible text into rawText, preserving Hindi and English, line breaks, names, dates and numbers. In fields, use the exact requested field keys; omit values not clearly visible or set them to null.",
     "Read Hindi and English. Copy names and values faithfully. Never guess or invent.",
     "For DOB, use only a clearly labeled date of birth (जन्म तिथि); never use issue, print, or expiry dates. Return dates as YYYY-MM-DD only when unambiguous.",
     "Return phone numbers as digits. Include sensitive ID numbers only when a requested field explicitly asks for that exact number.",
