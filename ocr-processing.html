@@ -504,15 +504,15 @@ async function readPdfPages(file, onProgress){
 }
 
 function extractApplicantFields(text){
-    const lines = String(text || "").split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+    const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     const output = {};
     const patterns = [
-        ["fullName", /^(?:applicant'?s? name|name|full name|नाम|आवेदक का नाम)\\s*[:：-]?\\s*(.+)$/i],
-        ["fatherName", /^(?:father'?s name|father name|guardian name|पिता का नाम|अभिभावक का नाम)\\s*[:：-]?\\s*(.+)$/i],
-        ["dob", /^(?:date of birth|dob|birth date|जन्म तिथि|जन्मतिथि)\\s*[:：-]?\\s*(.+)$/i],
-        ["mobile", /^(?:mobile(?: number)?|phone(?: number)?|मोबाइल(?: नंबर)?|फोन नंबर)\\s*[:：-]?\\s*([+0-9()\\- ]{8,})$/i],
-        ["email", /^(?:email(?: address)?|ईमेल)\\s*[:：-]?\\s*([A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})$/i],
-        ["address", /^(?:address|पता|आवासीय पता)\\s*[:：-]?\\s*(.+)$/i]
+        ["fullName", /^(?:applicant'?s? name|name|full name|नाम|आवेदक का नाम)\s*[:：-]?\s*(.+)$/i],
+        ["fatherName", /^(?:father'?s name|father name|guardian name|पिता का नाम|अभिभावक का नाम)\s*[:：-]?\s*(.+)$/i],
+        ["dob", /^(?:date of birth|dob|birth date|जन्म तिथि|जन्मतिथि)\s*[:：-]?\s*(.+)$/i],
+        ["mobile", /^(?:mobile(?: number)?|phone(?: number)?|मोबाइल(?: नंबर)?|फोन नंबर)\s*[:：-]?\s*([+0-9()\- ]{8,})$/i],
+        ["email", /^(?:email(?: address)?|ईमेल)\s*[:：-]?\s*([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})$/i],
+        ["address", /^(?:address|पता|आवासीय पता)\s*[:：-]?\s*(.+)$/i]
     ];
     for(const line of lines){
         for(const [key, pattern] of patterns){
@@ -528,11 +528,11 @@ async function runLocalDocumentOcr(file, onProgress){
     try{
         let text = "";
         let pageNote = "";
-        if(file.type === "application/pdf" || /\\.pdf$/i.test(file.name || "")){
+        if(file.type === "application/pdf" || /\.pdf$/i.test(file.name || "")){
             const pdf = await readPdfPages(file, onProgress);
             for(let i = 0; i < pdf.images.length; i++){
                 const result = await worker.recognize(pdf.images[i]);
-                text += (text ? "\\n\\n" : "") + "Page " + (i + 1) + "\\n" + (result.data.text || "");
+                text += (text ? "\n\n" : "") + "Page " + (i + 1) + "\n" + (result.data.text || "");
             }
             if(pdf.totalPages > pdf.processedPages) pageNote = " First " + pdf.processedPages + " of " + pdf.totalPages + " pages were read; review the remaining pages manually.";
         }else{
@@ -603,7 +603,7 @@ async function startOCR(){
                 reviewRequired: true,
                 note: result.pageNote || ""
             };
-            if(result.pageNote) ocrResults[key].text += "\\n\\n" + result.pageNote;
+            if(result.pageNote) ocrResults[key].text += "\n\n" + result.pageNote;
         }catch(documentError){
             console.error("Local document OCR failed:", fileName, documentError);
             ocrResults[key] = {
