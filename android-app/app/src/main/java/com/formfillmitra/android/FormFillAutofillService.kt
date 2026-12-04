@@ -29,9 +29,14 @@ class FormFillAutofillService : AutofillService() {
             val store = ProfileStore(this)
             val raw = store.pendingApplication()
             val savedAt = store.pendingApplicationSavedAt()
-            val pending = if (raw.isNotBlank() && savedAt > 0L &&
+            val handoffIsFresh = raw.isNotBlank() && savedAt > 0L &&
                 System.currentTimeMillis() - savedAt <= 3 * 60 * 60 * 1000L
-            ) JSONObject(raw) else null
+            if (raw.isNotBlank() && !handoffIsFresh) {
+                // Expired applicant details must be removed from encrypted storage,
+                // not merely ignored by the Autofill matcher.
+                store.clearPendingApplication()
+            }
+            val pending = if (handoffIsFresh) JSONObject(raw) else null
 
             val profile = store.load()
             val structure = request.fillContexts.lastOrNull()?.structure
