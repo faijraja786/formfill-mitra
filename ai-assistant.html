@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FormFill Mitra - AI Assistant</title>
+<title>Form Fill Mitra - Admin Assistant</title>
 
 <style>
 *{
@@ -203,13 +203,13 @@ button{
 
 <header>
     <div class="logo">FormFill Mitra</div>
-    <div style="display:flex;align-items:center;gap:12px"><div class="badge">Admin • AI Assistant</div><button class="secondary" type="button" onclick="location.href='admin-panel.html'">← Dashboard</button></div>
+    <div style="display:flex;align-items:center;gap:12px"><div class="badge">Admin • Admin Assistant</div><button class="secondary" type="button" onclick="location.href='admin-panel.html'">← Dashboard</button></div>
 </header>
 
 <div class="container">
 
     <section class="hero">
-        <h1>🤖 AI Assistant</h1>
+        <h1>Admin Assistant</h1>
         <p>
             AI Assistant application configuration, form setup,
             workflow and system improvements.
@@ -217,7 +217,7 @@ button{
 
         <div class="warning">
             <strong>Admin Approval Required:</strong>
-            AI will not apply any changes automatically.
+            These checks do not apply code or configuration changes automatically.
             An administrator must approve every suggestion first.
         </div>
     </section>
@@ -264,10 +264,10 @@ button{
 
     <section class="card" style="margin-top:20px;">
 
-        <h2>Custom AI Request</h2>
+        <h2>Custom Admin Note</h2>
 
         <p style="margin-top:8px;color:#6b7280;">
-            Administrators can describe a specific issue or requirement here.
+            Record an issue or requirement for administrator review. This does not generate AI code.
         </p>
 
         <textarea
@@ -284,7 +284,7 @@ button{
 
     <section class="card" style="margin-top:20px;">
 
-        <h2>AI Suggestions</h2>
+        <h2>Admin Suggestions</h2>
 
         <div id="suggestionsContainer">
             <div class="empty">
@@ -328,45 +328,49 @@ function addSuggestion(title, description, type){
     renderSuggestions();
 }
 
-function analyzeForms(){
-
-    const forms =
-        JSON.parse(localStorage.getItem("ffm_admin_forms")) || [];
-
-    if(forms.length === 0){
-
-        addSuggestion(
-            "No Forms Configured",
-            "No forms are configured in the Admin Panel yet. Add official forms and their required document settings first.",
-            "Form Analysis"
-        );
-
-        return;
-    }
-
-    let incomplete = 0;
-
-    forms.forEach(form=>{
-        if(!form.name || !form.link || !form.documents){
-            incomplete++;
-        }
+async function getAdminApi(){
+    const [{auth},{onAuthStateChanged},{apiRequest,bootstrapProfile}] = await Promise.all([
+        import("./firebase-init.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js"),
+        import("./api-client.js")
+    ]);
+    const user = auth.currentUser || await new Promise((resolve,reject)=>{
+        let unsubscribe=()=>{};
+        unsubscribe=onAuthStateChanged(auth,currentUser=>{
+            unsubscribe();
+            resolve(currentUser);
+        },reject);
     });
+    if(!user || !user.emailVerified || (user.email||"").trim().toLowerCase()!=="faijraja28@gmail.com"){
+        throw new Error("Verified administrator sign-in is required.");
+    }
+    await bootstrapProfile("admin",user.displayName||"");
+    return apiRequest;
+}
 
-    if(incomplete > 0){
-
+async function analyzeForms(){
+    try{
+        const apiRequest=await getAdminApi();
+        const result=await apiRequest("/api/forms");
+        const forms=Array.isArray(result.forms)?result.forms:[];
+        if(!forms.length){
+            addSuggestion("No Forms Configured","The backend form catalogue is empty. Add an official form in Form Management first.","Form Analysis");
+            return;
+        }
+        const incomplete=forms.filter(form=>
+            !form.name ||
+            (form.status==="published" && !form.officialLink) ||
+            !Array.isArray(form.fields) ||
+            !form.fields.length ||
+            !Array.isArray(form.documents)
+        ).length;
         addSuggestion(
-            "Form Configuration Review Required",
-            incomplete + " form configuration(s) may be incomplete. An administrator should verify the form name, official link and required documents.",
+            incomplete ? "Form Configuration Review Required" : "Backend Form Configuration Check",
+            forms.length+" form(s) were loaded from the secure backend; "+incomplete+" need an administrator to review required fields, official links or document checklist structure. Portal autofill compatibility must still be tested separately.",
             "Form Analysis"
         );
-
-    }else{
-
-        addSuggestion(
-            "Form Configuration Check",
-            forms.length + " configured form(s) found. An administrator should verify the official links and document requirements.",
-            "Form Analysis"
-        );
+    }catch(error){
+        addSuggestion("Backend Form Check Unavailable",error.message||"Could not read the backend form catalogue.","System");
     }
 }
 
@@ -379,13 +383,30 @@ function workflowCheck(){
     );
 }
 
-function systemCheck(){
-
-    addSuggestion(
-        "Production Security Upgrade",
-        "For production, replace localStorage-based administrator and staff authentication with server-side authentication, authorization, a database and audit logging.",
-        "System"
-    );
+async function systemCheck(){
+    try{
+        const apiRequest=await getAdminApi();
+        const [health,me,forms]=await Promise.all([
+            apiRequest("/health"),
+            apiRequest("/api/me"),
+            apiRequest("/api/forms")
+        ]);
+        const role=me.profile && me.profile.role || "unknown";
+        const count=Array.isArray(forms.forms)?forms.forms.length:0;
+        addSuggestion(
+            health.status==="ok" ? "Live Backend Check Passed" : "Backend Needs Attention",
+            "API health: "+(health.status||"unknown")+
+            "; Firebase Admin: "+(health.firebaseAdminConfigured?"configured":"not configured")+
+            "; database: "+(health.database||"unknown")+
+            "; document storage: "+(health.storage||"unknown")+
+            "; signed-in role: "+role+
+            "; backend forms: "+count+
+            ". This check does not test real portal autofill or submit applications.",
+            "System"
+        );
+    }catch(error){
+        addSuggestion("Live Backend Check Failed",error.message||"The backend health check could not be completed.","System");
+    }
 }
 
 function customSuggestion(){
