@@ -496,7 +496,12 @@ async function loadTesseract(){
             document.head.appendChild(script);
         });
     }
-    return tesseractScriptPromise;
+    return tesseractScriptPromise.catch(error => {
+        // Allow a later retry if the CDN is temporarily unavailable or the
+        // browser blocks the script on the first attempt.
+        tesseractScriptPromise = null;
+        throw error;
+    });
 }
 
 async function createLocalOcrWorker(onProgress){
