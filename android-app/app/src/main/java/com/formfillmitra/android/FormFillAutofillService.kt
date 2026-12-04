@@ -51,7 +51,7 @@ class FormFillAutofillService : AutofillService() {
 
             val dataset = Dataset.Builder(presentation("Fill with Form Fill Mitra"))
             fields.forEach { (id, value, label) ->
-                dataset.setValue(id, value, presentation(label.take(32)))
+                dataset.setValue(id, value, presentation("Fill with Form Fill Mitra"))
             }
             callback.onSuccess(FillResponse.Builder().addDataset(dataset.build()).build())
         } catch (_: Exception) {
