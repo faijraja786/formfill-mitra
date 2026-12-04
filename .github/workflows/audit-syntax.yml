@@ -129,6 +129,13 @@ jobs:
           if "localStorage" in sub_admin:
               failed = True
               print("FAIL subscription-management.html: browser-only settings remain")
+          document_upload_guards = server.count('application.data.personalDataPurged === true || ["approved", "completed"].includes(application.data.status)')
+          if document_upload_guards != 2:
+              failed = True
+              print(f"FAIL server.js: expected purge/closed-status guards on both document upload routes, found {document_upload_guards}")
+          else:
+              print("PASS server.js: deleted/completed applications reject new document uploads")
+
           if failed:
               sys.exit(1)
           PY
