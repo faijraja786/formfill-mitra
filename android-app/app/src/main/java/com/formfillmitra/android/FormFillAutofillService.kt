@@ -31,7 +31,12 @@ class FormFillAutofillService : AutofillService() {
             val savedAt = store.pendingApplicationSavedAt()
             val pending = if (raw.isNotBlank() && savedAt > 0L &&
                 System.currentTimeMillis() - savedAt <= 3 * 60 * 60 * 1000L
-            ) JSONObject(raw) else null
+            ) {
+                JSONObject(raw)
+            } else {
+                if (raw.isNotBlank()) store.clearPendingApplication()
+                null
+            }
 
             val profile = store.load()
             val structure = request.fillContexts.lastOrNull()?.structure
@@ -50,7 +55,7 @@ class FormFillAutofillService : AutofillService() {
             }
 
             val dataset = Dataset.Builder(presentation("Fill with Form Fill Mitra"))
-            fields.forEach { (id, value, label) ->
+            fields.forEach { (id, value, _) ->
                 dataset.setValue(id, value, presentation("Fill with Form Fill Mitra"))
             }
             callback.onSuccess(FillResponse.Builder().addDataset(dataset.build()).build())
