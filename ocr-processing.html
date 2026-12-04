@@ -574,11 +574,11 @@ async function runLocalDocumentOcr(file, onProgress){
     try{
         let text = "";
         let pageNote = "";
-        if(file.type === "application/pdf" || /\\.pdf$/i.test(file.name || "")){
+        if(file.type === "application/pdf" || /\.pdf$/i.test(file.name || "")){
             const pdf = await readPdfPages(file, onProgress);
             for(let i = 0; i < pdf.images.length; i++){
                 const result = await worker.recognize(pdf.images[i]);
-                text += (text ? "\\n\\n" : "") + "Page " + (i + 1) + "\\n" + (result.data.text || "");
+                text += (text ? "\n\n" : "") + "Page " + (i + 1) + "\n" + (result.data.text || "");
             }
             if(pdf.totalPages > pdf.processedPages) pageNote = " First " + pdf.processedPages + " of " + pdf.totalPages + " pages were read; review the remaining pages manually.";
         }else{
