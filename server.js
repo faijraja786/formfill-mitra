@@ -1930,6 +1930,35 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       return fail(res, 400, "Application handoff data is invalid.");
     }
+    const formId = clean(payload.formId);
+    if (!formId) return fail(res, 400, "Select a supported form before opening Android Autofill.");
+    const formSnap = await db.collection("forms").doc(formId).get();
+    if (!formSnap.exists) return fail(res, 404, "The selected form is no longer available.");
+    const form = formSnap.data() || {};
+    if (form.status !== "published" || form.portalSupport !== "verified_extension") {
+      return fail(res, 409, "This portal has not passed Autofill compatibility verification and cannot be opened through Android Autofill.");
+    }
+    const approvedPortalUrls = [
+      form.officialLink,
+      form.portalEntryUrl,
+      ...Object.values(form.portalRoutes && typeof form.portalRoutes === "object" && !Array.isArray(form.portalRoutes) ? form.portalRoutes : {})
+    ].map(value => {
+      try {
+        const url = new URL(clean(value));
+        return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+      } catch (_) { return ""; }
+    }).filter(Boolean);
+    const requestedPortalUrls = [payload.officialLink, payload.portalEntryUrl].filter(Boolean).map(value => {
+      try {
+        const url = new URL(clean(value));
+        return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+      } catch (_) { return ""; }
+    });
+    if (!requestedPortalUrls.length || requestedPortalUrls.length !== [payload.officialLink, payload.portalEntryUrl].filter(Boolean).length ||
+        requestedPortalUrls.some(url => !approvedPortalUrls.includes(url))) {
+      return fail(res, 403, "The requested portal URL is not an approved route for this verified form.");
+    }
+
     const serialized = JSON.stringify(payload);
     if (Buffer.byteLength(serialized, "utf8") > 20000) {
       return fail(res, 413, "This application is too large for Android Autofill. Use the website's mobile copy assistant.");
