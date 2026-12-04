@@ -509,17 +509,34 @@ async function loadTesseract(){
 let localOcrWorkerPromise = null;
 let activeOcrProgress = null;
 
+// Pin the OCR worker, WASM runtime and language assets to known compatible CDN paths.
+let localOcrWorkerPromise = null;
+let activeOcrProgress = null;
+
 async function getLocalOcrWorker(){
     if(!localOcrWorkerPromise){
         localOcrWorkerPromise = (async () => {
             const Tesseract = await loadTesseract();
-            return Tesseract.createWorker("eng+hin", 1, {
+            const options = {
+                workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+                langPath: "https://tessdata.projectnaptha.com/4.0.0_fast",
+                corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0",
+                cachePath: "form-fill-mitra-ocr-v1",
                 logger(message){
                     if(message && message.status === "recognizing text" && typeof activeOcrProgress === "function"){
                         activeOcrProgress(Math.round((message.progress || 0) * 100));
                     }
+                },
+                errorHandler(error){
+                    console.error("Tesseract worker error:", error);
                 }
-            });
+            };
+            try{
+                return await Tesseract.createWorker("eng+hin", 1, options);
+            }catch(combinedError){
+                console.warn("Hindi-English OCR initialization failed; trying English OCR:", combinedError);
+                return Tesseract.createWorker("eng", 1, options);
+            }
         })().catch(error => {
             localOcrWorkerPromise = null;
             throw error;
@@ -549,21 +566,35 @@ async function readPdfPages(file, onProgress){
 }
 
 function extractApplicantFields(text){
-    const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    const lines = String(text || "").replace(/\r/g, "").split("\n")
+        .map(line => line.replace(/[|]+/g, " ").replace(/\s+/g, " ").trim())
+        .filter(Boolean);
     const output = {};
-    const patterns = [
-        ["fullName", /^(?:applicant'?s? name|name|full name|नाम|आवेदक का नाम)\s*[:：-]?\s*(.+)$/i],
-        ["fatherName", /^(?:father'?s name|father name|guardian name|पिता का नाम|अभिभावक का नाम)\s*[:：-]?\s*(.+)$/i],
-        ["dob", /^(?:date of birth|dob|birth date|जन्म तिथि|जन्मतिथि)\s*[:：-]?\s*(.+)$/i],
-        ["mobile", /^(?:mobile(?: number)?|phone(?: number)?|मोबाइल(?: नंबर)?|फोन नंबर)\s*[:：-]?\s*([+0-9()\- ]{8,})$/i],
-        ["email", /^(?:email(?: address)?|ईमेल)\s*[:：-]?\s*([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})$/i],
-        ["address", /^(?:address|पता|आवासीय पता)\s*[:：-]?\s*(.+)$/i]
+    const specs = [
+        ["fullName", /^(?:applicant'?s? name|applicant name|full name|name of applicant|candidate name|आवेदक का नाम|आवेदिका का नाम)\s*(?:[:：=–-]\s*(.+))?$/i],
+        ["fatherName", /^(?:father'?s? name|father name|guardian name|पिता का नाम|अभिभावक का नाम)\s*(?:[:：=–-]\s*(.+))?$/i],
+        ["dob", /^(?:date of birth|birth date|dob|जन्म तिथि|जन्मतिथि)\s*(?:[:：=–-]\s*(.+))?$/i],
+        ["mobile", /^(?:mobile number|mobile no|phone number|contact number|मोबाइल नंबर|मोबाइल संख्या|फोन नंबर)\s*(?:[:：=–-]\s*(.+))?$/i],
+        ["email", /^(?:email address|email|ईमेल पता|ईमेल)\s*(?:[:：=–-]\s*(.+))?$/i],
+        ["address", /^(?:residential address|permanent address|full address|address|आवासीय पता|पूरा पता|पता)\s*(?:[:：=–-]\s*(.+))?$/i]
     ];
-    for(const line of lines){
-        for(const [key, pattern] of patterns){
-            const match = line.match(pattern);
-            if(match && match[1] && !output[key]) output[key] = match[1].trim().slice(0, 300);
+    for(let i = 0; i < lines.length; i++){
+        for(const [key, pattern] of specs){
+            if(output[key]) continue;
+            const match = lines[i].match(pattern);
+            if(!match) continue;
+            let value = String(match[1] || "").trim();
+            if(!value && lines[i + 1]){
+                const nextLine = lines[i + 1];
+                const looksLikeNextLabel = specs.some(([, nextPattern]) => nextPattern.test(nextLine));
+                if(!looksLikeNextLabel) value = nextLine;
+            }
+            if(value) output[key] = value.slice(0, key === "address" ? 500 : 200);
         }
+    }
+    if(!output.email){
+        const email = String(text || "").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+        if(email) output.email = email[0].slice(0, 200);
     }
     return output;
 }
@@ -597,22 +628,22 @@ async function runLocalDocumentOcr(file, onProgress){
 }
 
 async function startOCR(){
+    const runButton = document.getElementById("runAiButton");
     if(!document.getElementById("aiConsent").checked){
-        setProgress(0, "Please confirm local document reading first.");
+        setProgress(0, "Please confirm on-device document reading first.");
         return;
     }
     if(!selectedForm){
-        setProgress(100, "No form is selected.");
+        setProgress(100, "No form is selected. Go back and choose a service.");
         return;
     }
-    const runButton = document.getElementById("runAiButton");
     runButton.disabled = true;
     document.getElementById("formName").textContent = selectedForm.name || "Selected Form";
-    const candidateKeys = Object.keys(uploadedDocuments);
-    const keys = [];
-    const documentRecords = new Map();
-    for(const key of candidateKeys){
-        try{
+    setProgress(3, "Checking your selected document…");
+    try{
+        const keys = [];
+        const documentRecords = new Map();
+        for(const key of Object.keys(uploadedDocuments)){
             const record = await getDocument(key);
             if(record && record.file instanceof Blob && record.file.size > 0){
                 keys.push(key);
@@ -620,70 +651,78 @@ async function startOCR(){
             }else{
                 delete uploadedDocuments[key];
             }
-        }catch(error){
-            console.warn("Skipping unavailable upload " + key + ":", error);
-            delete uploadedDocuments[key];
         }
-    }
-    localStorage.setItem("uploadedDocuments", JSON.stringify(uploadedDocuments));
-    localStorage.setItem("documentsUploaded", keys.length ? "true" : "false");
-    loadFileList();
-    if(!keys.length){
-        setProgress(100, "No documents available.");
-        runButton.disabled = false;
-        enableContinue();
-        return;
-    }
+        localStorage.setItem("uploadedDocuments", JSON.stringify(uploadedDocuments));
+        localStorage.setItem("documentsUploaded", keys.length ? "true" : "false");
+        loadFileList();
+        if(!keys.length){
+            setProgress(100, "No readable upload was found. Return and choose a PDF or clear photo.");
+            enableContinue();
+            return;
+        }
 
-    ocrResults = {};
-    let completed = 0;
-    for(const key of keys){
-        let fileName = uploadedDocuments[key]?.name || key;
-        try{
-            const fileRecord = documentRecords.get(key);
-            const file = fileRecord && fileRecord.file;
-            fileName = fileRecord && fileRecord.name || fileName;
-            const extension = String(fileName).split(".").pop().toLowerCase();
-            const mimeByExtension = {jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",pdf:"application/pdf"};
-            const effectiveMime = file && file.type || mimeByExtension[extension] || "";
-            if(!file || !["image/jpeg","image/png","image/webp","application/pdf"].includes(effectiveMime)){
-                throw new Error("Unsupported file. Please use PDF, JPG, PNG or WEBP.");
+        ocrResults = {};
+        let completed = 0;
+        let successful = 0;
+        for(const key of keys){
+            let fileName = uploadedDocuments[key]?.name || key;
+            try{
+                const fileRecord = documentRecords.get(key);
+                const file = fileRecord && fileRecord.file;
+                fileName = fileRecord && fileRecord.name || fileName;
+                const extension = String(fileName).split(".").pop().toLowerCase();
+                const mimeByExtension = {jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",pdf:"application/pdf"};
+                const effectiveMime = file && file.type || mimeByExtension[extension] || "";
+                if(!file || !["image/jpeg","image/png","image/webp","application/pdf"].includes(effectiveMime)){
+                    throw new Error("Unsupported file. Use PDF, JPG, PNG or WEBP.");
+                }
+                setProgress(Math.round(completed / keys.length * 90), "Preparing " + fileName + " on this device…");
+                const result = await runLocalDocumentOcr(file, progress => {
+                    setProgress(Math.round((completed + progress / 100) / keys.length * 90), "Reading " + fileName + " · " + progress + "%");
+                });
+                const readableText = String(result.text || "").trim();
+                if(readableText) successful++;
+                ocrResults[key] = {
+                    name: fileName,
+                    status: readableText ? "success" : "manual",
+                    text: readableText || "No readable text was detected. Try a clear, straight, well-lit photo or enter details manually.",
+                    extracted: result.extracted || {},
+                    confidence: null,
+                    reviewRequired: true,
+                    note: result.pageNote || ""
+                };
+                if(result.pageNote) ocrResults[key].text += "\n\n" + result.pageNote;
+            }catch(documentError){
+                console.error("On-device document reading failed:", fileName, documentError);
+                ocrResults[key] = {
+                    name: fileName,
+                    status: "manual",
+                    text: "Could not read this file on this device. " + (documentError && documentError.message ? documentError.message : "Check the file and try again.")
+                };
+            }finally{
+                completed++;
+                setProgress(Math.round(completed / keys.length * 90), "Processed " + completed + " of " + keys.length + " document(s)");
             }
-            // Some Android file pickers provide an empty or generic MIME type.
-            // Preserve the original Blob and use its filename to identify the format.
-            setProgress(Math.round(completed / keys.length * 90), "Reading " + fileName + " privately on this device…");
-            const result = await runLocalDocumentOcr(file, progress => {
-                setProgress(Math.round((completed + progress / 100) / keys.length * 90), "Reading " + fileName + " · " + progress + "%");
-            });
-            ocrResults[key] = {
-                name: fileName,
-                status: result.text ? "success" : "manual",
-                text: result.text || "No readable text was found. Try a clearer, well-lit image or enter details manually.",
-                extracted: result.extracted || {},
-                confidence: null,
-                reviewRequired: true,
-                note: result.pageNote || ""
-            };
-            if(result.pageNote) ocrResults[key].text += "\n\n" + result.pageNote;
-        }catch(documentError){
-            console.error("Local document OCR failed:", fileName, documentError);
-            ocrResults[key] = {
-                name: fileName,
-                status: "manual",
-                text: "This document could not be read on this device. " + (documentError && documentError.message ? documentError.message : "Please enter the details manually.")
-            };
-        }finally{
-            completed++;
-            setProgress(Math.round(completed / keys.length * 90), "Processed " + completed + " of " + keys.length + " document(s)");
         }
+
+        localStorage.setItem("ocrResults", JSON.stringify(ocrResults));
+        localStorage.setItem("ocrCompleted", "true");
+        renderResults();
+        if(successful){
+            setProgress(100, "Reading complete. " + successful + " of " + keys.length + " document(s) read. Check the suggestions before continuing.");
+        }else{
+            setProgress(100, "Reading did not succeed. Retry or choose manual entry. Your document was not sent to an AI server.");
+        }
+        enableContinue();
+    }catch(error){
+        console.error("Document reading could not start:", error);
+        setProgress(0, "Could not start reading: " + (error && error.message ? error.message : "Please refresh and try again."));
+        renderResults();
+    }finally{
+        runButton.disabled = !document.getElementById("aiConsent").checked;
     }
-    localStorage.setItem("ocrResults", JSON.stringify(ocrResults));
-    localStorage.setItem("ocrCompleted", "true");
-    setProgress(100, "Document reading finished on this device. Verify every suggestion before continuing.");
-    renderResults();
-    runButton.disabled = false;
-    enableContinue();
 }
+
 /* ==============================
    RESULTS
 ============================== */
