@@ -564,7 +564,7 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
     await seedBiharRtpsForms();
     const snap = await db.collection("forms").get();
     const forms = snap.docs.map(safeDoc)
-      .filter(form => req.profile.role === "admin" || form.status === "published")
+      .filter(form => req.profile.role === "admin" || (form.status === "published" && form.portalSupport === "verified_extension"))
       .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
     return res.json({ forms });
   } catch (error) {
@@ -891,6 +891,7 @@ app.post("/api/applications", requireUser, requireProfile, async (req, res) => {
     const formSnap = await db.collection("forms").doc(formId).get();
     if (!formSnap.exists || formSnap.data().status !== "published") return fail(res, 404, "Published form not found.");
     const form = safeDoc(formSnap);
+    if (form.portalSupport !== "verified_extension") return fail(res, 409, "This portal has not passed Autofill compatibility verification and is unavailable in Form Fill Mitra.");
     const professionalId = req.profile.role === "professional" ? req.user.uid : null;
     const clientId = req.profile.role === "professional" ? clean(body.clientId) : "";
     if (req.profile.role === "personal" && clean(body.clientId)) return fail(res, 400, "Personal applications cannot be linked to Professional client records.");
@@ -899,6 +900,8 @@ app.post("/api/applications", requireUser, requireProfile, async (req, res) => {
       formSnapshot: {
         id: form.id, name: form.name, category: form.category,
         description: form.description || "", officialLink: form.officialLink || "",
+        portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.portalSupportNote || "",
+        portalEntryUrl: form.portalEntryUrl || "", portalRoutes: form.portalRoutes || {}, portalRouteField: form.portalRouteField || "",
         fields: form.fields || [], documents: form.documents || [],
         verificationInstructions: form.verificationInstructions || "",
         paymentInstructions: form.paymentInstructions || ""
