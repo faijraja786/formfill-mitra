@@ -139,9 +139,9 @@ class FormFillAutofillService : AutofillService() {
             // HtmlInfo rather than ViewNode.hint/idEntry. Include those
             // attributes so the reviewed field definitions can match them.
             node.htmlInfo?.attributes?.forEach { attribute ->
-                append(attribute.name ?: "")
+                append(attribute.first ?: "")
                 append(" ")
-                append(attribute.value ?: "")
+                append(attribute.second ?: "")
                 append(" ")
             }
         }
