@@ -23,7 +23,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val WEBSITE_URL = "https://form-fill-mitra.web.app/"
-        private const val API_URL = "https://form-fill-mitra-api.onrender.com"
+        private const val API_URL = "https://form-fill-mitra-api-oregon.onrender.com"
         private const val MAX_HANDOFF_AGE_MS = 3 * 60 * 60 * 1000L
     }
 
