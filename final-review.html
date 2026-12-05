@@ -1097,8 +1097,13 @@ function loadPortal(){
         </a>
     `;
     const androidButton = document.getElementById("sendToAndroidApp");
-    if (androidButton && /Android/i.test(navigator.userAgent) && ["verified_android", "verified_both"].includes(selectedForm.portalSupport)) {
+    const isAndroidDevice = /Android/i.test(navigator.userAgent);
+    const isAndroidPortalVerified = ["verified_android", "verified_both"].includes(selectedForm && selectedForm.portalSupport);
+    if (androidButton && isAndroidDevice) {
         androidButton.style.display = "inline-flex";
+        androidButton.textContent = isAndroidPortalVerified
+            ? "Open in Form Fill Mitra App & Autofill"
+            : "Try Autofill in Form Fill Mitra App";
         androidButton.addEventListener("click", async () => {
             androidButton.disabled = true;
             androidButton.textContent = "Preparing secure handoff…";
@@ -1122,7 +1127,9 @@ function loadPortal(){
                 }
                 androidButton.textContent = "Opening Form Fill Mitra App…";
                 window.location.href = "formfillmitra://handoff?token=" + encodeURIComponent(handoff.token);
-                showStatus("Your reviewed details were prepared for the Android app. Check the app and review every field on the official portal.", "success");
+                showStatus(isAndroidPortalVerified
+                    ? "Your reviewed details were sent to the app. Choose Form Fill Mitra in the official portal's Autofill suggestion and verify every field."
+                    : "Your reviewed details were sent to the app. This portal's Autofill mapping is not verified yet; the app may fill matching fields, but check every field and complete any missing details manually.", "success");
             } catch (error) {
                 showStatus(error.message || "Could not prepare the Android Autofill handoff. Use the mobile copy assistant below.", "error");
             } finally {
