@@ -149,9 +149,9 @@ class FormFillAutofillService : AutofillService() {
             // Chrome exposes many web-form labels and field names through HtmlInfo.
             // Include those attributes so the reviewed field definitions can match them.
             node.htmlInfo?.attributes?.forEach { attribute ->
-                append(attribute.name ?: "")
+                append(attribute.first)
                 append(" ")
-                append(attribute.value ?: "")
+                append(attribute.second)
                 append(" ")
             }
         }
