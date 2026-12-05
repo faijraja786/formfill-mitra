@@ -7,6 +7,8 @@ const { initializeApp, cert } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldPath, FieldValue } = require("firebase-admin/firestore");
 const crypto = require("crypto");
+const dns = require("node:dns/promises");
+const net = require("node:net");
 const { createClient } = require("@supabase/supabase-js");
 
 const app = express();
@@ -125,6 +127,144 @@ function validFields(fields) {
     return true;
   });
 }
+function isPublicAddress(address) {
+  const version = net.isIP(address);
+  if (version === 4) {
+    const parts = address.split(".").map(Number);
+    const [a, b] = parts;
+    return !(a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19)));
+  }
+  if (version === 6) {
+    const value = address.toLowerCase();
+    return !(value === "::" || value === "::1" || value.startsWith("fc") ||
+      value.startsWith("fd") || /^fe[89ab]/.test(value) ||
+      value.startsWith("::ffff:"));
+  }
+  return false;
+}
+
+async function validatePublicHttpsUrl(value) {
+  let url;
+  try { url = new URL(clean(value)); } catch (_) { throw new Error("Enter a valid HTTPS URL."); }
+  if (url.protocol !== "https:" || url.username || url.password ||
+      !url.hostname || url.hostname === "localhost" ||
+      url.hostname.endsWith(".localhost") || net.isIP(url.hostname)) {
+    throw new Error("Only public HTTPS website URLs are allowed.");
+  }
+  const hostname = url.hostname.toLowerCase().replace(/\\.$/, "");
+  const addresses = await dns.lookup(hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(item => !isPublicAddress(item.address))) {
+    throw new Error("This website resolves to a private or restricted network address.");
+  }
+  return url;
+}
+
+async function readLimitedResponse(response, maxBytes) {
+  const reader = response.body && response.body.getReader ? response.body.getReader() : null;
+  if (!reader) return Buffer.from(await response.arrayBuffer());
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    total += part.value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw new Error("The website response is too large to scan safely.");
+    }
+    chunks.push(Buffer.from(part.value));
+  }
+  return Buffer.concat(chunks, total);
+}
+
+function scanHtmlFields(html) {
+  const decode = value => String(value || "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+  const attr = (source, name) => {
+    const match = source.match(new RegExp("(?:^|\\\\s)" + name + "\\\\s*=\\\\s*(?:\\"([^\\"]*)\\"|'([^']*)'|([^\\\\s>]+))", "i"));
+    return decode(match ? (match[1] ?? match[2] ?? match[3] ?? "") : "");
+  };
+  const labels = new Map();
+  for (const match of html.matchAll(/<label\\b([^>]*)>([\\s\\S]*?)<\\/label\\s*>/gi)) {
+    const target = attr(match[1], "for");
+    const text = decode(match[2]);
+    if (target && text) labels.set(target, text);
+  }
+  const fields = [];
+  for (const match of html.matchAll(/<(input|select|textarea)\\b([^>]*)>(?:([\\s\\S]*?)<\\/\\1\\s*>)?/gi)) {
+    const tag = match[1].toLowerCase(), attributes = match[2] || "";
+    const type = (attr(attributes, "type") || (tag === "select" ? "select" : tag === "textarea" ? "textarea" : "text")).toLowerCase();
+    if (["hidden", "submit", "button", "reset", "image", "file"].includes(type)) continue;
+    const id = attr(attributes, "id"), name = attr(attributes, "name");
+    const label = attr(attributes, "aria-label") || attr(attributes, "placeholder") ||
+      labels.get(id) || labels.get(name) || attr(attributes, "title") || name || id;
+    if (!label) continue;
+    const fieldType = ["email", "tel", "number", "date"].includes(type) ? type :
+      tag === "select" ? "select" : tag === "textarea" ? "textarea" : "text";
+    const options = tag === "select"
+      ? [...String(match[3] || "").matchAll(/<option\\b[^>]*>([\\s\\S]*?)<\\/option\\s*>/gi)]
+        .map(option => decode(option[1])).filter(Boolean).slice(0, 30)
+      : [];
+    fields.push({
+      key: (name || id || "field_" + (fields.length + 1)).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 100),
+      label: label.slice(0, 160), type: fieldType,
+      required: /(?:^|\\s)required(?:\\s|=|$)/i.test(attributes),
+      options
+    });
+    if (fields.length >= 150) break;
+  }
+  return {
+    formCount: (html.match(/<form\\b/gi) || []).length,
+    fieldCount: fields.length,
+    fields,
+    iframeCount: (html.match(/<iframe\\b/gi) || []).length,
+    captchaHints: /captcha|recaptcha|hcaptcha|one-time password|otp/i.test(html)
+  };
+}
+
+async function scanPublicPortal(inputUrl) {
+  let current = await validatePublicHttpsUrl(inputUrl);
+  const originalHash = crypto.createHash("sha256").update(current.toString()).digest("hex");
+  let response = null;
+  for (let hop = 0; hop <= 4; hop++) {
+    response = await fetch(current, {
+      method: "GET", redirect: "manual",
+      headers: { "User-Agent": "FormFillMitra-PortalScanner/1.0 (+https://form-fill-mitra.web.app)", "Accept": "text/html,application/xhtml+xml;q=0.9" },
+      signal: AbortSignal.timeout(10000)
+    });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      if (!location || hop === 4) throw new Error("The official portal redirects too many times or has an incomplete redirect.");
+      current = await validatePublicHttpsUrl(new URL(location, current).toString());
+      continue;
+    }
+    break;
+  }
+  if (!response || !response.ok) throw new Error("The official portal returned HTTP " + (response ? response.status : "no response") + ".");
+  const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+  if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) {
+    throw new Error("This URL does not return an HTML page. Scan the actual application page, not a PDF or download.");
+  }
+  const declaredLength = Number(response.headers.get("content-length") || 0);
+  if (declaredLength > 1024 * 1024) throw new Error("The official portal page is larger than the 1 MB scanner limit.");
+  const html = (await readLimitedResponse(response, 1024 * 1024)).toString("utf8");
+  const result = scanHtmlFields(html);
+  return {
+    status: "scanned", scannedAt: now(), scannedUrl: current.toString(),
+    urlHash: originalHash, httpStatus: response.status, contentType,
+    title: (html.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title\\s*>/i) || [,""])[1].replace(/<[^>]*>/g, " ").trim().slice(0, 180),
+    ...result,
+    autofillStatus: "needs_device_test",
+    note: "HTML scanning detects visible fields only. It does not verify login-only, dynamic, iframe, CAPTCHA, or device-specific Autofill behavior."
+  };
+}
+
 function validDocuments(documents) {
   if (!Array.isArray(documents) || documents.length > 50) return false;
   const seen = new Set();
@@ -598,12 +738,48 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
     await seedBiharRtpsForms();
     const snap = await db.collection("forms").get();
     const forms = snap.docs.map(safeDoc)
-      .filter(form => req.profile.role === "admin" || form.status === "published")
+      .filter(form => {
+        if (req.profile.role === "admin") return true;
+        if (form.status !== "published") return false;
+        const device = clean(req.query.device).toLowerCase();
+        if (device === "android") return ["verified_android", "verified_both"].includes(form.portalSupport);
+        if (device === "desktop") return ["verified_extension", "verified_both"].includes(form.portalSupport);
+        return false;
+      })
       .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
     return res.json({ forms });
   } catch (error) {
     console.error("Forms read failed:", error.message);
     return fail(res, 500, "Could not load forms.");
+  }
+});
+
+const portalScanLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
+app.post("/api/admin/forms/scan-url", portalScanLimiter, requireUser, requireProfile, requireRole("admin"), async (req, res) => {
+  const formId = clean(req.body && req.body.formId);
+  const url = clean(req.body && req.body.url);
+  if (!formId || !/^[a-zA-Z0-9_-]{1,160}$/.test(formId)) return fail(res, 400, "Save the form as a draft before scanning its portal URL.");
+  if (!url) return fail(res, 400, "Enter the official application page URL.");
+  try {
+    const scan = await scanPublicPortal(url);
+    const ref = db.collection("forms").doc(formId);
+    const snap = await ref.get();
+    if (!snap.exists) return fail(res, 404, "Save this form as a draft before scanning its portal URL.");
+    await ref.update({
+      portalScan: scan,
+      portalSupport: "needs_testing",
+      portalSupportNote: "",
+      status: "draft",
+      updatedAt: now(), updatedBy: req.user.uid,
+      version: Number(snap.data().version || 1) + 1
+    });
+    await writeAudit(req.profile, "form.portal_scanned", "form", formId, {
+      fieldCount: scan.fieldCount, formCount: scan.formCount, httpStatus: scan.httpStatus
+    });
+    return res.json({ scan });
+  } catch (error) {
+    console.error("Portal URL scan failed:", error.message);
+    return fail(res, 422, error.message || "The portal could not be scanned safely.");
   }
 });
 
@@ -807,6 +983,20 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   const requirementsResearch = body.requirementsResearch ? sanitizeRequirementsResearch(body.requirementsResearch) : null;
   if (body.requirementsResearch && !requirementsResearch) return fail(res, 400, "Invalid official requirements research.");
   if (status === "published" && !/^https:\/\//i.test(clean(body.officialLink))) return fail(res, 400, "Add the official HTTPS service link before publishing this form.");
+  if (status === "published") {
+    const support = clean(body.portalSupport);
+    const scan = body.portalScan;
+    const targetUrl = clean(body.portalEntryUrl || body.officialLink);
+    const expectedHash = crypto.createHash("sha256").update(new URL(targetUrl).toString()).digest("hex");
+    if (!["verified_extension", "verified_android", "verified_both"].includes(support) ||
+        !clean(body.portalSupportNote) || !scan || scan.status !== "scanned" ||
+        scan.urlHash !== expectedHash || !(Number(scan.fieldCount) > 0) ||
+        !body.portalVerification || !Number.isInteger(Number(body.portalVerification.testedFields)) ||
+        Number(body.portalVerification.testedFields) < 1 ||
+        !["desktop", "android", "both"].includes(clean(body.portalVerification.device))) {
+      return fail(res, 400, "Before publishing, scan the exact application URL and record a successful dummy-data Autofill test for the selected device.");
+    }
+  }
   if (clean(body.officialLink)) { try { const officialUrl = new URL(clean(body.officialLink)); if (officialUrl.protocol !== "https:" || officialUrl.username || officialUrl.password) return fail(res, 400, "Use a valid official HTTPS link without embedded credentials."); } catch (_) { return fail(res, 400, "Enter a valid official HTTPS service link."); } }
   const portalEntryUrl = clean(body.portalEntryUrl);
   const portalRoutes = body.portalRoutes === undefined ? {} : body.portalRoutes;
@@ -825,6 +1015,8 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
     paymentInstructions: clean(body.paymentInstructions).slice(0, 2000),
     portalSupport: ["needs_testing","verified_extension","verified_android","verified_both","manual_only"].includes(body.portalSupport) ? body.portalSupport : "needs_testing",
     portalSupportNote: clean(body.portalSupportNote).slice(0, 500),
+    portalScan: null,
+    portalVerification: null,
     fields, documents,
     status, version: 1, createdBy: req.user.uid, updatedBy: req.user.uid,
     createdAt: now(), updatedAt: now()
@@ -842,7 +1034,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
 app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
   const updates = {};
-  for (const key of ["name", "category", "description", "officialLink", "portalEntryUrl", "portalRoutes", "portalRouteField", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "fields", "documents", "requirementsResearch", "status"]) {
+  for (const key of ["name", "category", "description", "officialLink", "portalEntryUrl", "portalRoutes", "portalRouteField", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "portalVerification", "fields", "documents", "requirementsResearch", "status"]) {
     if (body[key] !== undefined) updates[key] = body[key];
   }
   if (updates.name !== undefined && (!clean(updates.name) || clean(updates.name).length > 180)) return fail(res, 400, "Invalid form name.");
@@ -851,9 +1043,28 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.paymentInstructions !== undefined) updates.paymentInstructions = clean(updates.paymentInstructions).slice(0, 2000);
   if (updates.portalSupport !== undefined && !["needs_testing","verified_extension","verified_android","verified_both","manual_only"].includes(updates.portalSupport)) return fail(res, 400, "Invalid portal support status.");
   if (updates.portalSupportNote !== undefined) updates.portalSupportNote = clean(updates.portalSupportNote).slice(0, 500);
+  if (updates.portalVerification !== undefined) {
+    const verification = updates.portalVerification || {};
+    if (!["desktop", "android", "both"].includes(clean(verification.device)) ||
+        !Number.isInteger(Number(verification.testedFields)) || Number(verification.testedFields) < 1 ||
+        Number(verification.testedFields) > 150) return fail(res, 400, "Record the number of fields successfully filled with dummy data and the tested device.");
+    updates.portalVerification = {
+      device: clean(verification.device),
+      testedFields: Number(verification.testedFields),
+      testedAt: now(),
+      testNotes: clean(verification.testNotes || body.portalSupportNote).slice(0, 500)
+    };
+  }
   const existingFormSnap = await db.collection("forms").doc(req.params.id).get();
   const existingFormData = existingFormSnap.exists ? existingFormSnap.data() : {};
-  if (updates.officialLink !== undefined && clean(updates.officialLink) !== clean(existingFormData.officialLink) && updates.portalSupport === undefined) updates.portalSupport = "needs_testing";
+  if ((updates.officialLink !== undefined && clean(updates.officialLink) !== clean(existingFormData.officialLink)) ||
+      (updates.portalEntryUrl !== undefined && clean(updates.portalEntryUrl) !== clean(existingFormData.portalEntryUrl))) {
+    updates.portalSupport = "needs_testing";
+    updates.portalSupportNote = "";
+    updates.portalScan = null;
+    updates.portalVerification = null;
+    if (updates.status === "published") updates.status = "draft";
+  }
   if (["verified_extension", "verified_android", "verified_both"].includes(updates.portalSupport)) {
     const compatibilityNote = updates.portalSupportNote !== undefined ? clean(updates.portalSupportNote) : clean(existingFormData.portalSupportNote);
     if (!compatibilityNote) return fail(res, 400, "Add compatibility test notes before marking this portal verified.");
@@ -877,7 +1088,21 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
     }
   }
   if (updates.status !== undefined && !["draft", "published", "archived"].includes(updates.status)) return fail(res, 400, "Invalid form status.");
-  if (updates.status === "published" && !/^https:\/\//i.test(clean(updates.officialLink !== undefined ? updates.officialLink : (await db.collection("forms").doc(req.params.id).get()).data()?.officialLink))) return fail(res, 400, "Add the official HTTPS service link before publishing this form.");
+  if (updates.status === "published") {
+    const nextData = { ...existingFormData, ...updates };
+    let expectedHash = "";
+    try { expectedHash = crypto.createHash("sha256").update(new URL(clean(nextData.portalEntryUrl || nextData.officialLink)).toString()).digest("hex"); } catch (_) {}
+    const verification = nextData.portalVerification || {};
+    if (!/^https:\/\//i.test(clean(nextData.officialLink)) ||
+        !["verified_extension", "verified_android", "verified_both"].includes(clean(nextData.portalSupport)) ||
+        !clean(nextData.portalSupportNote) ||
+        !nextData.portalScan || nextData.portalScan.status !== "scanned" ||
+        nextData.portalScan.urlHash !== expectedHash || !(Number(nextData.portalScan.fieldCount) > 0) ||
+        !Number.isInteger(Number(verification.testedFields)) || Number(verification.testedFields) < 1 ||
+        !["desktop", "android", "both"].includes(clean(verification.device))) {
+      return fail(res, 400, "Before publishing, scan the exact application URL and record a successful dummy-data Autofill test for the selected device.");
+    }
+  }
   updates.updatedAt = now(); updates.updatedBy = req.user.uid;
   try {
     const ref = db.collection("forms").doc(req.params.id);
@@ -1763,6 +1988,37 @@ app.post("/api/admin/forms/ai-discover", adminFormAiLimiter, requireUser, requir
   } catch (error) {
     console.error("AI form discovery parse/request failed:", error.message);
     return fail(res, 502, "AI search returned an unusable result. Try a narrower category or search term.");
+  }
+});
+const aiProbeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: "draft-7", legacyHeaders: false });
+app.post("/api/admin/ai/document-probe", aiProbeLimiter, requireUser, requireProfile, requireRole("admin"), async (_req, res) => {
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return fail(res, 503, "GEMINI_API_KEY is missing from the Render service environment.");
+  const model = String(process.env.GEMINI_DOCUMENT_MODEL || process.env.GEMINI_OCR_MODEL || process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+  const fallback = String(process.env.GEMINI_DOCUMENT_FALLBACK_MODEL || process.env.GEMINI_OCR_FALLBACK_MODEL || process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite").trim();
+  const probePng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=", "base64");
+  try {
+    const result = await requestGeminiDocumentWithFallback(apiKey, model,
+      "This is a connection test using a synthetic one-pixel image. Return only JSON: {\\"ok\\":true}. Do not infer personal information.", {
+        mimetype: "image/png", buffer: probePng
+      });
+    if (!result.response) return fail(res, 502, "Gemini did not return a response. Check Render outbound connectivity and the API project.");
+    const data = await result.response.json().catch(() => ({}));
+    if (!result.response.ok) {
+      const detail = clean(data.error && data.error.message);
+      console.error("Gemini admin probe failed:", result.response.status, detail, "model:", result.modelUsed);
+      if (/location.*not supported|user location.*not supported/i.test(detail)) {
+        return res.status(503).json({ ok: false, code: "LOCATION_UNSUPPORTED", model: result.modelUsed, message: "Google is rejecting this Render request location. Changing the document or retrying will not fix it; the AI project/provider or deployment region must be changed." });
+      }
+      return res.status(result.response.status === 429 ? 429 : 502).json({
+        ok: false, code: "GEMINI_REQUEST_FAILED", model: result.modelUsed,
+        message: result.response.status === 429 ? "Gemini quota/rate limit reached." : "Gemini rejected the multimodal test. Check model access and Render environment configuration."
+      });
+    }
+    return res.json({ ok: true, model: result.modelUsed, fallbackConfigured: Boolean(fallback), message: "Gemini multimodal document endpoint accepted a synthetic image test." });
+  } catch (error) {
+    console.error("Gemini admin probe error:", error.message);
+    return fail(res, 502, "Gemini connection test failed before a response. Check Render outbound network and timeout settings.");
   }
 });
 const documentAiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
