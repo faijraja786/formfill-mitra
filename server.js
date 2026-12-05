@@ -187,8 +187,11 @@ function scanHtmlFields(html) {
     .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
     .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   const attr = (source, name) => {
-    const match = source.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i"));
-    return decode(match ? (match[1] ?? match[2] ?? match[3] ?? "") : "");
+    const values = {};
+    for (const match of source.matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
+      values[match[1].toLowerCase()] = decode(match[2] ?? match[3] ?? match[4] ?? "");
+    }
+    return values[String(name || "").toLowerCase()] || "";
   };
   const labels = new Map();
   for (const match of html.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label\s*>/gi)) {
@@ -258,7 +261,7 @@ async function scanPublicPortal(inputUrl) {
   return {
     status: "scanned", scannedAt: now(), scannedUrl: current.toString(),
     urlHash: originalHash, httpStatus: response.status, contentType,
-    title: (html.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title\\s*>/i) || [,""])[1].replace(/<[^>]*>/g, " ").trim().slice(0, 180),
+    title: (html.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i) || [,""])[1].replace(/<[^>]*>/g, " ").trim().slice(0, 180),
     ...result,
     autofillStatus: "needs_device_test",
     note: "HTML scanning detects visible fields only. It does not verify login-only, dynamic, iframe, CAPTCHA, or device-specific Autofill behavior."
