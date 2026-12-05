@@ -1729,10 +1729,10 @@ app.post("/api/admin/forms/ai-discover", adminFormAiLimiter, requireUser, requir
 });
 const documentAiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
 app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile, upload.single("document"), async (req, res) => {
-  if (!req.file) return fail(res, 400, "Upload one image in the document field.");
+  if (!req.file) return fail(res, 400, "Upload one PDF or image in the document field.");
   const detectedMime = detectDocumentMime(req.file.buffer);
   if (!detectedMime || detectedMime !== req.file.mimetype) return fail(res, 415, "The file content does not match its declared type. Upload a valid PDF, JPEG, PNG, or WEBP file.");
-  if (req.body && req.body.aiConsent !== "true") return fail(res, 400, "Please confirm consent before sending this image to Google Gemini AI.");
+  if (req.body && req.body.aiConsent !== "true") return fail(res, 400, "Please confirm consent before sending this document to Google Gemini AI.");
   const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return fail(res, 503, "AI document reading is not configured. Please enter details manually or contact the administrator.");
   const model = String(process.env.GEMINI_DOCUMENT_MODEL || process.env.GEMINI_OCR_MODEL || process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
