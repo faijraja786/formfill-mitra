@@ -34,6 +34,8 @@ jobs:
       - name: Commit audited lockfile to this same-repository PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
+          git fetch origin "$GITHUB_HEAD_REF"
+          git checkout -B "$GITHUB_HEAD_REF" "origin/$GITHUB_HEAD_REF"
           git add package-lock.json
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
