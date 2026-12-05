@@ -423,12 +423,13 @@ app.get("/health", async (_req, res) => {
       storage = "unavailable";
     }
   }
-  const healthy = firebaseReady && database === "connected" && storage === "connected";
+  const documentAiConfigured = Boolean(String(process.env.GEMINI_API_KEY || "").trim());
+  const healthy = firebaseReady && database === "connected" && storage === "connected" && documentAiConfigured;
   return res.status(healthy ? 200 : 503).json({
     status: healthy ? "ok" : "degraded",
     service: "form-fill-mitra-api",
     firebaseAdminConfigured: firebaseReady,
-    documentAiConfigured: Boolean(String(process.env.GEMINI_API_KEY || "").trim()),
+    documentAiConfigured,
     database, storage
   });
 });
