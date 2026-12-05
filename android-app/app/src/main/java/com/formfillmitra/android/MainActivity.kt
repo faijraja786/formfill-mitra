@@ -39,6 +39,11 @@ class MainActivity : Activity() {
         if (::autofillSetupStatus.isInitialized) updateAutofillSetupStatus()
     }
 
+    private fun isFormFillAutofillEnabled(): Boolean {
+        val selectedService = Settings.Secure.getString(contentResolver, "autofill_service").orEmpty()
+        return selectedService.contains(packageName)
+    }
+
     private fun updateAutofillSetupStatus() {
         val selectedService = Settings.Secure.getString(contentResolver, "autofill_service").orEmpty()
         val enabled = selectedService.contains(packageName)
@@ -104,9 +109,15 @@ class MainActivity : Activity() {
                 }
                 store.savePendingApplication(decoded)
                 runOnUiThread {
-                    status.text = "Application received. Open the official portal and choose Form Fill Mitra from the Autofill suggestion."
-                    Toast.makeText(this, "Application ready for Autofill", Toast.LENGTH_LONG).show()
-                    openExternalPortal(portal)
+                    if (isFormFillAutofillEnabled()) {
+                        status.text = "Application received. Autofill is enabled. The citizen service page will open; sign in if asked, open Apply for Services, choose the selected Income Certificate service, then choose Form Fill Mitra on an applicant field."
+                        Toast.makeText(this, "Application ready. Opening the citizen service page.", Toast.LENGTH_LONG).show()
+                        openExternalPortal(portal)
+                    } else {
+                        status.text = "Application received and saved securely. First tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings. Return here, then tap ‘Open Last Official Portal’. The portal will not open until Autofill is enabled."
+                        Toast.makeText(this, "Enable Form Fill Mitra Autofill first.", Toast.LENGTH_LONG).show()
+                    }
+                    updateAutofillSetupStatus()
                 }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -188,12 +199,15 @@ class MainActivity : Activity() {
             val raw = store.pendingApplication()
             if (raw.isBlank()) {
                 Toast.makeText(this, "Complete an application on the website first.", Toast.LENGTH_SHORT).show()
+            } else if (!isFormFillAutofillEnabled()) {
+                status.text = "Autofill is not enabled yet. Tap ‘Enable Form Fill Mitra Autofill’, select Form Fill Mitra in Android settings, return here, then open the portal."
+                Toast.makeText(this, "Enable Form Fill Mitra Autofill first.", Toast.LENGTH_LONG).show()
             } else {
                 val payload = JSONObject(raw)
                 val savedAt = store.pendingApplicationSavedAt()
                 if (savedAt <= 0L || System.currentTimeMillis() - savedAt > MAX_HANDOFF_AGE_MS) {
                     store.clearPendingApplication()
-                    status.text = "The temporary application handoff expired. Return to the website and prepare it again."
+                    status.text = "The temporary application handoff expired. Return to Final Review and prepare it again."
                 } else openExternalPortal(payload.optString("portalEntryUrl").ifBlank { payload.optString("officialLink", "") })
             }
         })
@@ -229,7 +243,14 @@ class MainActivity : Activity() {
 
     private fun openExternalPortal(url: String) {
         val parsed = Uri.parse(url)
-        if (parsed.scheme != "https" || parsed.host.isNullOrBlank() || !parsed.userInfo.isNullOrBlank()) return
+        if (parsed.scheme != "https" || parsed.host.isNullOrBlank() || !parsed.userInfo.isNullOrBlank()) {
+            status.text = "The saved official portal link is invalid. Return to Final Review and prepare the application again."
+            return
+        }
+        if (parsed.host == "serviceonline.bihar.gov.in" && parsed.path.orEmpty().trimEnd('/') == "/officials") {
+            status.text = "Blocked an officer-only ServicePlus URL. Return to Final Review; Form Fill Mitra must open the citizen service page instead."
+            return
+        }
         startActivity(Intent(Intent.ACTION_VIEW, parsed))
     }
 
