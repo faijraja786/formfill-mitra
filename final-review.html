@@ -1539,11 +1539,8 @@ async function completeReview(){
             const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
             if (touchDevice && /Android/i.test(navigator.userAgent)) {
                 const androidVerified = ["verified_android", "verified_both"].includes(selectedPortalSupport);
-                if (!androidVerified) {
-                    showStatus("Preparation saved. This portal has not been verified for Android Autofill yet, so it is opening without automatic filling. Use the copy assistant to enter details and complete verification on the official portal.", "success");
-                    window.open(portal, "_blank", "noopener,noreferrer");
-                    return;
-                }
+                // Always send reviewed data to the companion app. Portal verification
+                // controls the confidence message, not whether the secure handoff runs.
                 const handoffPayload = {
                     formName: selectedForm && selectedForm.name || "Application",
                     officialLink: selectedForm.officialLink || selectedForm.link || portal,
@@ -1560,7 +1557,9 @@ async function completeReview(){
                 if (!mobileHandoff || !/^[a-f0-9]{64}$/.test(mobileHandoff.token || "")) {
                     throw new Error("Secure Android handoff could not be created. Please use the mobile copy assistant below.");
                 }
-                showStatus("Preparation saved. Opening Form Fill Mitra app with your reviewed details. In the app, open the official portal, then choose Form Fill Mitra Autofill when Android offers it. CAPTCHA, OTP, payment, e-sign and final submission stay manual.", "success");
+                showStatus(androidVerified
+                    ? "Preparation saved. Opening Form Fill Mitra app with your reviewed details. Choose Form Fill Mitra Autofill when Android offers it. Verify every field; CAPTCHA, OTP, payment, e-sign and final submission stay manual."
+                    : "Preparation saved. Opening Form Fill Mitra app with your reviewed details. This portal's Autofill mapping is not verified yet, so check every field and enter any missing details manually. CAPTCHA, OTP, payment, e-sign and final submission stay manual.", "success");
                 window.location.href = "formfillmitra://handoff?token=" + encodeURIComponent(mobileHandoff.token);
                 return;
             }
