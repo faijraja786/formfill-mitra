@@ -427,7 +427,7 @@ function loadFileList(){
 
 
 /* ==============================
-   START OCR
+   START AI DOCUMENT READING
 ============================== */
 
 function waitForSignedInUser(){
@@ -441,7 +441,7 @@ function waitForSignedInUser(){
 }
 
 /* ==============================
-   START OCR THROUGH RENDER API
+   AI DOCUMENT READING
 ============================== */
 async function compressImageForAI(file){
     if(!file || !/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size < 900 * 1024) return file;
@@ -488,7 +488,7 @@ async function readDocumentWithAI(file, documentLabel){
         : [];
     formData.append("formFields", JSON.stringify(fields));
     const token = await user.getIdToken();
-    const response = await fetch(API_BASE + "/api/ocr/image", {
+    const response = await fetch(API_BASE + "/api/ai/document-read", {
         method: "POST",
         headers: { "Authorization": "Bearer " + token, "Accept": "application/json" },
         body: formData,
@@ -850,7 +850,7 @@ if(selectedForm){
     document.getElementById("formName").textContent = selectedForm.name || "Selected Form";
 }
 loadFileList();
-setProgress(0, "Review the consent above, then start on-device OCR.");
+setProgress(0, "Review the consent above, then start AI document reading.");
 
 </script>
 
