@@ -987,7 +987,7 @@ function resolveCitizenPortalRoute(){
     try {
         const parsed = new URL(candidate);
         if (parsed.protocol !== "https:" || !parsed.hostname) candidate = "";
-        if (parsed.hostname === "serviceonline.bihar.gov.in" && parsed.pathname.replace(/\\/+$/, "") === "/officials") {
+        if (parsed.hostname === "serviceonline.bihar.gov.in" && (parsed.pathname === "/officials" || parsed.pathname === "/officials/")) {
             candidate = selectedForm && selectedForm.id === "bihar-income-certificate"
                 ? "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4640013"
                 : "https://serviceonline.bihar.gov.in/";
