@@ -172,6 +172,12 @@ async function seedBiharRtpsForms() {
       category: "Bihar RTPS",
       description: "Guided preparation for the Bihar Income Certificate service. Select the correct issuing level and verify current requirements on the official ServicePlus portal before applying.",
       officialLink: "https://serviceonline.bihar.gov.in/",
+      portalRoutes: {
+        "Block / Anchal Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4640013",
+        "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900005",
+        "District Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8950005"
+      },
+      portalRouteField: "issuing_level",
       documents: [
         { key: "identity_proof", label: "Identity Proof", required: false },
         { key: "photograph", label: "Recent Photograph", required: false },
@@ -350,7 +356,7 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], status: "published", version: 1,
-        systemSeed: "bihar-rtps-v3", createdBy: "system",
+        systemSeed: "bihar-rtps-v4", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -371,10 +377,17 @@ async function seedBiharRtpsForms() {
     if (form.portalEntryUrl && !clean(old.portalEntryUrl)) {
       migration.portalEntryUrl = form.portalEntryUrl;
     }
+    if (form.portalRoutes && Object.keys(form.portalRoutes).length &&
+        (!old.portalRoutes || !Object.keys(old.portalRoutes).length)) {
+      migration.portalRoutes = form.portalRoutes;
+    }
+    if (form.portalRouteField && !clean(old.portalRouteField)) {
+      migration.portalRouteField = form.portalRouteField;
+    }
     const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
       old.createdBy === "system" || old.updatedBy === "system";
-    if (old.systemSeed !== "bihar-rtps-v3" && isSystemSeed) {
-      migration.systemSeed = "bihar-rtps-v3";
+    if (old.systemSeed !== "bihar-rtps-v4" && isSystemSeed) {
+      migration.systemSeed = "bihar-rtps-v4";
       if (old.updatedBy === "system" || old.systemSeed === "bihar-rtps-v1") {
         migration.documents = form.documents || [];
       }
