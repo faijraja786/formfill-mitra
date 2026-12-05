@@ -28,6 +28,7 @@ jobs:
                 const checks = {
                   status: h.status === "ok",
                   firebase: h.firebaseAdminConfigured === true,
+                  documentAI: h.documentAiConfigured === true,
                   database: h.database === "connected",
                   storage: h.storage === "connected"
                 };
