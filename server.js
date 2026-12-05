@@ -217,6 +217,7 @@ async function seedBiharRtpsForms() {
       category: "Central Government",
       description: "Prepare common applicant details and a document checklist for PAN services. Verify the correct new PAN, correction or e-PAN process and current fee on the official Income Tax portal before continuing.",
       officialLink: "https://www.incometax.gov.in/iec/foportal/",
+      portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html",
       documents: [
         { key: "identity_proof", label: "Identity Proof", required: false },
         { key: "address_proof", label: "Address Proof", required: false },
@@ -238,6 +239,7 @@ async function seedBiharRtpsForms() {
       category: "Central Government",
       description: "Prepare details for voter registration or electoral services. Select the correct service on the Election Commission portal and verify age, eligibility and documents there.",
       officialLink: "https://voters.eci.gov.in/",
+      portalEntryUrl: "https://voters.eci.gov.in/form6",
       documents: [
         { key: "age_proof", label: "Age Proof", required: false },
         { key: "address_proof", label: "Address Proof", required: false },
@@ -260,6 +262,7 @@ async function seedBiharRtpsForms() {
       category: "Central Government",
       description: "Prepare applicant details for Passport Seva. Requirements differ by application type, age and case; confirm the current checklist and appointment process on the official portal.",
       officialLink: "https://www.passportindia.gov.in/",
+      portalEntryUrl: "https://www.passportindia.gov.in/psp/ApplyPassport",
       documents: [
         { key: "identity_proof", label: "Identity Proof (as required)", required: false },
         { key: "address_proof", label: "Address Proof (as required)", required: false },
@@ -347,7 +350,7 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], status: "published", version: 1,
-        systemSeed: "bihar-rtps-v2", createdBy: "system",
+        systemSeed: "bihar-rtps-v3", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -362,15 +365,25 @@ async function seedBiharRtpsForms() {
         updatedBy: "system"
       });
     }
-    // Migrate previously seeded forms. Older versions only filled an empty
-    // checklist, so PAN and other forms could remain stuck with one old slot.
-    if (old.systemSeed !== "bihar-rtps-v2" && (old.systemSeed === "bihar-rtps-v1" || old.createdBy === "system" || old.updatedBy === "system")) {
-      await ref.update({
-        documents: form.documents || [],
-        systemSeed: "bihar-rtps-v2",
-        updatedAt: now(),
-        updatedBy: "system"
-      });
+    // Versioned seed migration: add official entry URLs only when no
+    // administrator-configured route exists. Never overwrite an admin route.
+    const migration = {};
+    if (form.portalEntryUrl && !clean(old.portalEntryUrl)) {
+      migration.portalEntryUrl = form.portalEntryUrl;
+    }
+    const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
+      old.createdBy === "system" || old.updatedBy === "system";
+    if (old.systemSeed !== "bihar-rtps-v3" && isSystemSeed) {
+      migration.systemSeed = "bihar-rtps-v3";
+      if (old.updatedBy === "system" || old.systemSeed === "bihar-rtps-v1") {
+        migration.documents = form.documents || [];
+      }
+      migration.updatedAt = now();
+      if (old.updatedBy === "system") migration.updatedBy = "system";
+      await ref.update(migration);
+    } else if (Object.keys(migration).length) {
+      migration.updatedAt = now();
+      await ref.update(migration);
     }
   }
 }

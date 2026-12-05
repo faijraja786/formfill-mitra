@@ -73,7 +73,7 @@ jobs:
               "activity-monitoring.html": ["apiRequest(\"/api/activity\")", "refreshActivity"],
               "admin-panel.html": ["window.ffmApiRequest = apiRequest", "/api/forms", "/api/admin/subscription-settings"],
               "form-management.html": ["portalEntryUrl", "portalRoutes", "portalRouteField", "portalEntryUrl,portalRoutes,portalRouteField", "verified_android", "verified_both"],
-              "form-catalog.html": ["platformSupported", "publishedForms.filter(platformSupported)", "verified_android", "verified_both"],
+              "form-catalog.html": ['forms=(data.forms||[]).filter(f=>f.status==="published")', "Prepare application", "Autofill not yet verified", "verified_android", "verified_both"],
               "subscription.html": ["apiRequest(\"/api/subscription-settings\")"],
               "subscription-management.html": ["apiRequest(\"/api/subscription-settings\")", "/api/admin/subscription-settings"],
               "api-client.js": ["onAuthStateChanged(auth", "getIdToken()"],
