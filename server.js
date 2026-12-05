@@ -402,6 +402,7 @@ app.get("/health", async (_req, res) => {
     status: healthy ? "ok" : "degraded",
     service: "form-fill-mitra-api",
     firebaseAdminConfigured: firebaseReady,
+    documentAiConfigured: Boolean(String(process.env.GEMINI_API_KEY || "").trim()),
     database, storage
   });
 });
@@ -766,7 +767,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   const fields = body.fields;
   if (!name || name.length > 180 || !category || category.length > 100) return fail(res, 400, "Enter a valid form name and category.");
   if (!validFields(fields)) return fail(res, 400, "Add valid form fields. Each field needs a label and type.");
-  if (body.portalSupport === "verified_extension" && !clean(body.portalSupportNote)) return fail(res, 400, "Add compatibility test notes before marking this portal verified.");
+  if (["verified_extension", "verified_android", "verified_both"].includes(body.portalSupport) && !clean(body.portalSupportNote)) return fail(res, 400, "Add compatibility test notes before marking this portal verified.");
   const documents = body.documents === undefined ? [] : body.documents;
   if (!validDocuments(documents)) return fail(res, 400, "Add a valid document checklist. Each item needs a unique key and label.");
   const status = body.status === "published" ? "published" : "draft";
@@ -789,7 +790,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
     verificationInstructions: clean(body.verificationInstructions).slice(0, 3000),
     requirementsResearch,
     paymentInstructions: clean(body.paymentInstructions).slice(0, 2000),
-    portalSupport: ["needs_testing","verified_extension","manual_only"].includes(body.portalSupport) ? body.portalSupport : "needs_testing",
+    portalSupport: ["needs_testing","verified_extension","verified_android","verified_both","manual_only"].includes(body.portalSupport) ? body.portalSupport : "needs_testing",
     portalSupportNote: clean(body.portalSupportNote).slice(0, 500),
     fields, documents,
     status, version: 1, createdBy: req.user.uid, updatedBy: req.user.uid,
@@ -815,12 +816,12 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.requirementsResearch !== undefined) { updates.requirementsResearch = sanitizeRequirementsResearch(updates.requirementsResearch); if (!updates.requirementsResearch) return fail(res, 400, "Invalid official requirements research."); }
   if (updates.verificationInstructions !== undefined) updates.verificationInstructions = clean(updates.verificationInstructions).slice(0, 3000);
   if (updates.paymentInstructions !== undefined) updates.paymentInstructions = clean(updates.paymentInstructions).slice(0, 2000);
-  if (updates.portalSupport !== undefined && !["needs_testing","verified_extension","manual_only"].includes(updates.portalSupport)) return fail(res, 400, "Invalid portal support status.");
+  if (updates.portalSupport !== undefined && !["needs_testing","verified_extension","verified_android","verified_both","manual_only"].includes(updates.portalSupport)) return fail(res, 400, "Invalid portal support status.");
   if (updates.portalSupportNote !== undefined) updates.portalSupportNote = clean(updates.portalSupportNote).slice(0, 500);
   const existingFormSnap = await db.collection("forms").doc(req.params.id).get();
   const existingFormData = existingFormSnap.exists ? existingFormSnap.data() : {};
   if (updates.officialLink !== undefined && clean(updates.officialLink) !== clean(existingFormData.officialLink) && updates.portalSupport === undefined) updates.portalSupport = "needs_testing";
-  if (updates.portalSupport === "verified_extension") {
+  if (["verified_extension", "verified_android", "verified_both"].includes(updates.portalSupport)) {
     const compatibilityNote = updates.portalSupportNote !== undefined ? clean(updates.portalSupportNote) : clean(existingFormData.portalSupportNote);
     if (!compatibilityNote) return fail(res, 400, "Add compatibility test notes before marking this portal verified.");
   }
@@ -1633,7 +1634,7 @@ app.delete("/api/applications/:id/documents/:documentId", requireUser, requirePr
 });
 
 async function requestGeminiDocumentWithFallback(apiKey, primaryModel, prompt, file) {
-  const fallbackModel = String(process.env.GEMINI_OCR_FALLBACK_MODEL || process.env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash").trim();
+  const fallbackModel = String(process.env.GEMINI_DOCUMENT_FALLBACK_MODEL || process.env.GEMINI_OCR_FALLBACK_MODEL || process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite").trim();
   const models = [...new Set([String(primaryModel || "").trim(), fallbackModel].filter(Boolean))];
   let lastResponse = null;
   let lastModel = models[0] || primaryModel;
@@ -1648,11 +1649,20 @@ async function requestGeminiDocumentWithFallback(apiKey, primaryModel, prompt, f
           { text: prompt },
           { inlineData: { mimeType: file.mimetype, data: file.buffer.toString("base64") } }
         ]}],
-        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } }
-      })
+        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096 }
+      }),
+      signal: AbortSignal.timeout(45000)
     });
     lastResponse = response;
     if (response.ok) return { response, modelUsed: modelName };
+    if (response.status === 400) {
+      const errorBody = await response.clone().json().catch(() => ({}));
+      const providerMessage = clean(errorBody && errorBody.error && errorBody.error.message).toLowerCase();
+      if (!/(location.*not supported|model.*not found|unsupported.*model|not supported.*api)/i.test(providerMessage)) {
+        return { response, modelUsed: modelName };
+      }
+      continue;
+    }
     if (![404, 429, 500, 502, 503, 504].includes(response.status)) return { response, modelUsed: modelName };
   }
   return { response: lastResponse, modelUsed: lastModel };
@@ -1717,15 +1727,15 @@ app.post("/api/admin/forms/ai-discover", adminFormAiLimiter, requireUser, requir
     return fail(res, 502, "AI search returned an unusable result. Try a narrower category or search term.");
   }
 });
-const ocrLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
-app.post("/api/ocr/image", ocrLimiter, requireUser, requireProfile, upload.single("document"), async (req, res) => {
-  if (!req.file) return fail(res, 400, "Upload one image in the document field.");
+const documentAiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
+app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile, upload.single("document"), async (req, res) => {
+  if (!req.file) return fail(res, 400, "Upload one PDF or image in the document field.");
   const detectedMime = detectDocumentMime(req.file.buffer);
   if (!detectedMime || detectedMime !== req.file.mimetype) return fail(res, 415, "The file content does not match its declared type. Upload a valid PDF, JPEG, PNG, or WEBP file.");
-  if (req.body && req.body.aiConsent !== "true") return fail(res, 400, "Please confirm consent before sending this image to Google Gemini AI.");
+  if (req.body && req.body.aiConsent !== "true") return fail(res, 400, "Please confirm consent before sending this document to Google Gemini AI.");
   const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return fail(res, 503, "AI document reading is not configured. Please enter details manually or contact the administrator.");
-  const model = String(process.env.GEMINI_OCR_MODEL || "gemini-3.5-flash-lite").trim();
+  const model = String(process.env.GEMINI_DOCUMENT_MODEL || process.env.GEMINI_OCR_MODEL || process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
   let requestedFields = [];
   try {
     const rawFields = String(req.body && req.body.formFields || "");

@@ -217,13 +217,13 @@ button:disabled{
 
         <section class="info" style="margin:18px 0">
             <strong>AI Document Reading Consent</strong>
-            <p style="margin:8px 0">Your documents may contain personal information. If you agree, this browser will read the document locally on your device using OCR. The file is not uploaded to an AI service for this reading step. Review every suggestion; OCR may make mistakes.</p>
+            <p style="margin:8px 0">Your documents may contain personal information. If you agree, the selected file will be sent securely to Form Fill Mitra's backend and Google Gemini AI for reading. Form Fill Mitra does not save a permanent server copy. Review every suggestion carefully; AI can make mistakes. Do not upload information that is not needed for this application.</p>
             <label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-weight:600">
                 <input id="aiConsent" type="checkbox" style="width:auto;margin-top:4px">
-                I agree to read these documents locally on this device.
+                I agree to send this document to Google Gemini AI for reading.
             </label>
             <div class="buttons" style="margin-top:12px">
-                <button id="runAiButton" class="primary" type="button" disabled>Read Documents on This Device</button>
+                <button id="runAiButton" class="primary" type="button" disabled>Read Document with AI</button>
                 <button id="manualButton" class="secondary" type="button">Skip AI · Fill Manually</button>
             </div>
         </section>
@@ -242,7 +242,7 @@ button:disabled{
             <div
                 id="progressText"
                 class="progress-text">
-                Preparing private on-device OCR...
+                Waiting for secure AI document reading...
             </div>
 
         </div>
@@ -255,7 +255,7 @@ button:disabled{
         <div
             id="infoBox"
             class="info">
-            OCR suggestions are not final. Verify names, dates and all other fields against the original document before continuing.
+            AI suggestions are not final. Verify names, dates and all other fields against the original document before continuing.
             
         </div>
 
@@ -427,7 +427,7 @@ function loadFileList(){
 
 
 /* ==============================
-   START OCR
+   START AI DOCUMENT READING
 ============================== */
 
 function waitForSignedInUser(){
@@ -441,7 +441,7 @@ function waitForSignedInUser(){
 }
 
 /* ==============================
-   START OCR THROUGH RENDER API
+   AI DOCUMENT READING
 ============================== */
 async function compressImageForAI(file){
     if(!file || !/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size < 900 * 1024) return file;
@@ -472,163 +472,43 @@ async function compressImageForAI(file){
     }
 }
 
-let tesseractScriptPromise = null;
-
-async function loadTesseract(){
-    // Use the browser UMD build: the dist ESM bundle served by some CDNs
-    // does not expose createWorker as a named export in every browser.
-    if(window.Tesseract && typeof window.Tesseract.createWorker === "function"){
-        return window.Tesseract;
-    }
-    if(!tesseractScriptPromise){
-        tesseractScriptPromise = new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-            script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-            script.async = true;
-            script.onload = () => {
-                if(window.Tesseract && typeof window.Tesseract.createWorker === "function"){
-                    resolve(window.Tesseract);
-                }else{
-                    reject(new Error("The document reader loaded, but its createWorker function is unavailable. Please refresh and retry."));
-                }
-            };
-            script.onerror = () => reject(new Error("The on-device document reader could not be downloaded. Check your internet connection and retry."));
-            document.head.appendChild(script);
-        });
-    }
-    return tesseractScriptPromise.catch(error => {
-        // Allow a later retry if the CDN is temporarily unavailable or the
-        // browser blocks the script on the first attempt.
-        tesseractScriptPromise = null;
-        throw error;
+async function readDocumentWithAI(file, documentLabel){
+    const user = await waitForSignedInUser();
+    if(!user) throw new Error("Please sign in again before reading documents.");
+    const formData = new FormData();
+    formData.append("document", file, file.name || "document");
+    formData.append("aiConsent", "true");
+    formData.append("documentLabel", String(documentLabel || "Uploaded document").slice(0, 120));
+    const fields = Array.isArray(selectedForm && selectedForm.fields)
+        ? selectedForm.fields.map(field => ({
+            key: String(field && field.key || ""),
+            label: String(field && field.label || ""),
+            type: String(field && field.type || "text")
+        }))
+        : [];
+    formData.append("formFields", JSON.stringify(fields));
+    const token = await user.getIdToken();
+    const response = await fetch(API_BASE + "/api/ai/document-read", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + token, "Accept": "application/json" },
+        body: formData,
+        cache: "no-store"
     });
-}
-
-// Keep one OCR worker alive for this page. Recreating it for every file
-// reloads the large Hindi/English language data and is especially slow on phones.
-let localOcrWorkerPromise = null;
-let activeOcrProgress = null;
-
-// Pin the OCR worker, WASM runtime and language assets to known compatible CDN paths.
-
-async function getLocalOcrWorker(){
-    if(!localOcrWorkerPromise){
-        localOcrWorkerPromise = (async () => {
-            const Tesseract = await loadTesseract();
-            const options = {
-                workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
-                langPath: "https://tessdata.projectnaptha.com/4.0.0_fast",
-                corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0",
-                cachePath: "form-fill-mitra-ocr-v1",
-                logger(message){
-                    if(message && message.status === "recognizing text" && typeof activeOcrProgress === "function"){
-                        activeOcrProgress(Math.round((message.progress || 0) * 100));
-                    }
-                },
-                errorHandler(error){
-                    console.error("Tesseract worker error:", error);
-                }
-            };
-            try{
-                return await Tesseract.createWorker("eng+hin", 1, options);
-            }catch(combinedError){
-                console.warn("Hindi-English OCR initialization failed; trying English OCR:", combinedError);
-                return Tesseract.createWorker("eng", 1, options);
-            }
-        })().catch(error => {
-            localOcrWorkerPromise = null;
-            throw error;
-        });
+    const payload = await response.json().catch(() => ({}));
+    if(!response.ok) throw new Error(payload.error || "AI document reading could not complete.");
+    if(!payload || typeof payload !== "object" || (!payload.text && !payload.extracted)){
+        throw new Error("AI returned no readable details. Try a clearer image or enter details manually.");
     }
-    return localOcrWorkerPromise;
-}
-
-async function readPdfPages(file, onProgress){
-    const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-    pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
-    const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-    const pageCount = Math.min(pdf.numPages, 5);
-    const images = [];
-    for(let pageNumber = 1; pageNumber <= pageCount; pageNumber++){
-        const page = await pdf.getPage(pageNumber);
-        const viewport = page.getViewport({ scale: 1.7 });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
-        const context = canvas.getContext("2d", { alpha: false });
-        await page.render({ canvasContext: context, viewport }).promise;
-        images.push(canvas);
-        if(onProgress) onProgress(Math.round(pageNumber / pageCount * 20));
-    }
-    return { images, totalPages: pdf.numPages, processedPages: pageCount };
-}
-
-function extractApplicantFields(text){
-    const lines = String(text || "").replace(/\r/g, "").split("\n")
-        .map(line => line.replace(/[|]+/g, " ").replace(/\s+/g, " ").trim())
-        .filter(Boolean);
-    const output = {};
-    const specs = [
-        ["fullName", /^(?:applicant'?s? name|applicant name|full name|name of applicant|candidate name|आवेदक का नाम|आवेदिका का नाम)\s*(?:[:：=–-]\s*(.+))?$/i],
-        ["fatherName", /^(?:father'?s? name|father name|guardian name|पिता का नाम|अभिभावक का नाम)\s*(?:[:：=–-]\s*(.+))?$/i],
-        ["dob", /^(?:date of birth|birth date|dob|जन्म तिथि|जन्मतिथि)\s*(?:[:：=–-]\s*(.+))?$/i],
-        ["mobile", /^(?:mobile number|mobile no|phone number|contact number|मोबाइल नंबर|मोबाइल संख्या|फोन नंबर)\s*(?:[:：=–-]\s*(.+))?$/i],
-        ["email", /^(?:email address|email|ईमेल पता|ईमेल)\s*(?:[:：=–-]\s*(.+))?$/i],
-        ["address", /^(?:residential address|permanent address|full address|address|आवासीय पता|पूरा पता|पता)\s*(?:[:：=–-]\s*(.+))?$/i]
-    ];
-    for(let i = 0; i < lines.length; i++){
-        for(const [key, pattern] of specs){
-            if(output[key]) continue;
-            const match = lines[i].match(pattern);
-            if(!match) continue;
-            let value = String(match[1] || "").trim();
-            if(!value && lines[i + 1]){
-                const nextLine = lines[i + 1];
-                const looksLikeNextLabel = specs.some(([, nextPattern]) => nextPattern.test(nextLine));
-                if(!looksLikeNextLabel) value = nextLine;
-            }
-            if(value) output[key] = value.slice(0, key === "address" ? 500 : 200);
-        }
-    }
-    if(!output.email){
-        const email = String(text || "").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-        if(email) output.email = email[0].slice(0, 200);
-    }
-    return output;
-}
-
-async function runLocalDocumentOcr(file, onProgress){
-    activeOcrProgress = onProgress || null;
-    const worker = await getLocalOcrWorker();
-    try{
-        let text = "";
-        let pageNote = "";
-        if(file.type === "application/pdf" || /\.pdf$/i.test(file.name || "")){
-            const pdf = await readPdfPages(file, onProgress);
-            for(let i = 0; i < pdf.images.length; i++){
-                const result = await worker.recognize(pdf.images[i]);
-                text += (text ? "\n\n" : "") + "Page " + (i + 1) + "\n" + (result.data.text || "");
-            }
-            if(pdf.totalPages > pdf.processedPages) pageNote = " First " + pdf.processedPages + " of " + pdf.totalPages + " pages were read; review the remaining pages manually.";
-        }else{
-            const result = await worker.recognize(file);
-            text = result.data.text || "";
-        }
-        const extracted = extractApplicantFields(text);
-        return { text: text.trim(), extracted, pageNote };
-    }catch(error){
-        localOcrWorkerPromise = null;
-        try{ await worker.terminate(); }catch(_){}
-        throw error;
-    }finally{
-        activeOcrProgress = null;
-    }
+    return {
+        text: String(payload.text || ""),
+        extracted: payload.extracted && typeof payload.extracted === "object" ? payload.extracted : {}
+    };
 }
 
 async function startOCR(){
     const runButton = document.getElementById("runAiButton");
     if(!document.getElementById("aiConsent").checked){
-        setProgress(0, "Please confirm on-device document reading first.");
+        setProgress(0, "Please agree before sending the document to AI.");
         return;
     }
     if(!selectedForm){
@@ -658,7 +538,6 @@ async function startOCR(){
             enableContinue();
             return;
         }
-
         ocrResults = {};
         let completed = 0;
         let successful = 0;
@@ -666,55 +545,60 @@ async function startOCR(){
             let fileName = uploadedDocuments[key]?.name || key;
             try{
                 const fileRecord = documentRecords.get(key);
-                const file = fileRecord && fileRecord.file;
+                const originalFile = fileRecord && fileRecord.file;
                 fileName = fileRecord && fileRecord.name || fileName;
                 const extension = String(fileName).split(".").pop().toLowerCase();
                 const mimeByExtension = {jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",pdf:"application/pdf"};
-                const effectiveMime = file && file.type || mimeByExtension[extension] || "";
-                if(!file || !["image/jpeg","image/png","image/webp","application/pdf"].includes(effectiveMime)){
+                const effectiveMime = originalFile && originalFile.type || mimeByExtension[extension] || "";
+                if(!originalFile || !["image/jpeg","image/png","image/webp","application/pdf"].includes(effectiveMime)){
                     throw new Error("Unsupported file. Use PDF, JPG, PNG or WEBP.");
                 }
-                setProgress(Math.round(completed / keys.length * 90), "Preparing " + fileName + " on this device…");
-                const result = await runLocalDocumentOcr(file, progress => {
-                    setProgress(Math.round((completed + progress / 100) / keys.length * 90), "Reading " + fileName + " · " + progress + "%");
-                });
+                const uploadFile = originalFile.type === effectiveMime
+                    ? originalFile
+                    : new File([originalFile], fileName, {type:effectiveMime,lastModified:Date.now()});
+                setProgress(Math.round(completed / keys.length * 90), "Preparing " + fileName + " for secure AI reading…");
+                const optimizedFile = await compressImageForAI(uploadFile);
+                setProgress(Math.round((completed + 0.15) / keys.length * 90), "Sending " + fileName + " to Gemini AI…");
+                const result = await readDocumentWithAI(optimizedFile, uploadedDocuments[key]?.documentLabel || fileName);
                 const readableText = String(result.text || "").trim();
-                if(readableText) successful++;
+                const extracted = result.extracted && typeof result.extracted === "object" ? result.extracted : {};
+                const hasFields = Object.values(extracted).some(value => value !== null && value !== undefined && String(value).trim() !== "");
+                if(readableText || hasFields) successful++;
                 ocrResults[key] = {
                     name: fileName,
-                    status: readableText ? "success" : "manual",
-                    text: readableText || "No readable text was detected. Try a clear, straight, well-lit photo or enter details manually.",
-                    extracted: result.extracted || {},
+                    status: readableText || hasFields ? "success" : "manual",
+                    text: readableText || "AI did not find readable text. Please review the original document and enter details manually.",
+                    extracted,
                     confidence: null,
                     reviewRequired: true,
-                    note: result.pageNote || ""
+                    note: "Read by Google Gemini AI. Verify every value against the original document."
                 };
-                if(result.pageNote) ocrResults[key].text += "\n\n" + result.pageNote;
             }catch(documentError){
-                console.error("On-device document reading failed:", fileName, documentError);
+                console.error("AI document reading failed:", fileName, documentError);
                 ocrResults[key] = {
                     name: fileName,
                     status: "manual",
-                    text: "Could not read this file on this device. " + (documentError && documentError.message ? documentError.message : "Check the file and try again.")
+                    text: "AI could not read this file. " + (documentError && documentError.message ? documentError.message : "Check the file and try again."),
+                    extracted: {},
+                    reviewRequired: true
                 };
             }finally{
                 completed++;
                 setProgress(Math.round(completed / keys.length * 90), "Processed " + completed + " of " + keys.length + " document(s)");
             }
         }
-
         localStorage.setItem("ocrResults", JSON.stringify(ocrResults));
         localStorage.setItem("ocrCompleted", "true");
         renderResults();
         if(successful){
-            setProgress(100, "Reading complete. " + successful + " of " + keys.length + " document(s) read. Check the suggestions before continuing.");
+            setProgress(100, "AI reading complete. " + successful + " of " + keys.length + " document(s) read. Review all suggestions before continuing.");
         }else{
-            setProgress(100, "Reading did not succeed. Retry or choose manual entry. Your document was not sent to an AI server.");
+            setProgress(100, "AI reading did not succeed. Retry or continue with manual entry.");
         }
         enableContinue();
     }catch(error){
-        console.error("Document reading could not start:", error);
-        setProgress(0, "Could not start reading: " + (error && error.message ? error.message : "Please refresh and try again."));
+        console.error("AI document reading could not start:", error);
+        setProgress(0, "Could not start AI reading: " + (error && error.message ? error.message : "Please refresh and try again."));
         renderResults();
     }finally{
         runButton.disabled = !document.getElementById("aiConsent").checked;
@@ -802,10 +686,6 @@ function renderResults(){
                 function(){
 
                     ocrResults[key].text = textarea.value;
-                    // Keep field suggestions in sync with the applicant's edits
-                    // so the reviewed text, not stale OCR output, is passed onward.
-                    ocrResults[key].extracted = extractApplicantFields(textarea.value);
-
                     localStorage.setItem(
                         "ocrResults",
                         JSON.stringify(
@@ -970,7 +850,7 @@ if(selectedForm){
     document.getElementById("formName").textContent = selectedForm.name || "Selected Form";
 }
 loadFileList();
-setProgress(0, "Review the consent above, then start on-device OCR.");
+setProgress(0, "Review the consent above, then start AI document reading.");
 
 </script>
 

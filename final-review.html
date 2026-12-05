@@ -1031,10 +1031,14 @@ function loadPortal(){
         : "This link opens the official service entry point. Follow the selected service instructions and verify every field before submission.";
     const support = selectedForm.portalSupport || "needs_testing";
     const supportText = support === "verified_extension"
-        ? "Admin marked this portal as tested with the browser extension. This does not guarantee every browser, mobile device, field or portal session will work."
+        ? "This portal was tested with the desktop browser extension. Android Autofill has not been verified."
+        : support === "verified_android"
+        ? "This portal was tested with the Form Fill Mitra Android Autofill service. Desktop extension support has not been verified."
+        : support === "verified_both"
+        ? "This portal was tested with both desktop extension and Android Autofill. Check every field before submission."
         : support === "manual_only"
-        ? "Automatic portal filling is not available for this service. Use the guided manual-assisted steps and copy/paste the reviewed details."
-        : "Automatic portal filling has not been verified for this service yet. Do not assume your details have transferred; use the guided manual-assisted steps.";
+        ? "Automatic portal filling is unavailable for this service."
+        : "Automatic portal filling has not been verified. This service should not be available to applicants.";
 
     const formFields = Array.isArray(selectedForm.fields) ? selectedForm.fields : [];
     const answers = getJSON("formData", {});
@@ -1093,7 +1097,7 @@ function loadPortal(){
         </a>
     `;
     const androidButton = document.getElementById("sendToAndroidApp");
-    if (androidButton && /Android/i.test(navigator.userAgent)) {
+    if (androidButton && /Android/i.test(navigator.userAgent) && ["verified_android", "verified_both"].includes(selectedForm.portalSupport)) {
         androidButton.style.display = "inline-flex";
         androidButton.addEventListener("click", async () => {
             androidButton.disabled = true;
@@ -1311,6 +1315,20 @@ async function completeReview(){
     const consent = document.getElementById("documentConsent");
     if(!checkbox.checked){
         showStatus("Please confirm that you have reviewed all information.", "error");
+        return;
+    }
+
+    const isTouchDevice = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    const isAndroidAutofillDevice = isTouchDevice && /Android/i.test(navigator.userAgent);
+    const selectedPortalSupport = selectedForm && selectedForm.portalSupport || "needs_testing";
+    const verifiedForThisDevice = isAndroidAutofillDevice
+        ? ["verified_android", "verified_both"].includes(selectedPortalSupport)
+        : isTouchDevice
+            ? false
+            : ["verified_extension", "verified_both"].includes(selectedPortalSupport);
+    if(!verifiedForThisDevice){
+        const deviceName = isAndroidAutofillDevice ? "Android Autofill" : isTouchDevice ? "mobile Autofill" : "desktop extension Autofill";
+        showStatus("This service has not been verified for " + deviceName + ". Form Fill Mitra will not send you to an unsupported autofill flow. Go back and choose a service verified for this device.", "error");
         return;
     }
 

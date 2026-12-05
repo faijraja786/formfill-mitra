@@ -72,17 +72,19 @@ jobs:
               "profile.html": ["apiRequest(\"/api/me\")", "method:\"PATCH\""],
               "activity-monitoring.html": ["apiRequest(\"/api/activity\")", "refreshActivity"],
               "admin-panel.html": ["window.ffmApiRequest = apiRequest", "/api/forms", "/api/admin/subscription-settings"],
-              "form-management.html": ["portalEntryUrl", "portalRoutes", "portalRouteField", "portalEntryUrl,portalRoutes,portalRouteField"],
+              "form-management.html": ["portalEntryUrl", "portalRoutes", "portalRouteField", "portalEntryUrl,portalRoutes,portalRouteField", "verified_android", "verified_both"],
+              "form-catalog.html": ["platformSupported", "publishedForms.filter(platformSupported)", "verified_android", "verified_both"],
               "subscription.html": ["apiRequest(\"/api/subscription-settings\")"],
               "subscription-management.html": ["apiRequest(\"/api/subscription-settings\")", "/api/admin/subscription-settings"],
               "api-client.js": ["onAuthStateChanged(auth", "getIdToken()"],
+              "ocr-processing.html": ["/api/ai/document-read", "formData.append(\"aiConsent\", \"true\")", "Google Gemini AI", "getIdToken()", "compressImageForAI"],
               "document-vault.html": ["local-vault.js?v=privacy-local-1", "migrateBtn"],
               "local-vault.js": ["indexedDB.open(DB_NAME, 1)", "/api/my-documents", "migrateServerVault"],
               "form-details.html": ["localDocs(user.uid)", "selectedVaultDocumentIds", "transaction.oncomplete = () => finish(resolve)", "validPrevious", "additionalNumber"],
               "professional-clients.html": ["professional-clients.js?v=privacy-local-1", "migrateClients"],
               "professional-clients.js": ["indexedDB.open(DB,1)", "/api/clients", "migrateClients"],
-              "final-review.html": ["localRecord.file instanceof Blob", "selectedLocalDocs", "getOnlyAvailableUploadedDocuments", "Object.keys(available)", "alreadySaved.add(documentKey)", "Application preparation failed", 'button[onclick="completeReview()"]', "if (touchDevice && /Android/i.test(navigator.userAgent))", "/api/mobile-handoffs"],
-              "server.js": ["personalDataExpiresAt", "purgeExpiredApplicationData", "getAllApplicationDocumentSnapshots", "req.body.confirmed !== true", "return fail(res, 410", 'app.get("/api/tasks"', 'app.post("/api/tasks"', 'app.patch("/api/tasks/:id"', 'app.delete("/api/tasks/:id"', 'app.delete("/api/clients/:id"', "bihar-bcst-talent-search-admit-card", "BCST Exam Registration Slip / Registration Proof", "https://bcstpatna.bihar.gov.in/"]
+              "final-review.html": ["localRecord.file instanceof Blob", "selectedLocalDocs", "getOnlyAvailableUploadedDocuments", "Object.keys(available)", "alreadySaved.add(documentKey)", "Application preparation failed", 'button[onclick="completeReview()"]', "if (touchDevice && /Android/i.test(navigator.userAgent))", "/api/mobile-handoffs", "verifiedForThisDevice", "verified_android", "verified_both"],
+              "server.js": ["personalDataExpiresAt", "purgeExpiredApplicationData", "getAllApplicationDocumentSnapshots", "req.body.confirmed !== true", "return fail(res, 410", 'app.get("/api/tasks"', 'app.post("/api/tasks"', 'app.patch("/api/tasks/:id"', 'app.delete("/api/tasks/:id"', 'app.delete("/api/clients/:id"', "bihar-bcst-talent-search-admit-card", "BCST Exam Registration Slip / Registration Proof", "https://bcstpatna.bihar.gov.in/", "verified_android", "verified_both"]
           }
           failed = False
           for filename, needles in checks.items():
@@ -96,6 +98,25 @@ jobs:
                   print(f"FAIL {filename}: legacy browser-only data storage remains")
               if not failed:
                   print(f"PASS {filename}")
+          ai_page = Path("ocr-processing.html").read_text(encoding="utf-8")
+          banned = [name for name in ("Tesseract", "pdfjs-dist", "createWorker", "runLocalDocumentOcr") if name in ai_page]
+          if banned:
+              failed = True
+              print("FAIL ocr-processing.html: browser OCR dependencies remain: " + ", ".join(banned))
+          else:
+              print("PASS ocr-processing.html: browser OCR removed; Gemini API connected")
+
+          server = Path("server.js").read_text(encoding="utf-8")
+          for required in ('app.post("/api/ai/document-read"', 'GEMINI_API_KEY', "requestGeminiDocumentWithFallback", "documentAiConfigured: Boolean", "AbortSignal.timeout(45000)"):
+              if required not in server:
+                  failed = True
+                  print(f"FAIL server.js: missing AI document reading contract: {required}")
+          if 'app.post("/api/ocr/image"' in server:
+              failed = True
+              print("FAIL server.js: retired OCR route remains")
+          else:
+              print("PASS server.js: Gemini document endpoint and safe health flag configured")
+
           final_review = Path("final-review.html").read_text(encoding="utf-8")
           if 'document.querySelector(".btn-success")' in final_review:
               failed = True
