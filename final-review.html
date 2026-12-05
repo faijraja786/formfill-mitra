@@ -964,6 +964,38 @@ function loadVerification(){
    Official portal
 --------------------------------------------------------- */
 
+function resolveCitizenPortalRoute(){
+    const formData = getJSON("formData", {});
+    const answers = { ...(formData && typeof formData === "object" ? formData : {}), ...(applicant && typeof applicant === "object" ? applicant : {}) };
+    const routeField = selectedForm && selectedForm.portalRouteField ? String(selectedForm.portalRouteField) : "issuing_level";
+    const routeKey = String(answers[routeField] ?? answers.issuing_level ?? "").trim();
+    const routeMap = selectedForm && selectedForm.portalRoutes && typeof selectedForm.portalRoutes === "object" ? selectedForm.portalRoutes : {};
+    let selectedRoute = routeKey ? Object.entries(routeMap).find(([key]) => key.trim().toLowerCase() === routeKey.toLowerCase())?.[1] || "" : "";
+
+    // Bihar ServicePlus URLs containing UUID/CSRF values are session-specific.
+    // Always start citizens at the stable service description page; ServicePlus
+    // generates the current application URL after the citizen selects Apply.
+    if (selectedForm && selectedForm.id === "bihar-income-certificate") {
+        const level = normalizeKey(routeKey);
+        const serviceId = level.includes("sub") ? "8900005"
+            : (level.includes("district") || level.includes("dm")) ? "8950005"
+            : "4640013";
+        selectedRoute = "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=" + serviceId;
+    }
+
+    let candidate = selectedRoute || (selectedForm && (selectedForm.portalEntryUrl || selectedForm.officialLink || selectedForm.link)) || "";
+    try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol !== "https:" || !parsed.hostname) candidate = "";
+        if (parsed.hostname === "serviceonline.bihar.gov.in" && parsed.pathname.replace(/\\/+$/, "") === "/officials") {
+            candidate = selectedForm && selectedForm.id === "bihar-income-certificate"
+                ? "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4640013"
+                : "https://serviceonline.bihar.gov.in/";
+        }
+    } catch (_) { candidate = ""; }
+    return { url: candidate, selectedRoute, answers };
+}
+
 function loadPortal(){
 
     const box =
@@ -972,13 +1004,11 @@ function loadPortal(){
         );
 
     const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
-    const routeAnswers = getJSON("formData", {});
-    const routeKey = selectedForm && selectedForm.portalRouteField ? String(routeAnswers[selectedForm.portalRouteField] ?? "").trim() : "";
-    const routeMap = selectedForm && selectedForm.portalRoutes && typeof selectedForm.portalRoutes === "object" ? selectedForm.portalRoutes : {};
-    const selectedRoute = routeKey ? Object.entries(routeMap).find(([key]) => key.trim().toLowerCase() === routeKey.toLowerCase())?.[1] : "";
+    const portalRoute = resolveCitizenPortalRoute();
+    const selectedRoute = portalRoute.selectedRoute;
     const link = isPAN
         ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"
-        : (selectedRoute || (selectedForm && (selectedForm.portalEntryUrl || selectedForm.officialLink || selectedForm.link)) || "");
+        : portalRoute.url;
 
 
     /*
@@ -1519,19 +1549,11 @@ async function completeReview(){
         );
         if(button){ button.disabled = true; button.textContent = "Preparation Saved"; }
         const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
-        const routeAnswers = getJSON("formData", {});
-        const routeKey = selectedForm && selectedForm.portalRouteField
-            ? String(routeAnswers[selectedForm.portalRouteField] ?? "").trim()
-            : "";
-        const routeMap = selectedForm && selectedForm.portalRoutes && typeof selectedForm.portalRoutes === "object"
-            ? selectedForm.portalRoutes
-            : {};
-        const selectedRoute = routeKey
-            ? Object.entries(routeMap).find(([key]) => key.trim().toLowerCase() === routeKey.toLowerCase())?.[1]
-            : "";
+        const portalRoute = resolveCitizenPortalRoute();
+        const selectedRoute = portalRoute.selectedRoute;
         const portal = isPAN
             ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"
-            : (selectedRoute || selectedForm.portalEntryUrl || selectedForm.officialLink || selectedForm.link || "");
+            : portalRoute.url;
         if (portal) {
             // Android has its own secure companion-app handoff. Do this before
             // checking the desktop browser extension so Android users are not
@@ -1543,7 +1565,7 @@ async function completeReview(){
                 // controls the confidence message, not whether the secure handoff runs.
                 const handoffPayload = {
                     formName: selectedForm && selectedForm.name || "Application",
-                    officialLink: selectedForm.officialLink || selectedForm.link || portal,
+                    officialLink: portal,
                     portalEntryUrl: portal,
                     formId: selectedForm.id || "",
                     applicant: applicant || {},
