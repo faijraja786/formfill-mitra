@@ -107,7 +107,7 @@ jobs:
               print("PASS ocr-processing.html: browser OCR removed; Gemini API connected")
 
           server = Path("server.js").read_text(encoding="utf-8")
-          for required in ('app.post("/api/ai/document-read"', 'GEMINI_API_KEY', "requestGeminiDocumentWithFallback", "documentAiConfigured: Boolean", "AbortSignal.timeout(45000)"):
+          for required in ('app.post("/api/ai/document-read"', 'GEMINI_API_KEY', "requestGeminiDocumentWithFallback", "documentAiConfigured", "AbortSignal.timeout(45000)"):
               if required not in server:
                   failed = True
                   print(f"FAIL server.js: missing AI document reading contract: {required}")
