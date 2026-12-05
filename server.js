@@ -156,7 +156,7 @@ async function validatePublicHttpsUrl(value) {
       url.hostname.endsWith(".localhost") || net.isIP(url.hostname)) {
     throw new Error("Only public HTTPS website URLs are allowed.");
   }
-  const hostname = url.hostname.toLowerCase().replace(/\\.$/, "");
+  const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
   const addresses = await dns.lookup(hostname, { all: true, verbatim: true });
   if (!addresses.length || addresses.some(item => !isPublicAddress(item.address))) {
     throw new Error("This website resolves to a private or restricted network address.");
@@ -185,19 +185,19 @@ async function readLimitedResponse(response, maxBytes) {
 function scanHtmlFields(html) {
   const decode = value => String(value || "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
     .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-    .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+    .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   const attr = (source, name) => {
-    const match = source.match(new RegExp("(?:^|\\\\s)" + name + "\\\\s*=\\\\s*(?:\\"([^\\"]*)\\"|'([^']*)'|([^\\\\s>]+))", "i"));
+    const match = source.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i"));
     return decode(match ? (match[1] ?? match[2] ?? match[3] ?? "") : "");
   };
   const labels = new Map();
-  for (const match of html.matchAll(/<label\\b([^>]*)>([\\s\\S]*?)<\\/label\\s*>/gi)) {
+  for (const match of html.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label\s*>/gi)) {
     const target = attr(match[1], "for");
     const text = decode(match[2]);
     if (target && text) labels.set(target, text);
   }
   const fields = [];
-  for (const match of html.matchAll(/<(input|select|textarea)\\b([^>]*)>(?:([\\s\\S]*?)<\\/\\1\\s*>)?/gi)) {
+  for (const match of html.matchAll(/<(input|select|textarea)\b([^>]*)>(?:([\s\S]*?)<\/\1\s*>)?/gi)) {
     const tag = match[1].toLowerCase(), attributes = match[2] || "";
     const type = (attr(attributes, "type") || (tag === "select" ? "select" : tag === "textarea" ? "textarea" : "text")).toLowerCase();
     if (["hidden", "submit", "button", "reset", "image", "file"].includes(type)) continue;
@@ -208,22 +208,22 @@ function scanHtmlFields(html) {
     const fieldType = ["email", "tel", "number", "date"].includes(type) ? type :
       tag === "select" ? "select" : tag === "textarea" ? "textarea" : "text";
     const options = tag === "select"
-      ? [...String(match[3] || "").matchAll(/<option\\b[^>]*>([\\s\\S]*?)<\\/option\\s*>/gi)]
+      ? [...String(match[3] || "").matchAll(/<option\b[^>]*>([\s\S]*?)<\/option\s*>/gi)]
         .map(option => decode(option[1])).filter(Boolean).slice(0, 30)
       : [];
     fields.push({
       key: (name || id || "field_" + (fields.length + 1)).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 100),
       label: label.slice(0, 160), type: fieldType,
-      required: /(?:^|\\s)required(?:\\s|=|$)/i.test(attributes),
+      required: /(?:^|\s)required(?:\s|=|$)/i.test(attributes),
       options
     });
     if (fields.length >= 150) break;
   }
   return {
-    formCount: (html.match(/<form\\b/gi) || []).length,
+    formCount: (html.match(/<form\b/gi) || []).length,
     fieldCount: fields.length,
     fields,
-    iframeCount: (html.match(/<iframe\\b/gi) || []).length,
+    iframeCount: (html.match(/<iframe\b/gi) || []).length,
     captchaHints: /captcha|recaptcha|hcaptcha|one-time password|otp/i.test(html)
   };
 }
