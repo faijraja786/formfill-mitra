@@ -261,7 +261,15 @@ async function scanPublicPortal(inputUrl) {
   return {
     status: "scanned", scannedAt: now(), scannedUrl: current.toString(),
     urlHash: originalHash, httpStatus: response.status, contentType,
-    title: (html.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i) || [,""])[1].replace(/<[^>]*>/g, " ").trim().slice(0, 180),
+    title: (() => {
+      const lower = html.toLowerCase();
+      const start = lower.indexOf("<title");
+      const openingEnd = start >= 0 ? lower.indexOf(">", start) : -1;
+      const closingStart = openingEnd >= 0 ? lower.indexOf("</title", openingEnd) : -1;
+      return openingEnd >= 0 && closingStart > openingEnd
+        ? html.slice(openingEnd + 1, closingStart).replace(/<[^>]*>/g, " ").trim().slice(0, 180)
+        : "";
+    })(),
     ...result,
     autofillStatus: "needs_device_test",
     note: "HTML scanning detects visible fields only. It does not verify login-only, dynamic, iframe, CAPTCHA, or device-specific Autofill behavior."
@@ -2002,7 +2010,7 @@ app.post("/api/admin/ai/document-probe", aiProbeLimiter, requireUser, requirePro
   const probePng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=", "base64");
   try {
     const result = await requestGeminiDocumentWithFallback(apiKey, model,
-      "This is a connection test using a synthetic one-pixel image. Return only JSON: {\\"ok\\":true}. Do not infer personal information.", {
+      "This is a connection test using a synthetic one-pixel image. Reply with OK only. Do not infer personal information.", {
         mimetype: "image/png", buffer: probePng
       });
     if (!result.response) return fail(res, 502, "Gemini did not return a response. Check Render outbound connectivity and the API project.");
