@@ -1326,9 +1326,9 @@ async function completeReview(){
         : isTouchDevice
             ? false
             : ["verified_extension", "verified_both"].includes(selectedPortalSupport);
-    if(!verifiedForThisDevice){
-        const deviceName = isAndroidAutofillDevice ? "Android Autofill" : isTouchDevice ? "mobile Autofill" : "desktop extension Autofill";
-        showStatus("This service has not been verified for " + deviceName + ". Form Fill Mitra will not send you to an unsupported autofill flow. Go back and choose a service verified for this device.", "error");
+    if(!verifiedForThisDevice && !isAndroidAutofillDevice){
+        const deviceName = isTouchDevice ? "mobile Autofill" : "desktop extension Autofill";
+        showStatus("Automatic filling has not been verified for this device. You can still prepare your details, but use the official portal manually.", "error");
         return;
     }
 
@@ -1531,6 +1531,12 @@ async function completeReview(){
             // incorrectly asked to connect an extension they cannot use here.
             const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
             if (touchDevice && /Android/i.test(navigator.userAgent)) {
+                const androidVerified = ["verified_android", "verified_both"].includes(selectedPortalSupport);
+                if (!androidVerified) {
+                    showStatus("Preparation saved. This portal has not been verified for Android Autofill yet, so it is opening without automatic filling. Use the copy assistant to enter details and complete verification on the official portal.", "success");
+                    window.open(portal, "_blank", "noopener,noreferrer");
+                    return;
+                }
                 const handoffPayload = {
                     formName: selectedForm && selectedForm.name || "Application",
                     officialLink: selectedForm.officialLink || selectedForm.link || portal,
