@@ -22,6 +22,12 @@ jobs:
           npm audit --json > npm-audit.json || true
           node -e 'const a=require("./npm-audit.json"); const v=a.metadata?.vulnerabilities||{}; console.log("npm audit totals:", JSON.stringify(v)); for (const [name,item] of Object.entries(a.vulnerabilities||{})) console.log(name, "severity="+item.severity, "direct="+item.isDirect, "fixAvailable="+JSON.stringify(item.fixAvailable));'
           npm audit --audit-level=high
+      - name: Preserve resolved backend lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-package-lock
+          path: package-lock.json
+          if-no-files-found: error
       - name: Check backend and standalone JavaScript syntax
         run: |
           python3 - <<'PY'
