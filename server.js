@@ -1982,7 +1982,50 @@ app.post("/api/admin/forms/ai-discover", adminFormAiLimiter, requireUser, requir
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("AI form discovery failed:", response.status, data.error && data.error.message);
-      return fail(res, response.status === 429 ? 429 : 502, response.status === 429 ? "AI quota reached. Try later." : "AI search could not complete. Try again or search the official portal manually.");
+      if (response.status === 429 && db) {
+        // Keep the finder useful during Gemini quota limits without pretending
+        // that saved catalogue entries are fresh live-search results.
+        try {
+          const snapshot = await db.collection("forms").get();
+          const normalizeSearch = value => clean(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+          const wantedCategory = normalizeSearch(category);
+          const wantedQuery = normalizeSearch(query);
+          const terms = wantedQuery.split(/\s+/).filter(word => word.length > 2);
+          const matches = snapshot.docs.map(safeDoc).map(form => {
+            const haystack = normalizeSearch([form.name, form.category, form.description].join(" "));
+            let score = normalizeSearch(form.category) === wantedCategory ? 3 : 0;
+            if (wantedQuery && haystack.includes(wantedQuery)) score += 10;
+            for (const term of terms) if (haystack.includes(term)) score += 2;
+            return { form, score };
+          }).filter(item => item.score > 0)
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 8)
+            .map(({ form }) => ({
+              name: clean(form.name).slice(0, 180),
+              category: clean(form.category || category).slice(0, 100),
+              officialLink: clean(form.officialLink),
+              sourceUrl: clean(form.officialLink),
+              description: clean(form.description || "Saved service in the Form Fill Mitra catalogue.").slice(0, 1500),
+              availability: "Saved catalogue entry — verify current details on the official portal",
+              deadline: "Check official notice",
+              requirements: (Array.isArray(form.documents) ? form.documents : [])
+                .map(item => clean(typeof item === "string" ? item : item && (item.label || item.key)))
+                .filter(Boolean).slice(0, 12)
+            })).filter(form => {
+              try { return form.name && new URL(form.officialLink).protocol === "https:"; }
+              catch (_) { return false; }
+            });
+          return res.json({
+            forms: matches,
+            fallback: true,
+            verifyBeforePublish: true,
+            notice: "Live AI search is temporarily limited. These are saved catalogue entries, not newly verified notices. Confirm requirements and dates on the official site."
+          });
+        } catch (fallbackError) {
+          console.error("Catalogue finder fallback failed:", fallbackError.message);
+        }
+      }
+      return fail(res, response.status === 429 ? 429 : 502, response.status === 429 ? "Live AI search quota is temporarily full. Saved catalogue search was also unavailable." : "AI search could not complete. Try again or search the official portal manually.");
     }
     const parsed = parseGeminiJson(data);
     const forms = (Array.isArray(parsed.forms) ? parsed.forms : []).filter(f => {
