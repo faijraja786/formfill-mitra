@@ -179,13 +179,14 @@ async function seedBiharRtpsForms() {
       },
       portalRouteField: "issuing_level",
       documents: [
-        { key: "identity_proof", label: "Identity Proof", required: false },
-        { key: "photograph", label: "Recent Photograph", required: false },
-        { key: "address_proof", label: "Address Proof", required: false },
-        { key: "income_support", label: "Income Supporting Document", required: false },
-        { key: "self_declaration", label: "Self-declaration / Other Supporting Record", required: false }
+        { key: "identity_proof", label: "Applicant Identity Document (original; attestation not required)", required: false },
+        { key: "form_xvii_affidavit", label: "Form-XVII Self-Declaration / Affidavit", required: false },
+        { key: "salary_pension_slip", label: "Salary / Pension Slip (if applicable)", required: false },
+        { key: "income_tax_return", label: "Income Tax Return (if applicable)", required: false },
+        { key: "completed_application", label: "Completed Application Form with Enclosures (prepare on official portal)", required: false },
+        { key: "other_records", label: "Other Supporting Records (if requested)", required: false }
       ],
-      fields: [...sharedFields, { key: "issuing_level", label: "Certificate Issuing Level", type: "select", required: true, options: ["Block / Anchal Level", "Sub-Division Level", "District Level"] }, { key: "occupation", label: "Occupation", type: "text", required: true, options: [] }, { key: "annual_family_income", label: "Approximate Annual Family Income (INR)", type: "number", required: true, options: [] }, { key: "income_source", label: "Main Source of Income", type: "textarea", required: true, options: [] }]
+      fields: [...sharedFields, { key: "issuing_level", label: "Certificate Issuing Level", type: "select", required: true, options: ["RO / Block / Anchal Level", "Sub-Division Level", "District Level"] }, { key: "occupation", label: "Occupation", type: "text", required: true, options: [] }, { key: "annual_family_income", label: "Approximate Annual Family Income (INR)", type: "number", required: true, options: [] }, { key: "income_source", label: "Main Source of Income", type: "textarea", required: true, options: [] }]
     },
     {
       id: "bihar-residential-certificate",
@@ -356,7 +357,7 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], status: "published", version: 1,
-        systemSeed: "bihar-rtps-v4", createdBy: "system",
+        systemSeed: "bihar-rtps-v5", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -386,10 +387,15 @@ async function seedBiharRtpsForms() {
     }
     const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
       old.createdBy === "system" || old.updatedBy === "system";
-    if (old.systemSeed !== "bihar-rtps-v4" && isSystemSeed) {
-      migration.systemSeed = "bihar-rtps-v4";
-      if (old.updatedBy === "system" || old.systemSeed === "bihar-rtps-v1") {
+    if (old.systemSeed !== "bihar-rtps-v5" && isSystemSeed) {
+      migration.systemSeed = "bihar-rtps-v5";
+      // Refresh catalogue metadata only for records still owned by the system seed.
+      // Admin-edited records keep their custom fields and document checklist.
+      if (old.updatedBy === "system") {
         migration.documents = form.documents || [];
+        migration.fields = form.fields || [];
+        migration.description = form.description || old.description || "";
+        if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
       }
       migration.updatedAt = now();
       if (old.updatedBy === "system") migration.updatedBy = "system";
