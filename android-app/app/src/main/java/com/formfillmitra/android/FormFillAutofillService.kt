@@ -143,6 +143,17 @@ class FormFillAutofillService : AutofillService() {
             append(node.className ?: "")
             append(" ")
             append(node.text?.toString() ?: "")
+            append(" ")
+            append(node.webDomain ?: "")
+            append(" ")
+            // Chrome exposes many web-form labels and field names through HtmlInfo.
+            // Include those attributes so the reviewed field definitions can match them.
+            node.htmlInfo?.attributes?.forEach { attribute ->
+                append(attribute.name ?: "")
+                append(" ")
+                append(attribute.value ?: "")
+                append(" ")
+            }
         }
         val normalized = normalize(clues)
         val values = linkedMapOf<String, String>()
