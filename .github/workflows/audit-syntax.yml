@@ -76,6 +76,7 @@ jobs:
               "subscription.html": ["apiRequest(\"/api/subscription-settings\")"],
               "subscription-management.html": ["apiRequest(\"/api/subscription-settings\")", "/api/admin/subscription-settings"],
               "api-client.js": ["onAuthStateChanged(auth", "getIdToken()"],
+              "ocr-processing.html": ["/api/ai/document-read", "formData.append(\"aiConsent\", \"true\")", "Google Gemini AI", "getIdToken()", "compressImageForAI"],
               "document-vault.html": ["local-vault.js?v=privacy-local-1", "migrateBtn"],
               "local-vault.js": ["indexedDB.open(DB_NAME, 1)", "/api/my-documents", "migrateServerVault"],
               "form-details.html": ["localDocs(user.uid)", "selectedVaultDocumentIds", "transaction.oncomplete = () => finish(resolve)", "validPrevious", "additionalNumber"],
@@ -96,6 +97,25 @@ jobs:
                   print(f"FAIL {filename}: legacy browser-only data storage remains")
               if not failed:
                   print(f"PASS {filename}")
+          ai_page = Path("ocr-processing.html").read_text(encoding="utf-8")
+          for banned in ("Tesseract", "pdfjs-dist", "createWorker", "runLocalDocumentOcr"):
+              if banned in ai_page:
+                  failed = True
+                  print(f"FAIL ocr-processing.html: browser OCR dependency remains: {banned}")
+          else:
+              print("PASS ocr-processing.html: browser OCR removed; Gemini API connected")
+
+          server = Path("server.js").read_text(encoding="utf-8")
+          for required in ('app.post("/api/ai/document-read"', 'GEMINI_API_KEY', "requestGeminiDocumentWithFallback", "documentAiConfigured: Boolean", "AbortSignal.timeout(45000)"):
+              if required not in server:
+                  failed = True
+                  print(f"FAIL server.js: missing AI document reading contract: {required}")
+          if 'app.post("/api/ocr/image"' in server:
+              failed = True
+              print("FAIL server.js: retired OCR route remains")
+          else:
+              print("PASS server.js: Gemini document endpoint and safe health flag configured")
+
           final_review = Path("final-review.html").read_text(encoding="utf-8")
           if 'document.querySelector(".btn-success")' in final_review:
               failed = True
