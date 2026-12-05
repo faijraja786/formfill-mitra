@@ -98,10 +98,10 @@ jobs:
               if not failed:
                   print(f"PASS {filename}")
           ai_page = Path("ocr-processing.html").read_text(encoding="utf-8")
-          for banned in ("Tesseract", "pdfjs-dist", "createWorker", "runLocalDocumentOcr"):
-              if banned in ai_page:
-                  failed = True
-                  print(f"FAIL ocr-processing.html: browser OCR dependency remains: {banned}")
+          banned = [name for name in ("Tesseract", "pdfjs-dist", "createWorker", "runLocalDocumentOcr") if name in ai_page]
+          if banned:
+              failed = True
+              print("FAIL ocr-processing.html: browser OCR dependencies remain: " + ", ".join(banned))
           else:
               print("PASS ocr-processing.html: browser OCR removed; Gemini API connected")
 
