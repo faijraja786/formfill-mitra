@@ -1,0 +1,43 @@
+name: Oregon backend health check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for Oregon Render service and verify dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://form-fill-mitra-api-oregon.onrender.com/health"
+          for attempt in $(seq 1 12); do
+            status="$(curl --silent --show-error --output health.json --write-out '%{http_code}' --max-time 25 "$url" || true)"
+            echo "Health check attempt $attempt returned HTTP $status"
+            if [ "$status" = "200" ]; then
+              cat health.json
+              node -e '
+                const fs = require("fs");
+                const h = JSON.parse(fs.readFileSync("health.json", "utf8"));
+                const checks = {
+                  status: h.status === "ok",
+                  firebase: h.firebaseAdminConfigured === true,
+                  database: h.database === "connected",
+                  storage: h.storage === "connected"
+                };
+                console.log("Backend dependency checks:", checks);
+                if (Object.values(checks).some(v => !v)) process.exit(1);
+              '
+              exit 0
+            fi
+            if [ "$attempt" -lt 12 ]; then sleep 10; fi
+          done
+          echo "Oregon backend did not report healthy Firebase, Firestore and private Supabase Storage."
+          [ -f health.json ] && cat health.json || true
+          exit 1
