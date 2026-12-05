@@ -1966,6 +1966,7 @@ app.post("/api/admin/forms/ai-discover", adminFormAiLimiter, requireUser, requir
   const query = clean(req.body && req.body.query).slice(0, 180);
   if (!category) return fail(res, 400, "Select a form category first.");
   const model = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+  const fallbackModel = String(process.env.GEMINI_FALLBACK_MODEL || process.env.GEMINI_DOCUMENT_FALLBACK_MODEL || "").trim();
   const prompt = [
     "Find currently open or currently listed official application forms/services for the selected category in India.",
     "Use Google Search grounding and prioritize official government, examination authority, university or recognized institution pages. Do not invent forms, deadlines, URLs, document requirements or status.",
@@ -1975,11 +1976,24 @@ app.post("/api/admin/forms/ai-discover", adminFormAiLimiter, requireUser, requir
     "Additional search: " + query
   ].join("\n");
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 3000 } })
+    const requestBody = JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 3000 } });
+    let response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: requestBody
     });
-    const data = await response.json().catch(() => ({}));
+    let data = await response.json().catch(() => ({}));
+    if (response.status === 429 && fallbackModel && fallbackModel !== model) {
+      const fallbackResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(fallbackModel) + ":generateContent", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: requestBody
+      });
+      const fallbackData = await fallbackResponse.json().catch(() => ({}));
+      if (fallbackResponse.ok) {
+        response = fallbackResponse;
+        data = fallbackData;
+        console.info("AI form discovery used configured fallback model:", fallbackModel);
+      } else {
+        console.warn("AI form discovery fallback model was unavailable:", fallbackResponse.status);
+      }
+    }
     if (!response.ok) {
       console.error("AI form discovery failed:", response.status, data.error && data.error.message);
       if (response.status === 429 && db) {
