@@ -402,6 +402,7 @@ app.get("/health", async (_req, res) => {
     status: healthy ? "ok" : "degraded",
     service: "form-fill-mitra-api",
     firebaseAdminConfigured: firebaseReady,
+    documentAiConfigured: Boolean(String(process.env.GEMINI_API_KEY || "").trim()),
     database, storage
   });
 });
@@ -1633,7 +1634,7 @@ app.delete("/api/applications/:id/documents/:documentId", requireUser, requirePr
 });
 
 async function requestGeminiDocumentWithFallback(apiKey, primaryModel, prompt, file) {
-  const fallbackModel = String(process.env.GEMINI_OCR_FALLBACK_MODEL || process.env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash").trim();
+  const fallbackModel = String(process.env.GEMINI_DOCUMENT_FALLBACK_MODEL || process.env.GEMINI_OCR_FALLBACK_MODEL || process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite").trim();
   const models = [...new Set([String(primaryModel || "").trim(), fallbackModel].filter(Boolean))];
   let lastResponse = null;
   let lastModel = models[0] || primaryModel;
@@ -1648,11 +1649,20 @@ async function requestGeminiDocumentWithFallback(apiKey, primaryModel, prompt, f
           { text: prompt },
           { inlineData: { mimeType: file.mimetype, data: file.buffer.toString("base64") } }
         ]}],
-        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } }
-      })
+        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096 }
+      }),
+      signal: AbortSignal.timeout(45000)
     });
     lastResponse = response;
     if (response.ok) return { response, modelUsed: modelName };
+    if (response.status === 400) {
+      const errorBody = await response.clone().json().catch(() => ({}));
+      const providerMessage = clean(errorBody && errorBody.error && errorBody.error.message).toLowerCase();
+      if (!/(location.*not supported|model.*not found|unsupported.*model|not supported.*api)/i.test(providerMessage)) {
+        return { response, modelUsed: modelName };
+      }
+      continue;
+    }
     if (![404, 429, 500, 502, 503, 504].includes(response.status)) return { response, modelUsed: modelName };
   }
   return { response: lastResponse, modelUsed: lastModel };
@@ -1717,15 +1727,15 @@ app.post("/api/admin/forms/ai-discover", adminFormAiLimiter, requireUser, requir
     return fail(res, 502, "AI search returned an unusable result. Try a narrower category or search term.");
   }
 });
-const ocrLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
-app.post("/api/ocr/image", ocrLimiter, requireUser, requireProfile, upload.single("document"), async (req, res) => {
+const documentAiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
+app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile, upload.single("document"), async (req, res) => {
   if (!req.file) return fail(res, 400, "Upload one image in the document field.");
   const detectedMime = detectDocumentMime(req.file.buffer);
   if (!detectedMime || detectedMime !== req.file.mimetype) return fail(res, 415, "The file content does not match its declared type. Upload a valid PDF, JPEG, PNG, or WEBP file.");
   if (req.body && req.body.aiConsent !== "true") return fail(res, 400, "Please confirm consent before sending this image to Google Gemini AI.");
   const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return fail(res, 503, "AI document reading is not configured. Please enter details manually or contact the administrator.");
-  const model = String(process.env.GEMINI_OCR_MODEL || "gemini-3.5-flash-lite").trim();
+  const model = String(process.env.GEMINI_DOCUMENT_MODEL || process.env.GEMINI_OCR_MODEL || process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
   let requestedFields = [];
   try {
     const rawFields = String(req.body && req.body.formFields || "");
