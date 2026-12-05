@@ -96,6 +96,10 @@ class FormFillAutofillService : AutofillService() {
                 val selected = options.indexOfFirst { normalize(it) == normalize(value) }
                 if (selected >= 0) AutofillValue.forList(selected) else null
             }
+            View.AUTOFILL_TYPE_TOGGLE -> {
+                val normalized = normalize(value)
+                AutofillValue.forToggle(normalized in listOf("yes", "true", "1", "on", "हाँ", "हां"))
+            }
             else -> null
         }
     }
@@ -133,6 +137,10 @@ class FormFillAutofillService : AutofillService() {
             append(node.idEntry ?: "")
             append(" ")
             append(node.hint ?: "")
+            append(" ")
+            append(node.contentDescription ?: "")
+            append(" ")
+            append(node.className ?: "")
             append(" ")
             append(node.text?.toString() ?: "")
         }

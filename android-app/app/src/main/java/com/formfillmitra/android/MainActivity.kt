@@ -19,6 +19,7 @@ import javax.net.ssl.HttpsURLConnection
 class MainActivity : Activity() {
     private lateinit var store: ProfileStore
     private lateinit var status: TextView
+    private lateinit var autofillSetupStatus: TextView
 
     companion object {
         private const val WEBSITE_URL = "https://form-fill-mitra.web.app/"
@@ -31,6 +32,21 @@ class MainActivity : Activity() {
         store = ProfileStore(this)
         render()
         handleHandoff(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::autofillSetupStatus.isInitialized) updateAutofillSetupStatus()
+    }
+
+    private fun updateAutofillSetupStatus() {
+        val selectedService = Settings.Secure.getString(contentResolver, "autofill_service").orEmpty()
+        val enabled = selectedService.contains(packageName)
+        autofillSetupStatus.text = if (enabled) {
+            "Autofill status: Enabled for Form Fill Mitra. If suggestions do not appear in Chrome, open Chrome Settings > Autofill services and select the other Autofill service."
+        } else {
+            "Autofill status: Not enabled yet. Tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings."
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -134,6 +150,14 @@ class MainActivity : Activity() {
                 data = Uri.parse("package:$packageName")
             })
         })
+
+        autofillSetupStatus = TextView(this).apply {
+            textSize = 13f
+            setTextColor(0xFF526579.toInt())
+            setPadding(0, 0, 0, dp(14))
+        }
+        root.addView(autofillSetupStatus)
+        updateAutofillSetupStatus()
         root.addView(button("Open Chrome for Autofill Settings (optional)") {
             Toast.makeText(
                 this,
