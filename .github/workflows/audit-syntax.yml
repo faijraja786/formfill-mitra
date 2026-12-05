@@ -18,7 +18,7 @@ jobs:
           node-version: 26
       - name: Audit backend dependencies (report moderate; fail on high/critical)
         run: |
-          npm install --package-lock-only --ignore-scripts
+          npm install --ignore-scripts
           npm audit --json > npm-audit.json || true
           node -e 'const a=require("./npm-audit.json"); const v=a.metadata?.vulnerabilities||{}; console.log("npm audit totals:", JSON.stringify(v)); for (const [name,item] of Object.entries(a.vulnerabilities||{})) console.log(name, "severity="+item.severity, "direct="+item.isDirect, "fixAvailable="+JSON.stringify(item.fixAvailable));'
           npm audit --audit-level=high
