@@ -326,7 +326,7 @@ button:disabled{
 <div class="container">
 
     <section class="ffm-process-banner ffm-review-banner">
-        <div><span class="ffm-page-eyebrow">FINAL CHECK · STEP 4</span><h1>Review before you continue</h1><p>Check the applicant details and required documents. Official verification and submission happen on the authorized portal.</p></div>
+        <div><span class="ffm-page-eyebrow">FINAL CHECK · STEP 2 OF 3</span><h1>Review before you continue</h1><p>Check the applicant details and required documents. Official verification and submission happen on the authorized portal.</p></div>
         <img src="https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=600&q=85" alt="Documents prepared for a final review">
     </section>
     <!-- Progress -->
@@ -1363,7 +1363,7 @@ async function completeReview(){
         : isTouchDevice
             ? false
             : ["verified_extension", "verified_both"].includes(selectedPortalSupport);
-    if(!verifiedForThisDevice && !isAndroidAutofillDevice){
+    if(!verifiedForThisDevice){
         const deviceName = isTouchDevice ? "mobile Autofill" : "desktop extension Autofill";
         showStatus("Automatic filling has not been verified for this device. You can still prepare your details, but use the official portal manually.", "error");
         return;
