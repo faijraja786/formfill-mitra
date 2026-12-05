@@ -1684,7 +1684,12 @@ async function requestGeminiDocumentWithFallback(apiKey, primaryModel, prompt, f
     if (response.status === 400) {
       const errorBody = await response.clone().json().catch(() => ({}));
       const providerMessage = clean(errorBody && errorBody.error && errorBody.error.message).toLowerCase();
-      if (!/(location.*not supported|model.*not found|unsupported.*model|not supported.*api)/i.test(providerMessage)) {
+      // A location-policy rejection applies to the project/request, not just
+      // the selected model. Retrying another Gemini model cannot fix it.
+      if (/location.*not supported|user location.*not supported/i.test(providerMessage)) {
+        return { response, modelUsed: modelName, locationBlocked: true };
+      }
+      if (!/(model.*not found|unsupported.*model|not supported.*api)/i.test(providerMessage)) {
         return { response, modelUsed: modelName };
       }
       continue;
@@ -1797,7 +1802,11 @@ app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile
     if (!response) return fail(res, 502, "AI document reading is temporarily unavailable. Please retry.");
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Gemini document extraction failed:", response.status, payload.error && payload.error.message, "models tried; final model:", modelUsed);
+      const providerMessage = clean(payload.error && payload.error.message);
+      console.error("Gemini document extraction failed:", response.status, providerMessage, "model:", modelUsed);
+      if (/location.*not supported|user location.*not supported/i.test(providerMessage)) {
+        return fail(res, 503, "Google Gemini is rejecting document-reading requests because this project or request location is not supported. The administrator must configure an AI provider and project access that are supported for this deployment. Retrying this file will not fix the restriction.");
+      }
       return fail(res, response.status === 429 ? 429 : 502, response.status === 429 ? "AI usage limit reached on the available models. Please try later or enter details manually." : "AI document reading is temporarily busy. Please retry in a minute or enter details manually.");
     }
     const rawOutput = (payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts || [])
