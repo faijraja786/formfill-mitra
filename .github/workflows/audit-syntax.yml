@@ -1,5 +1,8 @@
 name: Audit syntax checks
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
@@ -22,6 +25,24 @@ jobs:
           npm audit --json > npm-audit.json || true
           node -e 'const a=require("./npm-audit.json"); const v=a.metadata?.vulnerabilities||{}; console.log("npm audit totals:", JSON.stringify(v)); for (const [name,item] of Object.entries(a.vulnerabilities||{})) console.log(name, "severity="+item.severity, "direct="+item.isDirect, "fixAvailable="+JSON.stringify(item.fixAvailable));'
           npm audit --audit-level=high
+      - name: Preserve resolved backend lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+      - name: Commit audited lockfile to this same-repository PR
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git fetch origin "$GITHUB_HEAD_REF"
+          git checkout -B "$GITHUB_HEAD_REF" "origin/$GITHUB_HEAD_REF"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Pin audited backend dependencies"
+            git push origin HEAD:"$GITHUB_HEAD_REF"
+          fi
       - name: Check backend and standalone JavaScript syntax
         run: |
           python3 - <<'PY'
