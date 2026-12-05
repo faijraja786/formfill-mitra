@@ -1,10 +1,9 @@
-/* FormFill Mitra — shared professional design system
-   Preserves the existing blue / sky-blue brand palette. */
+/* FormFill Mitra — unified forest / ivory design system. */
 :root{
-  --ffm-primary:#1769e8;--ffm-primary-dark:#0d47a1;--ffm-sky:#90caf9;
-  --ffm-ink:#172b4d;--ffm-muted:#64748b;--ffm-line:#dce7f7;
-  --ffm-bg:#f4f8ff;--ffm-surface:#fff;--ffm-soft:#eef5ff;
-  --ffm-shadow:0 10px 30px rgba(25,72,130,.07);
+  --ffm-primary:#245447;--ffm-primary-dark:#183d34;--ffm-sky:#c49a63;
+  --ffm-ink:#202925;--ffm-muted:#68736d;--ffm-line:#e2e4dc;
+  --ffm-bg:#f6f5f0;--ffm-surface:#ffffff;--ffm-soft:#eeefe8;
+  --ffm-shadow:0 10px 30px rgba(31,48,40,.06);
   --ffm-radius:16px;
 }
 html{scroll-behavior:smooth}
@@ -523,3 +522,68 @@ body:has(> main.card) .forgot{color:#23624f!important}
 @media(max-width:760px){
  .navlinks{background:#fffefa!important;border-color:#e4e5dc!important}
 }
+
+
+/* Unified visual reset — intentionally overrides legacy page-level styles. */
+:root{
+ --ffm-primary:#245447;--ffm-primary-dark:#183d34;--ffm-ink:#202925;
+ --ffm-muted:#68736d;--ffm-line:#e2e4dc;--ffm-bg:#f6f5f0;
+ --ffm-surface:#fff;--ffm-soft:#eeefe8;--ffm-gold:#c49a63;
+ --ffm-shadow:0 8px 26px rgba(31,48,40,.055);--ffm-radius:14px;
+ color-scheme:light;
+}
+html,body{background:var(--ffm-bg)!important;color:var(--ffm-ink)!important;font-family:Inter,"DM Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important;line-height:1.55}
+body{margin:0;min-width:320px}
+body *{box-sizing:border-box}
+h1,h2,h3,h4,h5{color:var(--ffm-ink)!important;letter-spacing:-.02em}
+p,small,.muted,.subtitle,.description{color:var(--ffm-muted)}
+a{color:var(--ffm-primary)!important;text-decoration:none}
+a:hover{color:var(--ffm-primary-dark)!important}
+header,.header,.topbar{background:rgba(255,255,255,.96)!important;color:var(--ffm-ink)!important;border-bottom:1px solid var(--ffm-line)!important;box-shadow:0 2px 12px rgba(31,48,40,.045)!important;backdrop-filter:blur(14px)}
+header h1,header h2,header h3,.header h1,.header h2,.header h3{color:var(--ffm-ink)!important}
+.logo,.brand h2,.brand{color:var(--ffm-ink)!important}
+.logo span,.brand span{color:var(--ffm-primary)!important}
+.container,.page,.wrap{width:min(100% - 36px,1200px)!important;margin-left:auto!important;margin-right:auto!important}
+.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.section,.content-card,.feature-card,.profile-card,.catalog-card,.preview{
+ background:var(--ffm-surface)!important;border:1px solid var(--ffm-line)!important;border-radius:var(--ffm-radius)!important;box-shadow:var(--ffm-shadow)!important;color:var(--ffm-ink)!important
+}
+.card,.panel{padding:clamp(16px,2.4vw,24px)}
+button,.btn,.btn-primary,.primary-btn,.submit-btn,.primary,.continue,.add,input[type=submit],.main{
+ min-height:40px!important;max-width:100%;border-radius:9px!important;padding:9px 15px!important;
+ font:650 14px/1.25 Inter,"DM Sans",system-ui,sans-serif!important;box-shadow:none!important;
+ transition:background .16s ease,border-color .16s ease,color .16s ease!important
+}
+button:hover,.btn:hover,.btn-primary:hover,.primary-btn:hover,.submit-btn:hover,.primary:hover,.continue:hover,input[type=submit]:hover{transform:none!important}
+.btn-primary,.primary-btn,.submit-btn,.primary,.continue,input[type=submit],button.primary,.main,.btn:not(.secondary):not(.danger){
+ background:var(--ffm-primary)!important;color:#fff!important;border:1px solid var(--ffm-primary)!important
+}
+.btn-primary:hover,.primary-btn:hover,.submit-btn:hover,.primary:hover,.continue:hover,input[type=submit]:hover,.main:hover{background:var(--ffm-primary-dark)!important}
+.btn-secondary,.secondary-btn,.btn-outline,button.secondary,.secondary,.google{
+ background:#fff!important;color:var(--ffm-ink)!important;border:1px solid var(--ffm-line)!important
+}
+button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{
+ width:100%;min-height:43px;padding:10px 12px!important;border:1px solid #d7dbd2!important;border-radius:9px!important;
+ background:#fff!important;color:var(--ffm-ink)!important;font:400 14px/1.45 Inter,"DM Sans",system-ui,sans-serif!important;box-shadow:none!important
+}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(36,84,71,.13)!important;border-color:var(--ffm-primary)!important}
+label{color:#39463f!important;font-weight:650}
+.notice,.info,.form-info{background:#f0f2eb!important;border-color:#dfe4d9!important;color:#46564d!important}
+.error{background:#fff0ed!important;color:#9f3326!important;border-color:#f1d1ca!important}
+.success{background:#edf5ef!important;color:#285d3b!important}
+.progress,.progress-track{background:#e8e9e2!important}
+.progress-bar,.progress-fill{background:var(--ffm-primary)!important}
+.filter.active,.tab.active{background:var(--ffm-primary)!important;color:#fff!important;border-color:var(--ffm-primary)!important}
+table{width:100%;border-collapse:collapse}
+th{background:#f2f3ed!important;color:#445149!important}
+td,th{border-color:var(--ffm-line)!important}
+img{max-width:100%;height:auto}
+@media(max-width:760px){
+ .container,.page,.wrap{width:calc(100% - 28px)!important;padding-left:0!important;padding-right:0!important}
+ .grid,.catalog-grid,.upload-grid,.profile-grid{grid-template-columns:1fr!important}
+ .card,.panel{padding:16px!important}
+ header,.header,.topbar{padding:12px 14px!important}
+ .buttons,.actions{gap:8px!important}
+ button,.btn,.btn-primary,.primary-btn,.submit-btn,.primary,.continue,input[type=submit]{min-height:40px!important;padding:9px 13px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
