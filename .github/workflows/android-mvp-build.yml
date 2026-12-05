@@ -8,6 +8,7 @@ on:
       - ".github/workflows/android-mvp-build.yml"
   push:
     branches:
+      - main
       - android-autofill-mvp
     paths:
       - "android-app/**"
