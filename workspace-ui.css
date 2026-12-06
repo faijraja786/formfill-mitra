@@ -402,3 +402,59 @@ body:has(> main.card) > main.card:before{
 .ffm-vault-missing strong{display:block;margin-bottom:5px}.ffm-vault-missing ul{padding-left:19px;margin:5px 0}.ffm-vault-missing a{font-weight:800;color:#0f5b50!important}
 .ffm-vault-missing p{margin:0}
 @media(max-width:600px){.fm-account-menu{margin:10px 4px 14px}.ffm-use-vault,.ffm-vault-doc{padding:11px}}
+
+
+/* ENFORCED BRAND PALETTE — keep this at the end of every shared UI stylesheet */
+:root{
+ --ffm-primary:#16B8D0!important;--ffm-primary-dark:#16B8D0!important;
+ --ffm-primary-hover:#16B8D0!important;--ffm-green:#16B8D0!important;
+ --ffm-green-2:#16B8D0!important;--ffm-forest:#E5F8FA!important;
+ --ffm-sky:#BCEFF4!important;--ffm-paper:#F2FAFD!important;
+ --ffm-white:#E5F8FA!important;--ffm-stroke:#BCEFF4!important;
+ --ffm-text:#000!important;--ffm-ink:#000!important;
+ --ffm-sub:#26343B!important;--ffm-muted:#26343B!important;
+ --ffm-bg:#F2FAFD!important;--ffm-surface:#E5F8FA!important;
+ --ffm-soft:#BCEFF4!important;--ffm-line:#BCEFF4!important;
+}
+html,html body,html body *{
+ color:#000!important;
+}
+html body{
+ background:#F2FAFD!important;background-image:none!important;
+}
+html body :is(header,footer,nav,main,section,article,aside,.header,.topbar,.navbar,.app-header,.nav,.ffm-app-header,.ffm-admin-header,.welcome,.welcome-panel,.welcome-banner,.hero,.hero-section,.banner){
+ background:#E5F8FA!important;background-color:#E5F8FA!important;
+ background-image:none!important;color:#000!important;border-color:#BCEFF4!important;
+}
+html body :is(button,input[type=submit],input[type=button],[role=button],.btn,.btn-primary,.btn-success,.btn-green,.btn-save,.success,.primary,.primary-btn,.submit-btn,.continue,.open-btn,.payment-btn,.btn-edit,.btn-delete,.btn-warning,.btn-yellow,.btn-danger,.btn-dark,.logout-btn,.logout,.fm-logout-item,.ffm-shell-bottom button,.header-cta,.menu-toggle,.menu-trigger,.toggle-password){
+ background:#16B8D0!important;background-color:#16B8D0!important;
+ background-image:none!important;color:#000!important;border:1px solid #16B8D0!important;
+ box-shadow:none!important;
+}
+html body :is(.btn-secondary,.secondary,.secondary-btn,.btn-outline,.filter,.icon-btn,.google,.btn-ghost,.back-arrow-btn,.ffm-hero-secondary){
+ background:#BCEFF4!important;background-color:#BCEFF4!important;
+ background-image:none!important;color:#000!important;border:1px solid #BCEFF4!important;
+}
+html body :is(.logo,.brand,.brand-mark,.brand-logo,.site-logo,.site-brand-mark,.ffm-app-header .logo){
+ background:#BCEFF4!important;background-color:#BCEFF4!important;
+ background-image:none!important;color:#000!important;border-color:#16B8D0!important;
+ box-shadow:none!important;
+}
+html body :is(.logo span,.brand span,.site-brand-name strong){color:#16B8D0!important}
+html body :is(.welcome h1,.welcome h2,.welcome p,.welcome small,.ffm-dashboard-hero h1,.ffm-dashboard-hero p){color:#000!important}
+html body :is(a,.vault-manage-link,.ffm-page-eyebrow,.stat-value,.stat-number,.builder-title,.quick-icon,.account-vault-status,.subscription-status,.catalog-tag,.category.active,.filter.active){color:#16B8D0!important}
+html body :is(.badge,.tag,.chip,.pill,.status,.subscription-status,.catalog-tag,.category,.filter,.account-vault-status){
+ background:#BCEFF4!important;background-color:#BCEFF4!important;
+ background-image:none!important;color:#000!important;border-color:#BCEFF4!important;
+}
+html body :is(.progress-fill,.progress-bar,.ffm-sheet-status span,.ffm-sheet-top b,.ffm-caption-check){
+ background:#16B8D0!important;background-color:#16B8D0!important;
+ background-image:none!important;color:#000!important;border-color:#16B8D0!important;
+}
+html body :is(.quick-card,.form-card,.nav-card,.section,.panel,.card,.subscription-box,.forms-list,.builder-item,.doc-item,.account-vault-row,.profile-name,.user-name,.ffm-account-identity,.form-info,.security-notice,.notice,.ffm-catalog-hero,.ffm-applications-hero,.ffm-process-banner,.ffm-vault-hero,.ffm-visual-sheet,.ffm-visual-caption,.ffm-catalog-art-label){
+ background:#E5F8FA!important;background-color:#E5F8FA!important;
+ background-image:none!important;color:#000!important;border-color:#BCEFF4!important;
+ box-shadow:none!important;
+}
+html body svg [stroke]:not([stroke=none]){stroke:#16B8D0!important}
+html body svg [fill]:not([fill=none]){fill:#16B8D0!important}
