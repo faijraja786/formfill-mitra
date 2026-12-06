@@ -53,9 +53,9 @@ class MainActivity : Activity() {
             ComponentName.unflattenFromString(component.trim())?.packageName == packageName
         }
         autofillSetupStatus.text = if (enabled) {
-            "Autofill status: Enabled for Form Fill Mitra. If suggestions do not appear in Chrome, open Chrome Settings > Autofill services and select the other Autofill service."
+            "Android Autofill: Form Fill Mitra is selected. IMPORTANT: Chrome has a separate opt-in. Tap ‘Enable in Chrome’ and choose ‘Autofill using another service’. Then open the portal, tap an applicant field, and select Form Fill Mitra from the suggestion."
         } else {
-            "Autofill status: Not enabled yet. Tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings."
+            "Android Autofill: Not selected yet. First tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings. Then enable it separately in Chrome."
         }
     }
 
@@ -116,7 +116,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     if (isFormFillAutofillEnabled()) {
                         val selectedFormName = payload.optString("formName", "selected service").ifBlank { "selected service" }.take(100)
-                        status.text = "Application received. Autofill is enabled. The official portal will open; sign in if asked, navigate to $selectedFormName, then choose Form Fill Mitra on an applicant field. Review every filled value."
+                        status.text = "Application received. Android Autofill is selected. Chrome must also be set to “Autofill using another service”. On the official form, tap an applicant field and select Form Fill Mitra from the suggestion. Review every filled value."
                         Toast.makeText(this, "Application ready. Opening the citizen service page.", Toast.LENGTH_LONG).show()
                         openExternalPortal(portal)
                     } else {
@@ -176,21 +176,26 @@ class MainActivity : Activity() {
         }
         root.addView(autofillSetupStatus)
         updateAutofillSetupStatus()
-        root.addView(button("Open Chrome for Autofill Settings (optional)") {
-            Toast.makeText(
-                this,
-                "In Chrome, open ⋮ > Settings > Autofill services, then select Autofill using another service if available.",
-                Toast.LENGTH_LONG
-            ).show()
-            val chrome = packageManager.getLaunchIntentForPackage("com.android.chrome")
-            if (chrome != null) {
-                startActivity(chrome)
-            } else {
-                Toast.makeText(this, "Chrome is not installed. Open your browser's Autofill settings manually.", Toast.LENGTH_LONG).show()
+        root.addView(button("Enable Form Fill Mitra in Chrome") {
+            val chromeSettings = Intent(Intent.ACTION_APPLICATION_PREFERENCES).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addCategory(Intent.CATEGORY_APP_BROWSER)
+                addCategory(Intent.CATEGORY_PREFERENCE)
+                setPackage("com.android.chrome")
+            }
+            try {
+                startActivity(chromeSettings)
+            } catch (_: Exception) {
+                Toast.makeText(
+                    this,
+                    "In Chrome open ⋮ > Settings > Autofill services > select ‘Autofill using another service’.",
+                    Toast.LENGTH_LONG
+                ).show()
+                packageManager.getLaunchIntentForPackage("com.android.chrome")?.let { startActivity(it) }
             }
         })
         root.addView(TextView(this).apply {
-            text = "How it works\n1. Upload documents and complete the review on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. Enable Form Fill Mitra in Android Autofill settings. In Chrome, also choose Settings > Autofill services > Autofill using another service.\n4. Open the official portal and choose Form Fill Mitra to fill matching fields together."
+            text = "How it works\n1. Upload documents and complete the review on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. Enable Form Fill Mitra in Android Autofill settings.\n4. In Chrome, open Settings > Autofill services and choose “Autofill using another service”.\n5. On the official form, tap an applicant field and select Form Fill Mitra from the Android Autofill suggestion. Review each filled value."
             textSize = 14f
             setTextColor(0xFF34495E.toInt())
             setPadding(0, dp(18), 0, dp(18))
