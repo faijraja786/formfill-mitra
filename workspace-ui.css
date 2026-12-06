@@ -402,6 +402,3 @@ body:has(> main.card) > main.card:before{
 .ffm-vault-missing strong{display:block;margin-bottom:5px}.ffm-vault-missing ul{padding-left:19px;margin:5px 0}.ffm-vault-missing a{font-weight:800;color:#0f5b50!important}
 .ffm-vault-missing p{margin:0}
 @media(max-width:600px){.fm-account-menu{margin:10px 4px 14px}.ffm-use-vault,.ffm-vault-doc{padding:11px}}
-
-/* Final override: only the five approved brand colours */
-@import url("/ffm-palette.css?v=pastel-global-20261206-2");
