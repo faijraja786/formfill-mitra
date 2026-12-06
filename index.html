@@ -3,212 +3,98 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#EEF8FF">
-<meta name="description" content="FormFill Mitra helps you organize applications, documents and form-filling tasks in one simple workspace.">
-<title>FormFill Mitra | Your forms, made simpler</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="description" content="Form Fill Mitra helps people prepare and organize Indian government form applications.">
+<title>Form Fill Mitra | Government Form Filling Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="professional-ui.css?v=20261206-cyan-old-layout">
+<link rel="stylesheet" href="/ffm-palette.css?v=final-20261206">
 <style>
-:root{--blue:#258fe0;--deep:#173b5b;--ink:#1b2c3d;--muted:#6d7e8e;--line:#e1edf5;--pale:#f3faff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:var(--ink);font-family:"DM Sans",sans-serif}
-a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 44px));margin:auto}
-.topbar{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #edf2f6;background:rgba(255,255,255,.94);position:sticky;top:0;z-index:30;backdrop-filter:blur(12px)}
-.brand{display:flex;align-items:center;gap:10px;font:800 21px Manrope,sans-serif;letter-spacing:-.8px;color:#1d3b56}.brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#8ed4ff,#278fe0);display:grid;place-items:center;color:#fff;font-size:18px;box-shadow:0 5px 13px #258fe033}.brand span{color:#258fe0}
-.navlinks{display:flex;align-items:center;gap:26px;color:#5d7081;font-size:14px;font-weight:650}.navlinks a:hover{color:var(--blue)}
-.navright{display:flex;align-items:center;gap:10px}.small-btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border:1px solid #d8e8f4;border-radius:9px;font-size:13px;font-weight:700;transition:.18s}.small-btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px #1a75b21a}.small-btn.primary{background:#258fe0;color:#fff;border-color:#258fe0}.small-btn.ghost{background:#fff;color:#2c5c7e}
-.menu-toggle{display:none;border:1px solid var(--line);background:#fff;border-radius:9px;width:39px;height:38px;font-size:20px;color:#276c9f}
-.hero{padding:76px 0 62px;background:radial-gradient(ellipse at 80% 18%,#eaf7ff 0,transparent 38%),linear-gradient(180deg,#fbfdff,#fff)}
-.hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:54px;align-items:center}
-.kicker{display:inline-flex;align-items:center;gap:8px;border:1px solid #d9efff;background:#f1faff;color:#237ab5;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.2px}
-.kicker i{width:7px;height:7px;border-radius:50%;background:#30b77a;display:inline-block}
-h1{font:800 clamp(38px,5.2vw,61px)/1.1 Manrope,sans-serif;letter-spacing:-2.5px;color:#183750;margin:19px 0 17px}
-h1 em{font-style:normal;color:#258fe0}.hero-copy{font-size:16px;line-height:1.8;color:#6b7d8e;max-width:520px;margin:0}
-.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}.hero-actions .small-btn{min-height:43px;padding:0 17px}
-.trustline{display:flex;align-items:center;gap:13px;margin-top:25px;color:#7a8b99;font-size:12px}.trust-dots{display:flex}.trust-dots span{width:25px;height:25px;border-radius:50%;border:2px solid white;margin-left:-6px;background:#d6edff;display:grid;place-items:center;font-size:11px}.trust-dots span:first-child{margin-left:0}
-.hero-art{position:relative;min-height:420px}.photo-main{position:absolute;right:12px;top:0;width:75%;height:340px;border-radius:25px;overflow:hidden;box-shadow:0 20px 48px #235b8026;background:#e8f5fc}.photo-main img{width:100%;height:100%;object-fit:cover;display:block}.photo-main:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#0c2f4c70)}
-.float-panel{position:absolute;left:0;bottom:16px;width:57%;background:#fff;border:1px solid #e4edf4;border-radius:16px;padding:16px;box-shadow:0 15px 38px #204e6c1f}
-.float-title{font-size:12px;color:#7b8b98;font-weight:700}.file-row{display:flex;align-items:center;gap:10px;margin-top:12px}.file-icon{width:36px;height:40px;border-radius:8px;background:#e9f6ff;color:#258fe0;display:grid;place-items:center;font-size:18px}.file-meta b{display:block;font-size:12px;color:#28465e}.file-meta small{font-size:10px;color:#82919d}.file-check{margin-left:auto;color:#25a66c;font-weight:800}
-.status-chip{position:absolute;right:0;bottom:42px;border-radius:12px;background:#fff;padding:11px 14px;box-shadow:0 12px 30px #204e6c20;font-size:11px;font-weight:800;color:#237f59}.status-chip span{display:block;color:#8a9aa6;font-weight:500;margin-top:3px}
-.section{padding:70px 0}.section.tint{background:#f6fbff}.section-head{text-align:center;max-width:620px;margin:0 auto 32px}.eyebrow{font-size:11px;color:#258fe0;font-weight:800;text-transform:uppercase;letter-spacing:1.1px}.section-head h2{font:800 clamp(26px,3vw,36px)/1.2 Manrope,sans-serif;color:#1c3d57;letter-spacing:-1.2px;margin:9px 0}.section-head p{font-size:14px;line-height:1.7;color:#7a8996;margin:0}
-.workspace-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;max-width:900px;margin:auto}.workspace{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center;background:#fff;border:1px solid #e1edf5;border-radius:17px;padding:16px;box-shadow:0 7px 24px #1e5a8010;transition:.2s}.workspace:hover{transform:translateY(-3px);border-color:#acd9f7;box-shadow:0 14px 30px #1e5a8018}.workspace img{width:120px;height:128px;object-fit:cover;border-radius:12px}.workspace h3{font:800 17px Manrope,sans-serif;margin:0 0 6px;color:#25455e}.workspace p{font-size:12px;line-height:1.55;color:#7b8995;margin:0 0 13px}.text-link{font-size:12px;font-weight:800;color:#2189d0}.text-link span{font-size:16px;margin-left:4px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}.step{padding:22px;border:1px solid #e2edf5;background:white;border-radius:15px}.step-no{width:31px;height:31px;border-radius:9px;background:#eaf6ff;color:#248bd1;display:grid;place-items:center;font-weight:800;font-size:12px}.step h3{font:800 15px Manrope;margin:14px 0 6px;color:#25445d}.step p{font-size:12px;line-height:1.65;color:#7b8995;margin:0}
-.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.feature{border:1px solid #e3edf4;border-radius:14px;padding:19px;background:#fff}.feature-icon{width:37px;height:37px;border-radius:10px;background:#eff8ff;color:#258fe0;display:grid;place-items:center;font-size:17px}.feature h3{font:800 14px Manrope;color:#294b64;margin:12px 0 5px}.feature p{font-size:12px;line-height:1.6;color:#7d8b97;margin:0}
-.bottom-cta{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:27px 30px;border-radius:17px;background:linear-gradient(110deg,#e9f7ff,#f5fbff);border:1px solid #d8edf9}.bottom-cta h2{font:800 21px Manrope;color:#21445e;margin:0 0 5px}.bottom-cta p{font-size:12px;color:#718493;margin:0}
-.footer{border-top:1px solid #eaf0f5;padding:25px 0;color:#8997a2;font-size:11px}.footer-inner{display:flex;justify-content:space-between;gap:20px;align-items:center}.footer-links{display:flex;gap:18px}
-@media(max-width:800px){.hero{padding:55px 0 45px}.hero-grid{grid-template-columns:1fr;gap:34px}.hero-art{min-height:350px;max-width:540px;width:100%;margin:auto}.photo-main{height:300px}.workspace-grid{grid-template-columns:1fr;max-width:560px}.steps,.feature-grid{grid-template-columns:1fr 1fr}.navlinks{display:none;position:absolute;top:71px;left:0;right:0;background:white;border-bottom:1px solid var(--line);padding:15px 22px;flex-direction:column;align-items:flex-start;gap:16px}.navlinks.open{display:flex}.menu-toggle{display:block}.navright .ghost{display:none}}
-@media(max-width:520px){.wrap{width:min(100% - 30px,1160px)}.topbar{height:64px}.brand{font-size:19px}.hero{padding:43px 0 35px}h1{font-size:39px;letter-spacing:-1.7px}.hero-copy{font-size:14px}.hero-art{min-height:295px}.photo-main{width:82%;height:245px;right:0}.float-panel{width:67%;padding:12px;bottom:0}.status-chip{bottom:23px;font-size:10px}.section{padding:49px 0}.workspace{grid-template-columns:92px 1fr;padding:12px;gap:13px}.workspace img{width:92px;height:108px}.steps,.feature-grid{grid-template-columns:1fr}.bottom-cta{align-items:flex-start;flex-direction:column;padding:21px}.footer-inner{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap}}
-
-/* Professional homepage header and layout */
-.topbar{height:76px;padding:0 0;background:#EEF8FF!important;border-bottom:1px solid #B8BEDD!important;box-shadow:0 4px 18px rgba(184,190,221,.12)!important}
-.topbar-inner{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:28px;width:min(1160px,calc(100% - 44px))!important}
-.site-brand{display:inline-flex;align-items:center;gap:10px;min-width:0;color:#000!important;text-decoration:none!important}
-.site-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#EFC3E6;border:1px solid #B8BEDD;color:#000}
-.site-brand-mark svg{width:25px;height:25px}
-.site-brand-name{font:800 19px/1.1 Manrope,"DM Sans",sans-serif;letter-spacing:-.55px;white-space:nowrap;color:#000}
-.site-brand-name strong{font-weight:800;color:#000}
-.navlinks{display:flex;align-items:center;justify-content:center;gap:clamp(16px,2.4vw,30px);color:#000;font-size:13px;font-weight:700}
-.navlinks a{color:#000!important;text-decoration:none!important;white-space:nowrap}
-.navlinks a:hover{color:#000!important;text-decoration:underline;text-decoration-color:#F0A6CA!important;text-underline-offset:5px}
-.navright{display:flex;align-items:center;justify-content:flex-end;gap:17px}
-.signin-link{font-size:13px;font-weight:700;color:#000!important;text-decoration:none!important}
-.header-cta{min-height:34px!important;padding:7px 13px!important;font-size:12px!important;border-radius:9px!important;white-space:nowrap}
-.menu-toggle{display:none!important}
-@media(max-width:760px){
- .topbar{height:66px}
- .topbar-inner{grid-template-columns:1fr auto;gap:10px;width:calc(100% - 28px)!important}
- .navlinks{display:none}
- .site-brand-mark{width:34px;height:34px}
- .site-brand-name{font-size:17px}
- .navright{gap:12px}
-}
-@media(max-width:390px){.site-brand-name{font-size:15px}.site-brand-mark{width:31px;height:31px}.navright{gap:8px}.header-cta{padding:6px 10px!important;font-size:11px!important}}
-
-</style>
-
-<style id="ffm-cyan-home-theme">
-:root{color-scheme:light;--blue:#34F6F2;--deep:#000;--ink:#000;--muted:#000;--line:#78E3FD;--pale:#EEF8FF}
-html,body{background:#EEF8FF!important;color:#000!important}
-body *{color:#000}
-.topbar{background:#D1F5FF!important;border-color:#78E3FD!important}
-.brand{display:none!important}
-.navlinks a,.navlinks a:hover,.text-link,.footer-links a{color:#000!important}
-.small-btn.primary,.menu-toggle{background:#34F6F2!important;color:#000!important;border:1px solid #34F6F2!important;box-shadow:none!important}
-.small-btn.ghost{background:#78E3FD!important;color:#000!important;border:1px solid #78E3FD!important}
-.hero{background:linear-gradient(120deg,#EEF8FF 0%,#D1F5FF 55%,#EEF8FF 100%)!important}
-.kicker,.eyebrow{background:#D1F5FF!important;color:#000!important;border-color:#78E3FD!important}
-.kicker i{background:#34F6F2!important}
-h1,h2,h3,h4,p,small,b,strong,em{color:#000!important}
-h1 em{color:#000!important}
-.workspace,.feature,.step,.bottom-cta,.float-panel,.status-chip,.file-row{background:#D1F5FF!important;color:#000!important;border-color:#78E3FD!important}
-.workspace img{border-radius:12px}
-.file-icon,.feature-icon,.step-no{background:#78E3FD!important;color:#000!important}
-.file-check{color:#000!important}
-.section.tint{background:#D1F5FF!important}
-.bottom-cta{background:linear-gradient(110deg,#D1F5FF,#EEF8FF)!important}
-.footer{background:#EEF8FF!important;border-color:#78E3FD!important}
-.navlinks.open{background:#D1F5FF!important;border-color:#78E3FD!important}
-.menu-toggle{width:42px!important;height:42px!important;border-radius:50%!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:0!important}
-.menu-toggle:before,.menu-toggle:after{content:"";display:block;width:17px;height:2px;background:#000;position:absolute}
-.menu-toggle:before{transform:translateY(-4px)}
-.menu-toggle:after{transform:translateY(4px)}
-.menu-toggle{position:relative}
-@media(max-width:820px){.navlinks{background:#D1F5FF!important}.navlinks a{color:#000!important}}
-
-/* Keep the homepage canvas uniformly very light blue */
-html,body,.topbar,.hero,.section,.section.tint,.footer{background:#EEF8FF!important;background-color:#EEF8FF!important}
-.workspace,.feature,.step,.bottom-cta,.float-panel,.status-chip{background:#D1F5FF!important;border-color:#78E3FD!important}
-</style>
-
-<style id="ffm-home-3d-final">
-/* Homepage-only palette and 3D treatment. Black is reserved for readable text. */
-html,body.home-page{background:#EEF8FF!important;background-color:#EEF8FF!important;color:#000!important}
-body.home-page{overflow-x:hidden;perspective:1400px}
-body.home-page *{color:#000!important}
-body.home-page :is(header,main,footer,section,nav,.topbar,.hero,.section,.section.tint,.footer,.wrap,.hero-grid,.hero-art,.workspace-grid,.steps,.feature-grid){background-color:#EEF8FF!important}
-body.home-page .topbar{background:rgba(238,248,255,.96)!important;border-bottom:1px solid #B8BEDD!important;box-shadow:0 8px 24px rgba(184,190,221,.18)!important;backdrop-filter:blur(16px)}
-body.home-page .hero{position:relative;isolation:isolate;background:radial-gradient(ellipse at 78% 20%,rgba(240,166,202,.34),transparent 36%),radial-gradient(ellipse at 18% 80%,rgba(239,195,230,.5),transparent 40%),#EEF8FF!important}
-body.home-page .hero:before{content:"";position:absolute;z-index:-1;width:330px;height:330px;right:3%;top:7%;border-radius:50%;background:radial-gradient(circle,rgba(240,166,202,.28),rgba(184,190,221,.12) 58%,transparent 72%);filter:blur(3px)}
-body.home-page .hero-grid{perspective:1200px}
-body.home-page .hero-art{transform-style:preserve-3d;perspective:1100px;min-height:455px}
-body.home-page .photo-main{transform:rotateY(-9deg) rotateX(4deg) translateZ(24px);transform-style:preserve-3d;border:1px solid #B8BEDD!important;background:#F0E6EF!important;box-shadow:24px 28px 45px rgba(184,190,221,.32),-8px -8px 22px rgba(255,255,255,.8)!important;transition:transform .45s ease,box-shadow .45s ease}
-body.home-page .hero-art:hover .photo-main{transform:rotateY(-4deg) rotateX(1deg) translateZ(42px) translateY(-5px);box-shadow:30px 36px 55px rgba(184,190,221,.38)!important}
-body.home-page .photo-main:after{background:linear-gradient(180deg,transparent 55%,rgba(239,195,230,.28))!important}
-body.home-page .float-panel{transform:translateZ(75px) rotateY(7deg) rotateX(2deg);background:#F0E6EF!important;border:1px solid #B8BEDD!important;box-shadow:0 25px 42px rgba(184,190,221,.34)!important;backdrop-filter:blur(12px)}
-body.home-page .status-chip{transform:translateZ(95px) rotateY(-8deg);background:#EFC3E6!important;border:1px solid #B8BEDD!important;box-shadow:0 18px 35px rgba(184,190,221,.3)!important}
-body.home-page .workspace,body.home-page .step,body.home-page .feature{background:#F0E6EF!important;border:1px solid #B8BEDD!important;box-shadow:0 12px 26px rgba(184,190,221,.18)!important;transform:translateZ(0);transition:transform .28s ease,box-shadow .28s ease}
-body.home-page .workspace:hover{transform:translateY(-8px) rotateX(2deg) rotateY(-1deg);box-shadow:0 22px 36px rgba(184,190,221,.3)!important;background:#F0E6EF!important}
-body.home-page .step:hover,body.home-page .feature:hover{transform:translateY(-5px);box-shadow:0 18px 30px rgba(184,190,221,.26)!important}
-body.home-page .bottom-cta{background:linear-gradient(120deg,#F0E6EF,#EFC3E6)!important;border:1px solid #B8BEDD!important;box-shadow:0 14px 30px rgba(184,190,221,.2)!important}
-body.home-page .small-btn.primary,body.home-page .header-cta{background:#F0A6CA!important;border:1px solid #B8BEDD!important;box-shadow:0 7px 0 rgba(184,190,221,.45),0 12px 22px rgba(184,190,221,.2)!important;transition:transform .2s ease,box-shadow .2s ease}
-body.home-page .small-btn.primary:hover,body.home-page .header-cta:hover{transform:translateY(-3px);box-shadow:0 10px 0 rgba(184,190,221,.35),0 17px 26px rgba(184,190,221,.25)!important}
-body.home-page .small-btn.ghost{background:#B8BEDD!important;border-color:#B8BEDD!important}
-body.home-page .site-brand-mark{background:#EFC3E6!important;box-shadow:0 8px 18px rgba(184,190,221,.25)!important}
-body.home-page .kicker,body.home-page .eyebrow,body.home-page .step-no,body.home-page .feature-icon{background:#EFC3E6!important;border-color:#B8BEDD!important}
-body.home-page .file-icon,body.home-page .trust-dots span{background:#B8BEDD!important;border-color:#EEF8FF!important}
-body.home-page .footer{border-top:1px solid #B8BEDD!important}
-body.home-page img{filter:saturate(.88);}
-/* Hard guard against legacy dark/cyan inline and stylesheet surfaces on this page. */
-body.home-page :is(.topbar,.hero,.section,.section.tint,.footer,.workspace,.step,.feature,.float-panel,.status-chip,.bottom-cta,.photo-main,.file-icon,.feature-icon,.step-no,.kicker,.eyebrow,.site-brand-mark,.small-btn,.header-cta){background-image:none!important}
-@media(max-width:800px){
- body.home-page .hero-art{min-height:365px;perspective:900px}
- body.home-page .photo-main{transform:rotateY(-5deg) rotateX(3deg) translateZ(16px)}
- body.home-page .float-panel{transform:translateZ(48px) rotateY(4deg)}
- body.home-page .status-chip{transform:translateZ(58px) rotateY(-5deg)}
-}
-@media(prefers-reduced-motion:reduce){body.home-page *{transition:none!important;animation:none!important}}
-</style>
-
-<link rel="stylesheet" href="/ffm-palette.css?v=coolors-34f6f2-20261206-3">
-
-<style id="ffm-final-home-fix">
-:root{--ffm-turquoise:#34F6F2;--ffm-sky:#78E3FD;--ffm-pale:#D1F5FF;--ffm-bg:#EEF8FF;--ffm-black:#000}
-html,body.home-page{background:#EEF8FF!important;color:#000!important}
-body.home-page *{color:#000!important}
-body.home-page :is(header,main,footer,section,.topbar,.hero,.section,.section.tint,.footer){background-color:#EEF8FF!important}
-body.home-page .topbar{border-color:#78E3FD!important;box-shadow:0 8px 24px rgba(52,246,242,.16)!important}
-body.home-page .site-brand-logo{display:block;width:210px;height:56px;object-fit:contain}
-body.home-page .site-brand-mark{display:none!important}
-body.home-page .site-brand-name{display:none!important}
-body.home-page .hero{background:radial-gradient(ellipse at 78% 18%,rgba(52,246,242,.30),transparent 38%),radial-gradient(ellipse at 20% 80%,rgba(120,227,253,.45),transparent 42%),#EEF8FF!important}
-body.home-page .hero:before{background:radial-gradient(circle,rgba(52,246,242,.26),rgba(120,227,253,.16) 58%,transparent 72%)!important}
-body.home-page .photo-main,body.home-page .float-panel,body.home-page .status-chip,body.home-page .workspace,body.home-page .step,body.home-page .feature,body.home-page .bottom-cta{background:#D1F5FF!important;border:1px solid #78E3FD!important}
-body.home-page .photo-main{box-shadow:18px 22px 42px rgba(52,246,242,.18),-7px -7px 20px rgba(255,255,255,.9)!important}
-body.home-page .float-panel,body.home-page .status-chip{box-shadow:0 18px 36px rgba(52,246,242,.18)!important}
-body.home-page .workspace:hover,body.home-page .step:hover,body.home-page .feature:hover{background:#D1F5FF!important;border-color:#34F6F2!important;box-shadow:0 18px 32px rgba(52,246,242,.2)!important}
-body.home-page .kicker,body.home-page .eyebrow,body.home-page .step-no,body.home-page .feature-icon,body.home-page .file-icon,body.home-page .trust-dots span{background:#78E3FD!important;border-color:#34F6F2!important}
-body.home-page .plain-nav-link{display:inline-flex;align-items:center;gap:7px;color:#000!important;background:transparent!important;border:0!important;border-radius:0!important;padding:5px 0!important;min-height:0!important;font-size:14px;font-weight:800;text-decoration:underline;text-decoration-color:#34F6F2;text-decoration-thickness:2px;text-underline-offset:6px;box-shadow:none!important}
-body.home-page .plain-nav-link:hover{color:#000!important;text-decoration-color:#78E3FD;transform:translateY(-1px)}
-body.home-page .hero-actions{display:flex;gap:24px;align-items:center}
-body.home-page .small-btn,body.home-page .header-cta{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important}
-body.home-page .navlinks a,body.home-page .signin-link,body.home-page .footer-links a{color:#000!important}
-body.home-page .navlinks a:hover{color:#000!important;text-decoration-color:#34F6F2!important}
-body.home-page .menu-toggle{display:none!important}
-body.home-page .section.tint{background:#EEF8FF!important}
-body.home-page .bottom-cta{background:linear-gradient(120deg,#D1F5FF,#EEF8FF)!important}
-body.home-page .footer{border-color:#78E3FD!important}
-@media(max-width:800px){body.home-page .topbar-inner{grid-template-columns:1fr auto!important}body.home-page .site-brand-logo{width:184px;height:50px}body.home-page .navlinks{display:none!important}body.home-page .hero-actions{gap:18px;flex-wrap:wrap}}
-@media(max-width:390px){body.home-page .site-brand-logo{width:158px;height:44px}body.home-page .header-cta{font-size:12px!important}}
+:root{--turquoise:#34F6F2;--sky:#78E3FD;--pale:#D1F5FF;--bg:#EEF8FF;--black:#000}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--black);font-family:"DM Sans",sans-serif;overflow-x:hidden}
+a{color:var(--black);text-decoration:none}
+.wrap{width:min(1160px,calc(100% - 44px));margin:auto}
+.topbar{height:76px;display:flex;align-items:center;background:var(--bg);border-bottom:1px solid var(--sky);position:sticky;top:0;z-index:20}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand-logo{display:block;width:220px;height:60px;object-fit:contain}
+.navlinks{display:flex;align-items:center;gap:28px}
+.navlinks a,.signin-link{font-size:13px;font-weight:700;text-decoration:underline;text-decoration-color:var(--turquoise);text-underline-offset:5px}
+.navlinks a:hover,.signin-link:hover,.text-link:hover{ text-decoration-color:var(--sky);text-decoration-thickness:3px}
+.hero{position:relative;isolation:isolate;padding:76px 0 66px;background:radial-gradient(ellipse at 80% 20%,var(--pale),transparent 38%),linear-gradient(120deg,var(--bg),var(--pale),var(--bg))}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.kicker{display:inline-block;background:var(--pale);border:1px solid var(--sky);border-radius:30px;padding:8px 13px;font-size:12px;font-weight:800}
+h1{font:800 clamp(39px,5vw,62px)/1.08 Manrope,sans-serif;letter-spacing:-2px;margin:20px 0 15px}
+.hero-copy{font-size:16px;line-height:1.8;max-width:540px;margin:0}
+.hero-links{display:flex;gap:25px;flex-wrap:wrap;margin-top:27px}
+.text-link{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:14px;text-decoration:underline;text-decoration-color:var(--turquoise);text-decoration-thickness:2px;text-underline-offset:6px;padding:5px 0}
+.hero-art{position:relative;min-height:420px;perspective:1100px}
+.art-orb{position:absolute;width:330px;height:330px;border-radius:50%;right:8%;top:8%;background:radial-gradient(circle at 35% 30%,var(--turquoise),var(--sky) 55%,var(--pale));box-shadow:24px 28px 50px rgba(52,246,242,.24);transform:translateZ(-30px)}
+.art-paper{position:absolute;right:10%;top:8%;width:66%;height:300px;border-radius:22px;background:var(--pale);border:1px solid var(--sky);box-shadow:18px 24px 42px rgba(52,246,242,.2);transform:rotateY(-13deg) rotateX(5deg) translateZ(45px);padding:28px}
+.paper-head{font:800 18px Manrope;margin-bottom:20px}
+.paper-line{height:11px;background:var(--sky);border-radius:10px;margin:15px 0;width:90%}
+.paper-line.short{width:62%}
+.paper-check{display:flex;align-items:center;gap:13px;margin:15px 0;font-weight:700;font-size:13px}
+.check{width:24px;height:24px;border:2px solid var(--turquoise);border-radius:7px;background:var(--bg);display:grid;place-items:center}
+.art-card{position:absolute;left:0;bottom:16px;width:56%;padding:18px;background:var(--pale);border:1px solid var(--sky);border-radius:17px;box-shadow:0 20px 38px rgba(52,246,242,.22);transform:rotateY(8deg) translateZ(75px)}
+.art-card strong{display:block;font:800 14px Manrope;margin-bottom:8px}
+.art-card p{font-size:12px;line-height:1.6;margin:0}
+.section{padding:70px 0;background:var(--bg)}
+.section-head{text-align:center;max-width:650px;margin:0 auto 32px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.section-head h2{font:800 clamp(27px,3vw,37px)/1.2 Manrope;margin:10px 0}
+.section-head p{font-size:14px;line-height:1.7;margin:0}
+.workspace-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;max-width:920px;margin:auto}
+.workspace{display:grid;grid-template-columns:128px 1fr;gap:18px;align-items:center;background:var(--pale);border:1px solid var(--sky);border-radius:18px;padding:17px;box-shadow:0 12px 26px rgba(52,246,242,.14);transition:transform .25s,box-shadow .25s}
+.workspace:hover{transform:translateY(-7px) rotateX(2deg);box-shadow:0 22px 34px rgba(52,246,242,.22)}
+.workspace img{width:128px;height:132px;object-fit:cover;border-radius:12px;border:1px solid var(--sky)}
+.workspace h3,.step h3,.feature h3{font:800 16px Manrope;margin:0 0 7px}
+.workspace p,.step p,.feature p{font-size:12px;line-height:1.65;margin:0 0 12px}
+.steps,.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.step,.feature{background:var(--pale);border:1px solid var(--sky);border-radius:16px;padding:22px;transition:transform .25s,box-shadow .25s}
+.step:hover,.feature:hover{transform:translateY(-5px);box-shadow:0 16px 28px rgba(52,246,242,.17)}
+.step-no,.feature-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--sky);border:1px solid var(--turquoise);font-weight:800}
+.step h3,.feature h3{margin-top:14px}
+.cta{padding:27px 30px;border-radius:18px;background:linear-gradient(110deg,var(--pale),var(--bg));border:1px solid var(--sky);display:flex;justify-content:space-between;align-items:center;gap:20px;box-shadow:0 12px 26px rgba(52,246,242,.12)}
+.cta h2{font:800 21px Manrope;margin:0 0 6px}
+.cta p{font-size:12px;margin:0}
+.footer{padding:25px 0;border-top:1px solid var(--sky);font-size:11px}
+.footer-inner{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.footer-links{display:flex;gap:18px}
+@media(max-width:800px){.hero{padding:52px 0}.hero-grid{grid-template-columns:1fr;gap:25px}.hero-art{min-height:350px;max-width:520px;width:100%;margin:auto}.art-paper{height:260px}.workspace-grid{grid-template-columns:1fr;max-width:570px}.steps,.feature-grid{grid-template-columns:1fr 1fr}.brand-logo{width:190px;height:54px}.navlinks{gap:14px}}
+@media(max-width:560px){.wrap{width:calc(100% - 30px)}.topbar{height:66px}.brand-logo{width:158px;height:48px}.navlinks{display:none}.hero{padding:42px 0}.hero-art{min-height:300px}.art-orb{width:245px;height:245px}.art-paper{width:72%;height:225px;padding:20px;right:4%}.art-card{width:67%;padding:14px}.workspace{grid-template-columns:96px 1fr;padding:12px;gap:12px}.workspace img{width:96px;height:110px}.steps,.feature-grid{grid-template-columns:1fr}.section{padding:48px 0}.cta,.footer-inner{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
-<body class="home-page">
-<header class="topbar">
-  <div class="wrap topbar-inner">
-    <a class="site-brand" href="index.html" aria-label="FormFill Mitra home">
-      <img class="site-brand-logo" src="/assets/form-fill-mitra-logo.svg" alt="Form Fill Mitra" width="210" height="56">
-    </a>
-    <nav class="navlinks" id="navlinks" aria-label="Main navigation">
-      <a href="#workspaces">Workspaces</a><a href="#how-it-works">How it works</a><a href="#features">Features</a>
-    </nav>
-    <div class="navright"><a class="signin-link" href="personal-login.html">Sign in</a><a class="plain-nav-link header-cta" href="#workspaces">Get started <span aria-hidden="true">→</span></a></div>
-  </div>
-</header>
+<body>
+<header class="topbar"><div class="wrap topbar-inner">
+<a href="/" aria-label="Form Fill Mitra home"><img class="brand-logo" src="/assets/form-fill-mitra-logo.svg" alt="Form Fill Mitra"></a>
+<nav class="navlinks" aria-label="Main navigation"><a href="#workspaces">Workspaces</a><a href="#how-it-works">How it works</a><a href="#features">Features</a></nav>
+<a class="signin-link" href="/personal-login.html">Sign in <span aria-hidden="true">→</span></a>
+</div></header>
 <main>
 <section class="hero"><div class="wrap hero-grid">
-<div><span class="kicker"><i></i> A simpler way to handle applications</span>
-<h1>Forms made easier.<br><em>Life made simpler.</em></h1>
-<p class="hero-copy">Keep your application details and documents organized, prepare forms with less repetitive work, and review everything before you continue to the official portal.</p>
-<div class="hero-actions"><a class="plain-nav-link hero-text-link" href="#workspaces">Explore workspaces <span aria-hidden="true">→</span></a><a class="plain-nav-link hero-text-link" href="#how-it-works">See how it works <span aria-hidden="true">→</span></a></div>
-<div class="trustline"><div class="trust-dots"><span>✓</span><span>▤</span><span>↗</span></div><span>Organized applications · Clear review · You stay in control</span></div>
+<div><span class="kicker">Indian Government Form Filling Assistant</span>
+<h1>Government forms,<br>made <span>simpler.</span></h1>
+<p class="hero-copy">Prepare your application details, keep important documents organized, and review everything before continuing to the official government portal.</p>
+<div class="hero-links"><a class="text-link" href="#workspaces">Get started <span aria-hidden="true">→</span></a><a class="text-link" href="#how-it-works">How it works <span aria-hidden="true">→</span></a></div>
 </div>
-<div class="hero-art" aria-label="Organized paperwork and digital application workspace">
-<div class="photo-main"><img src="https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1000&q=85" alt="Neatly arranged paperwork on a desk"></div>
-<div class="float-panel"><div class="float-title">YOUR APPLICATION WORKSPACE</div><div class="file-row"><div class="file-icon">▤</div><div class="file-meta"><b>Application details</b><small>Reviewed and organized</small></div><span class="file-check">✓</span></div><div class="file-row"><div class="file-icon">▧</div><div class="file-meta"><b>Supporting documents</b><small>Ready for your review</small></div><span class="file-check">✓</span></div></div>
-<div class="status-chip">✓ Review checklist<span>Check before official submission</span></div>
-</div>
-</div></section>
-<section class="section tint" id="workspaces"><div class="wrap"><div class="section-head"><span class="eyebrow">Choose your workspace</span><h2>Made for the way you work</h2><p>Whether you are managing your own applications or helping clients, start with a workspace that fits your needs.</p></div>
-<div class="workspace-grid">
-<article class="workspace"><img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80" alt="Person organizing work at a laptop"><div><h3>Personal Workspace</h3><p>Keep your applications, saved details and document checklist together.</p><a class="text-link" href="personal-login.html">Open personal workspace <span>→</span></a></div></article>
-<article class="workspace"><img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=500&q=80" alt="Small team collaborating at a desk"><div><h3>Professional Workspace</h3><p>Organize client applications and keep service work moving smoothly.</p><a class="text-link" href="professional-login.html">Open professional workspace <span>→</span></a></div></article>
+<div class="hero-art" aria-label="Three-dimensional application form illustration">
+<div class="art-orb"></div><div class="art-paper"><div class="paper-head">Application checklist</div><div class="paper-check"><span class="check">✓</span> Applicant details</div><div class="paper-check"><span class="check">✓</span> Required documents</div><div class="paper-check"><span class="check">✓</span> Review information</div><div class="paper-line"></div><div class="paper-line short"></div></div>
+<div class="art-card"><strong>Ready for your review</strong><p>Check your details before moving to the official service website.</p></div>
 </div></div></section>
-<section class="section" id="how-it-works"><div class="wrap"><div class="section-head"><span class="eyebrow">A clear process</span><h2>From details to final review</h2><p>A guided flow helps you stay organized at every stage. Official submission and verification remain under your control.</p></div>
-<div class="steps"><article class="step"><span class="step-no">01</span><h3>Choose an application</h3><p>Find the form or service you need and check its instructions and official website.</p></article><article class="step"><span class="step-no">02</span><h3>Add details and documents</h3><p>Enter the required information and add only the supporting documents requested for that application.</p></article><article class="step"><span class="step-no">03</span><h3>Review before continuing</h3><p>Check your information, then continue to the official portal for any required verification and submission.</p></article></div>
+<section class="section" id="workspaces"><div class="wrap"><div class="section-head"><span class="eyebrow">Choose your workspace</span><h2>Made for the way you work</h2><p>Choose the workspace that matches your application needs.</p></div>
+<div class="workspace-grid">
+<article class="workspace"><img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80" alt="Person working at a laptop"><div><h3>Personal Workspace</h3><p>Manage your applications, personal details and supporting documents.</p><a class="text-link" href="/personal-login.html">Open personal workspace →</a></div></article>
+<article class="workspace"><img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=500&q=80" alt="Team collaborating at a desk"><div><h3>Professional Workspace</h3><p>Organize client applications and keep service tasks together.</p><a class="text-link" href="/professional-login.html">Open professional workspace →</a></div></article>
+</div></div></section>
+<section class="section" id="how-it-works"><div class="wrap"><div class="section-head"><span class="eyebrow">Simple three-step process</span><h2>From document to official portal</h2><p>Prepare and review your details, then complete any required verification on the official website.</p></div>
+<div class="steps"><article class="step"><span class="step-no">01</span><h3>Upload a document</h3><p>Add the document or photo needed to prepare your application.</p></article><article class="step"><span class="step-no">02</span><h3>Review your details</h3><p>Check extracted information and fill in only the important missing details.</p></article><article class="step"><span class="step-no">03</span><h3>Continue to the portal</h3><p>Open the official service portal. CAPTCHA, OTP, payment and final submission remain in your control.</p></article></div>
 </div></section>
-<section class="section tint" id="features"><div class="wrap"><div class="section-head"><span class="eyebrow">Useful tools, thoughtfully arranged</span><h2>Everything stays organized</h2><p>Simple tools to reduce confusion and make application preparation easier.</p></div>
-<div class="feature-grid"><article class="feature"><div class="feature-icon">▤</div><h3>Application tracking</h3><p>Keep your application progress and important details easy to find.</p></article><article class="feature"><div class="feature-icon">▧</div><h3>Document organization</h3><p>Keep supporting documents grouped with the application they belong to.</p></article><article class="feature"><div class="feature-icon">✓</div><h3>Review checklist</h3><p>Review information before opening the relevant official service website.</p></article></div>
+<section class="section" id="features"><div class="wrap"><div class="section-head"><span class="eyebrow">Useful tools</span><h2>Stay organized at every step</h2><p>Clear application preparation without unnecessary steps.</p></div>
+<div class="feature-grid"><article class="feature"><div class="feature-icon">01</div><h3>Document organization</h3><p>Keep the documents needed for each application easy to find.</p></article><article class="feature"><div class="feature-icon">02</div><h3>Clear review</h3><p>Review important details before continuing to the official portal.</p></article><article class="feature"><div class="feature-icon">03</div><h3>Official portal control</h3><p>Complete verification and final submission directly on the official website.</p></article></div>
 </div></section>
-<section class="section"><div class="wrap"><div class="bottom-cta"><div><h2>Ready to get your paperwork organized?</h2><p>Choose a workspace and start with the application you need.</p></div><a class="plain-nav-link" href="#workspaces">Choose workspace <span aria-hidden="true">→</span></a></div></div></section>
+<section class="section"><div class="wrap"><div class="cta"><div><h2>Ready to organize your application?</h2><p>Choose a workspace and begin with the service you need.</p></div><a class="text-link" href="#workspaces">Choose workspace →</a></div></div></section>
 </main>
-<footer class="footer"><div class="wrap footer-inner"><span>© 2026 FormFill Mitra. All rights reserved.</span><div class="footer-links"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="contact.html">Contact</a></div></div></footer>
-
+<footer class="footer"><div class="wrap footer-inner"><span>© 2026 Form Fill Mitra. All rights reserved.</span><div class="footer-links"><a href="/about.html">About</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></div></div></footer>
 </body></html>
