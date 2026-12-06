@@ -46,8 +46,13 @@ class FormFillAutofillService : AutofillService() {
             }
 
             val fields = mutableListOf<Triple<AutofillId, AutofillValue, String>>()
+            val htmlLabels = mutableMapOf<String, String>()
             for (i in 0 until structure.windowNodeCount) {
-                collectFields(structure.getWindowNodeAt(i).rootViewNode, pending, profile, fields)
+                val root = structure.getWindowNodeAt(i).rootViewNode
+                collectHtmlLabels(root, htmlLabels)
+            }
+            for (i in 0 until structure.windowNodeCount) {
+                collectFields(structure.getWindowNodeAt(i).rootViewNode, pending, profile, htmlLabels, fields)
             }
             if (fields.isEmpty()) {
                 callback.onSuccess(null)
@@ -72,19 +77,40 @@ class FormFillAutofillService : AutofillService() {
         node: AssistStructure.ViewNode,
         payload: JSONObject?,
         profile: UserProfile,
+        htmlLabels: Map<String, String>,
         output: MutableList<Triple<AutofillId, AutofillValue, String>>
     ) {
         val id = node.autofillId
         if (id != null) {
-            val text = valueForNode(node, payload, profile)
+            val text = valueForNode(node, payload, profile, htmlLabels)
             val value = text?.takeIf { it.isNotBlank() }?.let { toAutofillValue(node, it) }
             if (value != null && output.none { it.first == id }) {
                 output.add(Triple(id, value, text))
             }
         }
         for (i in 0 until node.childCount) {
-            collectFields(node.getChildAt(i), payload, profile, output)
+            collectFields(node.getChildAt(i), payload, profile, htmlLabels, output)
         }
+    }
+
+    // Chrome may expose a web form's visible label as a separate HTML <label>
+    // node rather than on the input itself. Build a local label index first.
+    private fun collectHtmlLabels(node: AssistStructure.ViewNode, labels: MutableMap<String, String>) {
+        val html = node.htmlInfo
+        if (html?.tag?.equals("label", ignoreCase = true) == true) {
+            val target = html.attributes.firstOrNull { it.first.equals("for", ignoreCase = true) }?.second
+            val labelText = collectNodeText(node).trim()
+            if (!target.isNullOrBlank() && labelText.isNotBlank()) {
+                labels[target] = labelText
+            }
+        }
+        for (i in 0 until node.childCount) collectHtmlLabels(node.getChildAt(i), labels)
+    }
+
+    private fun collectNodeText(node: AssistStructure.ViewNode): String {
+        val own = node.text?.toString().orEmpty()
+        val children = (0 until node.childCount).joinToString(" ") { collectNodeText(node.getChildAt(it)) }
+        return listOf(own, children).filter { it.isNotBlank() }.joinToString(" ")
     }
 
     private fun toAutofillValue(node: AssistStructure.ViewNode, value: String): AutofillValue? {
@@ -128,7 +154,8 @@ class FormFillAutofillService : AutofillService() {
     private fun valueForNode(
         node: AssistStructure.ViewNode,
         payload: JSONObject?,
-        profile: UserProfile
+        profile: UserProfile,
+        htmlLabels: Map<String, String>
     ): String? {
         val rawHints = node.autofillHints?.toList().orEmpty()
         val clues = buildString {
@@ -145,6 +172,15 @@ class FormFillAutofillService : AutofillService() {
             append(node.text?.toString() ?: "")
             append(" ")
             append(node.webDomain ?: "")
+            append(" ")
+            // Resolve HTML <label for="..."> text against this input's id/name.
+            node.htmlInfo?.attributes?.forEach { attribute ->
+                if (attribute.first.equals("id", true) || attribute.first.equals("name", true)) {
+                    append(htmlLabels[attribute.second] ?: "")
+                    append(" ")
+                }
+            }
+            append(htmlLabels[node.idEntry ?: ""] ?: "")
             append(" ")
             // Chrome exposes many web-form labels and field names through HtmlInfo.
             // Include those attributes so the reviewed field definitions can match them.
