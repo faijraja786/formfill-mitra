@@ -1942,21 +1942,29 @@ async function requestGeminiDocumentWithFallback(apiKey, primaryModel, prompt, f
   const models = [...new Set([String(primaryModel || "").trim(), fallbackModel].filter(Boolean))];
   let lastResponse = null;
   let lastModel = models[0] || primaryModel;
-  // One request per model: avoid fixed retry sleeps that make an already slow OCR flow slower.
+  let lastNetworkError = null;
+  // Try the fallback model after transient provider/network failures, without fixed retry sleeps.
   for (const modelName of models) {
     lastModel = modelName;
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelName) + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [
-          { text: prompt },
-          { inlineData: { mimeType: file.mimetype, data: file.buffer.toString("base64") } }
-        ]}],
-        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096 }
-      }),
-      signal: AbortSignal.timeout(45000)
-    });
+    let response;
+    try {
+      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelName) + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [
+            { text: prompt },
+            { inlineData: { mimeType: file.mimetype, data: file.buffer.toString("base64") } }
+          ]}],
+          generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096 }
+        }),
+        signal: AbortSignal.timeout(45000)
+      });
+    } catch (error) {
+      lastNetworkError = error;
+      console.warn("Gemini document model request failed before an HTTP response:", modelName, error.name || "NetworkError");
+      continue;
+    }
     lastResponse = response;
     if (response.ok) return { response, modelUsed: modelName };
     if (response.status === 400) {
@@ -1974,6 +1982,7 @@ async function requestGeminiDocumentWithFallback(apiKey, primaryModel, prompt, f
     }
     if (![404, 429, 500, 502, 503, 504].includes(response.status)) return { response, modelUsed: modelName };
   }
+  if (!lastResponse && lastNetworkError) throw lastNetworkError;
   return { response: lastResponse, modelUsed: lastModel };
 }
 
