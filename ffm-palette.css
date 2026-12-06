@@ -1,32 +1,21 @@
-/* Form Fill Mitra — exact approved pastel palette, loaded last on every page */
-:root{color-scheme:light!important;--ffm-lavender:#9C89B8;--ffm-pink:#F0A6CA;--ffm-lilac:#EFC3E6;--ffm-paper:#F0E6EF;--ffm-border:#B8BEDD;--ffm-ink:#000000}
-html,body{min-height:100%;background:#F0E6EF!important;background-color:#F0E6EF!important;color:#000000!important;color-scheme:light!important}
-html body *{color:#000000!important;border-color:#B8BEDD!important;background-color:transparent!important}
-html body :is(header,footer,nav,main,section,article,aside,.header,.topbar,.navbar,.app-header,.hero,.hero-section,.section,.container,.wrap,.page,.page-shell,.page-content,.main-content,.dashboard,.workspace-main,.content,.content-wrap,.site-main,.welcome,.welcome-panel,.banner,.hero-banner,.admin-header,.ffm-app-header,.ffm-admin-header,.fm-drawer,.admin-drawer,.drawer,.fm-overlay){background-color:#F0E6EF!important;color:#000000!important}
-html body :is(.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.empty-state,.workspace-card,.step-card,.service-card,.info-card,.upload-card,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu,.builder,.doc-row,.notice,.float-panel,.tile,.application-card,.document-card,.doc-item,.subscription-box,.file-row,.drawer-card,.workspace,.feature,.step,.photo-main,.admin-drawer,.builder-item,.subscription,.options-box,.form-top,.documents-list,.fields-list,.hidden-info,.login-card,.login-box,.auth-card,.ffm-account-identity,.ffm-account-avatar,.account-summary,.welcome-card,.metric-card,.summary-card,.client-card,.review-card,.settings-card,.table-wrap){background-color:#EFC3E6!important;background-image:none!important;color:#000000!important;border:1px solid #B8BEDD!important}
-html body :is(.hero,.hero-section,.welcome,.welcome-panel,.welcome-banner,.ffm-dashboard-hero){background:linear-gradient(120deg,#F0E6EF 0%,#EFC3E6 55%,#B8BEDD 100%)!important;color:#000000!important}
-html body :is(.ffm-hero-primary,button,.btn,.btn-primary,.primary,.primary-btn,.submit-btn,.continue,.add,input[type=submit],input[type=button],.action-button,.btn-success,.btn-open,.open-btn,.payment-btn,.btn-edit,.btn-delete,.logout-btn,.header-btn,.header-cta,.menu-toggle,.menu-trigger,.toggle-password,.small-btn.primary,[role=button]){background:#F0A6CA!important;background-color:#F0A6CA!important;background-image:none!important;color:#000000!important;border:1px solid #B8BEDD!important;border-radius:10px!important;box-shadow:none!important}
-html body :is(.ffm-hero-secondary,.btn-secondary,.secondary,.secondary-btn,.btn-outline,.filter,.icon-btn,.google,.btn-save,.btn-ghost,.small-btn.ghost,.back-arrow-btn){background:#B8BEDD!important;background-color:#B8BEDD!important;background-image:none!important;color:#000000!important;border:1px solid #9C89B8!important}
-html body :is(input,select,textarea){background:#F0E6EF!important;background-color:#F0E6EF!important;color:#000000!important;border:1px solid #B8BEDD!important;box-shadow:none!important}
-html body :is(h1,h2,h3,h4,h5,h6,p,small,label,li,td,th,legend,summary,figcaption,a,span,strong,b,.muted,.subtitle,.sub,.description,.admin-name,.stat-title,.nav-title,.helper-text,.field-hint){color:#000000!important}
-html body a{color:#9C89B8!important;text-decoration-color:#9C89B8!important}
-html body :is(.ffm-hero-eyebrow,.badge,.tag,.chip,.pill,.catalog-tag,.step-no,.eyebrow,.kicker,.art-tag,.status,.subscription-status,.status-badge,.status-off,.category){background:#B8BEDD!important;background-color:#B8BEDD!important;color:#000000!important;border-color:#9C89B8!important}
-html body :is(.progress-fill,.progress-bar){background:#9C89B8!important;background-image:none!important}
-html body :is(.progress,.progress-track){background:#F0E6EF!important}
-html body :is(.logo,.brand,.brand-logo,.site-logo,.site-brand,.site-brand-name){color:#000000!important}
-html body :is(.logo span,.brand span,.site-brand-name strong){color:#9C89B8!important}
-html body svg [fill]:not([fill="none"]){fill:#9C89B8!important}
-html body svg [stroke]:not([stroke="none"]){stroke:#9C89B8!important}
-html body :is(hr,.divider,table,th,td){border-color:#B8BEDD!important}
-html body th{background:#EFC3E6!important;color:#000000!important}
-html body :is(.drawer-nav a,.drawer-nav button,.ffm-shell-nav a,.fm-drawer-nav a,.fm-menu-item){display:flex!important;width:100%!important;padding:7px 2px!important;background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#000000!important;text-align:left!important}
-html body :is(.drawer-nav a:hover,.drawer-nav button:hover,.ffm-shell-nav a:hover,.ffm-shell-nav a.active,.fm-menu-item:hover,.fm-menu-item.active){background:transparent!important;color:#9C89B8!important;text-decoration:underline!important;text-underline-offset:5px}
-html body :is(.drawer-nav,.ffm-shell-nav,.fm-drawer-nav){display:grid!important;gap:13px!important;background:#F0E6EF!important}
-html body :is(.drawer-logout,.ffm-shell-bottom button,.fm-logout-item){background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;color:#000000!important}
-html body:has(> main.card),html body:has(> main.card)>main.card{background:#F0E6EF!important;background-color:#F0E6EF!important;color:#000000!important;border-color:#B8BEDD!important}
-html body:has(> main.card)>main.card{background:#EFC3E6!important;border:1px solid #B8BEDD!important;box-shadow:none!important}
-html body:has(> main.card) .logo span{color:#9C89B8!important}
-html body:has(> main.card) #authForm>button,html body:has(> main.card) button#submitBtn,html body:has(> main.card) button.toggle-password{background:#F0A6CA!important;color:#000000!important;border:1px solid #B8BEDD!important}
-html body:has(> main.card) button.google{background:#B8BEDD!important;color:#000000!important;border:1px solid #9C89B8!important}
-html body ::selection{background:#F0A6CA!important;color:#000000!important}
-@media(prefers-color-scheme:dark){html,body{background:#F0E6EF!important;color:#000000!important;color-scheme:light!important}}
+/* Exact Coolors palette supplied by the user */
+:root{color-scheme:light!important;--ffm-cyan:#34F6F2;--ffm-sky:#78E3FD;--ffm-pale:#D1F5FF;--ffm-bg:#EEF8FF;--ffm-purple:#7D53DE}
+html,body{min-height:100%;background:#EEF8FF!important;color:#7D53DE!important;color-scheme:light!important}
+html body *{color:#7D53DE!important;border-color:#78E3FD!important;background-image:none!important}
+html body :is(header,footer,nav,main,section,article,aside,.header,.topbar,.navbar,.app-header,.section,.container,.wrap,.page,.page-shell,.page-content,.main-content,.dashboard,.workspace-main,.content,.content-wrap,.site-main,.admin-header,.ffm-app-header,.ffm-admin-header,.fm-drawer,.admin-drawer,.drawer,.fm-overlay){background-color:#EEF8FF!important}
+html body :is(.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.empty-state,.workspace-card,.step-card,.service-card,.info-card,.upload-card,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu,.builder,.doc-row,.notice,.float-panel,.tile,.application-card,.document-card,.doc-item,.subscription-box,.file-row,.drawer-card,.workspace,.feature,.step,.photo-main,.builder-item,.subscription,.options-box,.form-top,.documents-list,.fields-list,.hidden-info,.login-card,.login-box,.auth-card,.ffm-account-identity,.ffm-account-avatar,.account-summary,.welcome-card,.metric-card,.summary-card,.client-card,.review-card,.settings-card,.table-wrap){background:#D1F5FF!important;color:#7D53DE!important;border:1px solid #78E3FD!important}
+html body :is(.hero,.hero-section,.welcome,.welcome-panel,.welcome-banner,.ffm-dashboard-hero){background:linear-gradient(120deg,#EEF8FF,#D1F5FF 55%,#78E3FD)!important}
+html body :is(.ffm-hero-primary,button,.btn,.btn-primary,.primary,.primary-btn,.submit-btn,.continue,.add,input[type=submit],input[type=button],.action-button,.btn-success,.btn-open,.open-btn,.payment-btn,.btn-edit,.btn-delete,.logout-btn,.header-btn,.header-cta,.menu-toggle,.menu-trigger,.toggle-password,.small-btn.primary,[role=button]){background:#34F6F2!important;color:#7D53DE!important;border:1px solid #78E3FD!important;border-radius:10px!important;box-shadow:none!important}
+html body :is(.ffm-hero-secondary,.btn-secondary,.secondary,.secondary-btn,.btn-outline,.filter,.icon-btn,.google,.btn-save,.btn-ghost,.small-btn.ghost,.back-arrow-btn){background:#78E3FD!important;color:#7D53DE!important;border:1px solid #7D53DE!important}
+html body :is(input,select,textarea){background:#EEF8FF!important;color:#7D53DE!important;border:1px solid #78E3FD!important}
+html body a{color:#7D53DE!important}
+html body :is(.badge,.tag,.chip,.pill,.catalog-tag,.step-no,.eyebrow,.kicker,.art-tag,.status,.subscription-status,.status-badge,.status-off,.category){background:#D1F5FF!important;color:#7D53DE!important;border-color:#78E3FD!important}
+html body :is(.progress-fill,.progress-bar){background:#34F6F2!important}
+html body :is(.progress,.progress-track){background:#D1F5FF!important}
+html body :is(.drawer-nav a,.drawer-nav button,.ffm-shell-nav a,.fm-drawer-nav a,.fm-menu-item){background:transparent!important;border:0!important;box-shadow:none!important;color:#7D53DE!important}
+html body :is(.drawer-nav,.ffm-shell-nav,.fm-drawer-nav){background:#EEF8FF!important}
+html body svg [fill]:not([fill="none"]){fill:#7D53DE!important}
+html body svg [stroke]:not([stroke="none"]){stroke:#7D53DE!important}
+html body:has(> main.card),html body:has(> main.card)>main.card{background:#EEF8FF!important;color:#7D53DE!important}
+html body:has(> main.card)>main.card{background:#D1F5FF!important;border:1px solid #78E3FD!important}
+@media(prefers-color-scheme:dark){html,body{background:#EEF8FF!important;color:#7D53DE!important;color-scheme:light!important}}
