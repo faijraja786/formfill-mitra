@@ -29,7 +29,7 @@ jobs:
           from pathlib import Path
           import re, os
           version = os.environ["UI_VERSION"]
-          styles = ("professional-ui.css", "workspace-ui.css")
+          styles = ("professional-ui.css", "workspace-ui.css", "ffm-palette.css")
           links = "".join(f'<link rel="stylesheet" href="{name}?v={version}">' for name in styles)
           emoji_pattern = re.compile(r"[\U0001F300-\U0001FAFF\U0001FC00-\U0001FFFD]+")
           for page in Path(".").glob("*.html"):
