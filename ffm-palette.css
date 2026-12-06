@@ -167,3 +167,13 @@ table,tbody,tr,td{background:#D1F5FF!important;color:#000!important;border-color
 .ffm-shell-toggle,.menu,#menuToggle{width:42px!important;height:42px!important;border-radius:50%!important;background:#78E3FD!important;color:#000!important;border:1px solid #34F6F2!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
 ::selection{background:#34F6F2!important;color:#000!important}
 @media(max-width:640px){body{background:#EEF8FF!important}.card,.panel,.section{background:#D1F5FF!important;padding:15px!important}button,.btn{min-height:33px!important;padding:7px 10px!important}}
+
+/* Strict removal of legacy green semantic styling */
+:root{--green:#34F6F2!important;--success:#34F6F2!important;--success-color:#34F6F2!important;--success-bg:#D1F5FF!important;--success-border:#B8BEDD!important;--emerald:#34F6F2!important;--teal:#34F6F2!important}
+.green,.text-green,.text-success,.success,.success-text,.success-bg,.bg-success,.bg-green,.green-bg,.is-success,.status-success,.badge-success,.alert-success,.btn-success,.button-success,.verified,.verified-badge,.approved,.completed,.online,.connected,.healthy,.status-online,.status-connected,.status-healthy,.form-status.success,.toast-success,.notification-success,.art-icon.green,.icon-green,[class*="green-"],[class*="emerald"],[class*="success-"]{
+ color:#000!important;background-color:#D1F5FF!important;border-color:#B8BEDD!important
+}
+button.green,.btn-success,.button-success,.bg-success,.bg-green{background:#78E3FD!important;color:#000!important;border-color:#34F6F2!important}
+svg [fill="green"],svg [fill="#00ff00"],svg [fill="#008000"],svg [fill="#16a34a"],svg [fill="#22c55e"],svg [stroke="green"],svg [stroke="#16a34a"],svg [stroke="#22c55e"]{fill:#34F6F2!important;stroke:#34F6F2!important}
+[style*="color: green"],[style*="color:green"],[style*="#008000"],[style*="#16a34a"],[style*="#22c55e"],[style*="rgb(34, 197, 94)"],[style*="rgb(22, 163, 74)"]{color:#000!important;background-color:#D1F5FF!important;border-color:#B8BEDD!important}
+[style*="background: green"],[style*="background-color: green"],[style*="#008000"],[style*="#16a34a"],[style*="#22c55e"],[style*="rgb(34, 197, 94)"],[style*="rgb(22, 163, 74)"]{background:#D1F5FF!important}
