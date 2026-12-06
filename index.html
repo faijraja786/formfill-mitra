@@ -89,6 +89,8 @@ body{background:#F8FAFC!important;color:#0F172A!important;font-family:Inter,"Not
 .btn-primary{background:#DC2626!important;border-color:#DC2626!important;color:#fff!important;box-shadow:0 6px 16px #dc262620!important}
 .btn-primary:hover{background:#B91C1C!important}
 .btn-secondary{background:#fff!important;border:1px solid #0284C7!important;color:#091E5A!important}
+.btn-logout{background:#DC2626!important;border:1px solid #DC2626!important;color:#fff!important}
+.btn-logout:hover{background:#B91C1C!important}
 .hero{background:radial-gradient(ellipse at 85% 10%,#DBF3FF 0,transparent 35%),linear-gradient(115deg,#fff 0%,#EFF6FF 72%,#F0F9FF 100%)!important}
 h1{font-size:clamp(30px,4vw,42px)!important;line-height:1.18!important;letter-spacing:-1.6px!important;color:#0F172A!important}
 h1 span{color:#091E5A!important}
@@ -113,6 +115,31 @@ h1 span{color:#091E5A!important}
 .footer-links a{color:#E2E8F0!important}.footer .brand{color:#fff!important}
 @media(max-width:560px){h1{font-size:30px!important;line-height:1.22!important}.hero-copy{font-size:16px!important}.hero-actions .btn{width:100%;max-width:360px}.section-head h2{font-size:22px!important}}
 </style>
+
+<style id="ffm-dark-no-green">
+:root{color-scheme:dark!important;--ink:#F1F5F9!important;--muted:#A8B4C7!important;--line:#2B3A50!important;--navy:#0B1220!important;--cyan:#D6A56D!important;--coral:#E5484D!important;--canvas:#0B1220!important}
+html,body{background:#0B1220!important;color:#F1F5F9!important}
+.site-header{background:rgba(11,18,32,.97)!important;border-color:#26364C!important}
+.brand,.nav a{color:#F1F5F9!important}
+.btn-primary{background:#E5484D!important;border-color:#E5484D!important;color:#fff!important}
+.btn-primary:hover{background:#BD2635!important}
+.btn-secondary{background:#17263B!important;border-color:#53647D!important;color:#F1F5F9!important}
+.btn-logout{background:#E5484D!important;border-color:#E5484D!important;color:#fff!important}
+.hero,.hero-art,.section-soft,.cta{background:linear-gradient(125deg,#111C2E,#17263B 68%,#202D42)!important;border-color:#2B3A50!important}
+h1,h2,h3,.art-title,.workspace-card h3,.service-card strong{color:#F1F5F9!important}
+p,.hero-copy,.section-head p,.workspace-card p,.step-card p,.service-card p,.info-card p{color:#A8B4C7!important}
+.eyebrow,.art-tag,.art-icon,.workspace-icon,.step-no,.service-icon,.info-symbol{background:#25344B!important;color:#D6A56D!important;border-color:#53647D!important}
+.art-icon.coral,.workspace-icon.coral{background:#39252B!important;color:#FF8A8F!important}
+.art-icon.green{background:#25344B!important;color:#D6A56D!important}
+.art-check,.text-link,.kicker{color:#D6A56D!important}
+.workspace-card,.step-card,.service-card,.info-card{background:#111C2E!important;border-color:#2B3A50!important}
+.footer{background:#080E18!important;border-color:#26364C!important}
+.footer-links a{color:#D9E2EF!important}
+.account-menu{background:#111C2E!important;border-color:#2B3A50!important}
+.account-menu a,.account-menu button{background:#111C2E!important;color:#F1F5F9!important}
+.account-menu a:hover,.account-menu button:hover{background:#25344B!important}
+@media(max-width:820px){.nav.open{background:#111C2E!important;border-color:#2B3A50!important}}
+</style>
 </head>
 <body>
 <header class="site-header"><div class="wrap header-inner">
@@ -121,6 +148,7 @@ h1 span{color:#091E5A!important}
 <div class="header-actions" id="headerActions">
 <a class="btn btn-secondary" id="signInLink" href="personal-login.html">Sign in</a>
 <a class="btn btn-primary" href="form-catalog.html">Start Application <span aria-hidden="true">→</span></a>
+<button class="btn btn-logout" id="logoutDirectButton" type="button" hidden>Logout</button>
 <div class="account-wrap" id="accountWrap" hidden>
 <button class="btn btn-secondary" id="accountButton" type="button" aria-expanded="false">Account ▾</button>
 <div class="account-menu" id="accountMenu">
@@ -177,10 +205,12 @@ h1 span{color:#091E5A!important}
 <script type="module">
 import {auth} from "./firebase-init.js";
 import {onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-const signIn=document.getElementById("signInLink"),accountWrap=document.getElementById("accountWrap"),accountButton=document.getElementById("accountButton"),accountMenu=document.getElementById("accountMenu"),logout=document.getElementById("logoutButton");
-onAuthStateChanged(auth,user=>{if(user){signIn.hidden=true;accountWrap.hidden=false;}else{signIn.hidden=false;accountWrap.hidden=true;}});
+const signIn=document.getElementById("signInLink"),accountWrap=document.getElementById("accountWrap"),accountButton=document.getElementById("accountButton"),accountMenu=document.getElementById("accountMenu"),logout=document.getElementById("logoutButton"),directLogout=document.getElementById("logoutDirectButton");
+onAuthStateChanged(auth,user=>{if(user){signIn.hidden=true;accountWrap.hidden=false;directLogout.hidden=false;}else{signIn.hidden=false;accountWrap.hidden=true;directLogout.hidden=true;}});
 accountButton?.addEventListener("click",()=>{const open=accountMenu.classList.toggle("open");accountButton.setAttribute("aria-expanded",String(open));});
-logout?.addEventListener("click",async()=>{try{await signOut(auth);location.href="index.html";}catch{alert("Could not sign out. Please try again.");}});
+const doLogout=async()=>{try{await signOut(auth);location.href="index.html";}catch{alert("Could not sign out. Please try again.");}};
+logout?.addEventListener("click",doLogout);
+directLogout?.addEventListener("click",doLogout);
 document.addEventListener("click",event=>{if(accountWrap&&!accountWrap.contains(event.target)){accountMenu?.classList.remove("open");accountButton?.setAttribute("aria-expanded","false");}});
 const menuButton=document.getElementById("menuToggle"),nav=document.getElementById("siteNav");
 menuButton?.addEventListener("click",()=>{const open=nav.classList.toggle("open");menuButton.setAttribute("aria-expanded",String(open));menuButton.textContent=open?"×":"☰";});
