@@ -98,8 +98,47 @@ h1 em{color:#000!important}
 html,body,.topbar,.hero,.section,.section.tint,.footer{background:#EEF8FF!important;background-color:#EEF8FF!important}
 .workspace,.feature,.step,.bottom-cta,.float-panel,.status-chip{background:#D1F5FF!important;border-color:#78E3FD!important}
 </style>
-<link rel="stylesheet" href="/ffm-palette.css?v=unified-palette-20261206-6"></head>
-<body>
+<link rel="stylesheet" href="/ffm-palette.css?v=unified-palette-20261206-6">
+<style id="ffm-home-3d-final">
+/* Homepage-only palette and 3D treatment. Black is reserved for readable text. */
+html,body.home-page{background:#EEF8FF!important;background-color:#EEF8FF!important;color:#000!important}
+body.home-page{overflow-x:hidden;perspective:1400px}
+body.home-page *{color:#000!important}
+body.home-page :is(header,main,footer,section,nav,.topbar,.hero,.section,.section.tint,.footer,.wrap,.hero-grid,.hero-art,.workspace-grid,.steps,.feature-grid){background-color:#EEF8FF!important}
+body.home-page .topbar{background:rgba(238,248,255,.96)!important;border-bottom:1px solid #B8BEDD!important;box-shadow:0 8px 24px rgba(184,190,221,.18)!important;backdrop-filter:blur(16px)}
+body.home-page .hero{position:relative;isolation:isolate;background:radial-gradient(ellipse at 78% 20%,rgba(240,166,202,.34),transparent 36%),radial-gradient(ellipse at 18% 80%,rgba(239,195,230,.5),transparent 40%),#EEF8FF!important}
+body.home-page .hero:before{content:"";position:absolute;z-index:-1;width:330px;height:330px;right:3%;top:7%;border-radius:50%;background:radial-gradient(circle,rgba(240,166,202,.28),rgba(184,190,221,.12) 58%,transparent 72%);filter:blur(3px)}
+body.home-page .hero-grid{perspective:1200px}
+body.home-page .hero-art{transform-style:preserve-3d;perspective:1100px;min-height:455px}
+body.home-page .photo-main{transform:rotateY(-9deg) rotateX(4deg) translateZ(24px);transform-style:preserve-3d;border:1px solid #B8BEDD!important;background:#F0E6EF!important;box-shadow:24px 28px 45px rgba(184,190,221,.32),-8px -8px 22px rgba(255,255,255,.8)!important;transition:transform .45s ease,box-shadow .45s ease}
+body.home-page .hero-art:hover .photo-main{transform:rotateY(-4deg) rotateX(1deg) translateZ(42px) translateY(-5px);box-shadow:30px 36px 55px rgba(184,190,221,.38)!important}
+body.home-page .photo-main:after{background:linear-gradient(180deg,transparent 55%,rgba(239,195,230,.28))!important}
+body.home-page .float-panel{transform:translateZ(75px) rotateY(7deg) rotateX(2deg);background:#F0E6EF!important;border:1px solid #B8BEDD!important;box-shadow:0 25px 42px rgba(184,190,221,.34)!important;backdrop-filter:blur(12px)}
+body.home-page .status-chip{transform:translateZ(95px) rotateY(-8deg);background:#EFC3E6!important;border:1px solid #B8BEDD!important;box-shadow:0 18px 35px rgba(184,190,221,.3)!important}
+body.home-page .workspace,body.home-page .step,body.home-page .feature{background:#F0E6EF!important;border:1px solid #B8BEDD!important;box-shadow:0 12px 26px rgba(184,190,221,.18)!important;transform:translateZ(0);transition:transform .28s ease,box-shadow .28s ease}
+body.home-page .workspace:hover{transform:translateY(-8px) rotateX(2deg) rotateY(-1deg);box-shadow:0 22px 36px rgba(184,190,221,.3)!important;background:#F0E6EF!important}
+body.home-page .step:hover,body.home-page .feature:hover{transform:translateY(-5px);box-shadow:0 18px 30px rgba(184,190,221,.26)!important}
+body.home-page .bottom-cta{background:linear-gradient(120deg,#F0E6EF,#EFC3E6)!important;border:1px solid #B8BEDD!important;box-shadow:0 14px 30px rgba(184,190,221,.2)!important}
+body.home-page .small-btn.primary,body.home-page .header-cta{background:#F0A6CA!important;border:1px solid #B8BEDD!important;box-shadow:0 7px 0 rgba(184,190,221,.45),0 12px 22px rgba(184,190,221,.2)!important;transition:transform .2s ease,box-shadow .2s ease}
+body.home-page .small-btn.primary:hover,body.home-page .header-cta:hover{transform:translateY(-3px);box-shadow:0 10px 0 rgba(184,190,221,.35),0 17px 26px rgba(184,190,221,.25)!important}
+body.home-page .small-btn.ghost{background:#B8BEDD!important;border-color:#B8BEDD!important}
+body.home-page .site-brand-mark{background:#EFC3E6!important;box-shadow:0 8px 18px rgba(184,190,221,.25)!important}
+body.home-page .kicker,body.home-page .eyebrow,body.home-page .step-no,body.home-page .feature-icon{background:#EFC3E6!important;border-color:#B8BEDD!important}
+body.home-page .file-icon,body.home-page .trust-dots span{background:#B8BEDD!important;border-color:#EEF8FF!important}
+body.home-page .footer{border-top:1px solid #B8BEDD!important}
+body.home-page img{filter:saturate(.88);}
+/* Hard guard against legacy dark/cyan inline and stylesheet surfaces on this page. */
+body.home-page :is(.topbar,.hero,.section,.section.tint,.footer,.workspace,.step,.feature,.float-panel,.status-chip,.bottom-cta,.photo-main,.file-icon,.feature-icon,.step-no,.kicker,.eyebrow,.site-brand-mark,.small-btn,.header-cta){background-image:none!important}
+@media(max-width:800px){
+ body.home-page .hero-art{min-height:365px;perspective:900px}
+ body.home-page .photo-main{transform:rotateY(-5deg) rotateX(3deg) translateZ(16px)}
+ body.home-page .float-panel{transform:translateZ(48px) rotateY(4deg)}
+ body.home-page .status-chip{transform:translateZ(58px) rotateY(-5deg)}
+}
+@media(prefers-reduced-motion:reduce){body.home-page *{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="home-page">
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="site-brand" href="index.html" aria-label="FormFill Mitra home">
