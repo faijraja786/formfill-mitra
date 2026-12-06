@@ -810,3 +810,31 @@ img{max-width:100%;height:auto}
  button,.btn{min-height:44px}
  table{display:block;max-width:100%;overflow-x:auto;white-space:nowrap}
 }
+
+
+/* Global no-green override: navy/cyan only; red reserved for primary/logout. */
+:root{
+ --ffm-primary:#091E5A!important;--ffm-primary-dark:#071A4A!important;
+ --ffm-sky:#0284C7!important;--ffm-green:#0284C7!important;
+ --ffm-green-soft:#EFF6FF!important;--success:#0284C7!important;
+ --success-bg:#EFF6FF!important;
+}
+html,body{accent-color:#0284C7!important}
+a,.link,.text-success,.success-text,.verified-text{color:#0284C7!important}
+.badge-success,.status-success,.status-completed,.status-approved,
+.badge.verified,.verified,.success-badge,.account-vault-status,
+[class*="success"],[class*="verified"]{
+ color:#075985!important;background:#E0F2FE!important;border-color:#7DD3FC!important;
+}
+button.success,.btn-success,.btn-green,.success-btn{
+ background:#0284C7!important;color:#fff!important;border-color:#0284C7!important;
+}
+.progress,.progress-bar,.progress-fill{background:#0284C7!important}
+[class*="green"],[style*="#059669"],[style*="#168a58"],[style*="#14845b"]{
+ color:#0284C7!important;
+}
+[style*="background:#059669"],[style*="background: #059669"],
+[style*="background:#168a58"],[style*="background: #168a58"],
+[style*="background:#14845b"],[style*="background: #14845b"]{
+ background:#E0F2FE!important;
+}
