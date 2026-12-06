@@ -143,3 +143,52 @@ html body :is(.btn-secondary,.secondary,.secondary-btn,.btn-outline,
 html body :is(h1,h2,h3,h4,h5,h6,p,small,label,li,td,th,legend,summary,
 figcaption,a,span,strong,b,.muted,.subtitle,.sub,.description,.admin-name,
 .stat-title,.nav-title,.helper-text,.field-hint){color:#000000!important}
+
+
+/* Homepage legacy component overrides — keep every surface inside the approved palette. */
+html body .workspace,
+html body .feature,
+html body .step,
+html body .float-panel,
+html body .status-chip,
+html body .file-icon,
+html body .trust-dots span,
+html body .photo-main{
+  background:#F0E6EF!important;
+  background-color:#F0E6EF!important;
+  border-color:#B8BEDD!important;
+  color:#000000!important;
+}
+html body .workspace:hover{
+  background:#EFC3E6!important;
+  background-color:#EFC3E6!important;
+  border-color:#9C89B8!important;
+}
+html body .feature-icon,
+html body .step-no,
+html body .kicker,
+html body .eyebrow,
+html body .bottom-cta{
+  background:#F0A6CA!important;
+  background-color:#F0A6CA!important;
+  border-color:#B8BEDD!important;
+  color:#000000!important;
+}
+html body .hero-art,
+html body .hero-grid,
+html body .workspace-grid,
+html body .feature-grid,
+html body .steps,
+html body .section-head,
+html body .trustline,
+html body .photo-main:after{
+  color:#000000!important;
+}
+html body .photo-main:after{
+  background:linear-gradient(transparent,rgba(156,137,184,.18))!important;
+}
+html body .file-icon,
+html body .file-check,
+html body .trust-dots span{
+  color:#000000!important;
+}
