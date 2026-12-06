@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private lateinit var store: ProfileStore
     private lateinit var status: TextView
     private lateinit var autofillSetupStatus: TextView
+    private lateinit var autofillDiagnosticsStatus: TextView
 
     companion object {
         private const val WEBSITE_URL = "https://form-fill-mitra.web.app/"
@@ -38,6 +39,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::autofillSetupStatus.isInitialized) updateAutofillSetupStatus()
+        if (::autofillDiagnosticsStatus.isInitialized) updateAutofillDiagnostics()
     }
 
     private fun isFormFillAutofillEnabled(): Boolean {
@@ -176,6 +178,14 @@ class MainActivity : Activity() {
         }
         root.addView(autofillSetupStatus)
         updateAutofillSetupStatus()
+        autofillDiagnosticsStatus = TextView(this).apply {
+            textSize = 13f
+            setTextColor(0xFF34495E.toInt())
+            setPadding(0, 0, 0, dp(18))
+        }
+        root.addView(autofillDiagnosticsStatus)
+        updateAutofillDiagnostics()
+        root.addView(button("Refresh Autofill Diagnostics") { updateAutofillDiagnostics() })
         root.addView(button("Enable Form Fill Mitra in Chrome") {
             val chromeSettings = Intent(Intent.ACTION_APPLICATION_PREFERENCES).apply {
                 addCategory(Intent.CATEGORY_DEFAULT)
@@ -234,6 +244,32 @@ class MainActivity : Activity() {
             setTextColor(0xFF718096.toInt())
             setPadding(0, dp(22), 0, 0)
         })
+    }
+
+    private fun updateAutofillDiagnostics() {
+        if (!::autofillDiagnosticsStatus.isInitialized) return
+        val d = getSharedPreferences("ffm_autofill_diagnostics", MODE_PRIVATE)
+        val lastAt = d.getLong("last_request_at", 0L)
+        if (lastAt == 0L) {
+            autofillDiagnosticsStatus.text = "Autofill diagnostics: No field request has reached Form Fill Mitra yet. Open the official form, tap an editable applicant field, then return here and refresh."
+            return
+        }
+        val result = d.getString("last_result", "UNKNOWN").orEmpty()
+        val error = d.getString("last_error", "").orEmpty()
+        val payload = d.getBoolean("last_payload_present", false)
+        val nodes = d.getInt("last_node_count", 0)
+        val eligible = d.getInt("last_autofillable_count", 0)
+        val matched = d.getInt("last_matched_count", 0)
+        val explanation = when (result) {
+            "DATASET_READY" -> "A dataset was prepared. If it did not appear, the browser/Android Autofill UI did not display the response."
+            "NO_FIELD_MATCH" -> "Android called the service, but no page fields matched the saved application."
+            "NO_PENDING_DATA" -> "Android called the service, but no unexpired application data was available."
+            "NO_STRUCTURE" -> "Android called the service without a readable page structure."
+            "ERROR" -> "The service encountered an internal error: $error."
+            else -> "Last request result: $result."
+        }
+        autofillDiagnosticsStatus.text =
+            "Autofill diagnostics (counts only)\nResult: $result\nTemporary application data: ${if (payload) "available" else "not available"}\nPage nodes: $nodes · Autofill-capable: $eligible · Matched: $matched\n$explanation"
     }
 
     private fun pendingSummary(): String {
