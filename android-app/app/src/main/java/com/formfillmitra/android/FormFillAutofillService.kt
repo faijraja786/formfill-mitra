@@ -98,7 +98,7 @@ class FormFillAutofillService : AutofillService() {
     private fun collectHtmlLabels(node: AssistStructure.ViewNode, labels: MutableMap<String, String>) {
         val html = node.htmlInfo
         if (html?.tag?.equals("label", ignoreCase = true) == true) {
-            val target = html.attributes.firstOrNull { it.first.equals("for", ignoreCase = true) }?.second
+            val target = html.attributes?.firstOrNull { it.first.equals("for", ignoreCase = true) }?.second
             val labelText = collectNodeText(node).trim()
             if (!target.isNullOrBlank() && labelText.isNotBlank()) {
                 labels[target] = labelText
