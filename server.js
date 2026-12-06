@@ -32,7 +32,7 @@ app.use(cors({
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
 app.use(express.json({ limit: "1mb" }));
-app.use(rateLimit({ windowMs: 60 * 1000, limit: 100, standardHeaders: "draft-7", legacyHeaders: false }));
+app.use(rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: "draft-7", legacyHeaders: false }));
 
 let firebaseReady = false;
 let db = null;
@@ -59,7 +59,29 @@ try {
 const now = () => new Date().toISOString();
 const clean = value => String(value == null ? "" : value).trim();
 const fail = (res, status, message) => res.status(status).json({ error: message });
+
 const safeDoc = snap => ({ id: snap.id, ...snap.data() });
+
+// Short-lived in-process catalogue cache avoids repeating Firestore reads on every page.
+let formsCache = { expiresAt: 0, value: null, pending: null };
+function invalidateFormsCache() {
+  formsCache.expiresAt = 0;
+  formsCache.value = null;
+  formsCache.pending = null;
+}
+async function getCachedForms() {
+  if (formsCache.value && formsCache.expiresAt > Date.now()) return formsCache.value;
+  if (formsCache.pending) return formsCache.pending;
+  formsCache.pending = db.collection("forms").get().then(snapshot => {
+    const value = snapshot.docs.map(safeDoc);
+    formsCache = { expiresAt: Date.now() + 15000, value, pending: null };
+    return value;
+  }).catch(error => {
+    formsCache.pending = null;
+    throw error;
+  });
+  return formsCache.pending;
+}
 
 async function getAllApplicationDocumentSnapshots(applicationRef) {
   const snapshots = [];
@@ -563,6 +585,7 @@ async function seedBiharRtpsForms() {
       await ref.update(migration);
     }
   }
+  invalidateFormsCache();
 }
 
 app.get("/", (_req, res) => res.json({ name: "Form Fill Mitra API", status: "ok", health: "/health" }));
@@ -753,9 +776,8 @@ app.patch("/api/me", requireUser, requireProfile, async (req, res) => {
 // Forms: published forms are visible to signed-in applicants; only admins can manage the catalogue.
 app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
   try {
-    await seedBiharRtpsForms();
-    const snap = await db.collection("forms").get();
-    const forms = snap.docs.map(safeDoc)
+    const allForms = await getCachedForms();
+    const forms = allForms
       .filter(form => req.profile.role === "admin" || form.status === "published")
       .map(form => {
         if (req.profile.role === "admin") return form;
@@ -1044,6 +1066,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   };
   try {
     const ref = await db.collection("forms").add(data);
+    invalidateFormsCache();
     await writeAudit(req.profile, "form.created", "form", ref.id, { name, status });
     return res.status(201).json({ form: { id: ref.id, ...data } });
   } catch (error) {
@@ -1131,6 +1154,7 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
     if (!snap.exists) return fail(res, 404, "Form not found.");
     updates.version = Number(snap.data().version || 1) + 1;
     await ref.update(updates);
+    invalidateFormsCache();
     await writeAudit(req.profile, "form.updated", "form", req.params.id, { fields: Object.keys(updates) });
     return res.json({ ok: true });
   } catch (error) {
@@ -1145,6 +1169,7 @@ app.delete("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), 
     const snap = await ref.get();
     if (!snap.exists) return fail(res, 404, "Form not found.");
     await ref.update({ status: "archived", updatedAt: now(), updatedBy: req.user.uid });
+    invalidateFormsCache();
     await writeAudit(req.profile, "form.archived", "form", req.params.id);
     return res.json({ ok: true });
   } catch (error) {
