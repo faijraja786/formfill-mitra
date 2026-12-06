@@ -42,7 +42,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{
 input::placeholder,textarea::placeholder{color:#9C89B8!important;opacity:.72}
 input:focus,select:focus,textarea:focus{outline:2px solid #F0A6CA!important;border-color:#9C89B8!important;box-shadow:0 0 0 3px rgba(240,166,202,.18)!important}
 button,.btn,.btn-primary,.primary,.primary-btn,.submit-btn,.continue,.add,input[type=submit],input[type=button],.action-button{
- background:#9C89B8!important;color:#F0E6EF!important;border:1px solid #9C89B8!important;border-radius:12px!important;min-height:36px!important;padding:8px 14px!important;font:600 13px/1.2 inherit!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease,transform .18s ease!important
+ background:#9C89B8!important;color:#F0E6EF!important;border:1px solid #9C89B8!important;border-radius:12px!important;min-height:36px!important;padding:8px 14px!important;font-family:inherit!important;font-size:13px!important;font-weight:600!important;line-height:1.2!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease,transform .18s ease!important
 }
 button:hover,.btn:hover,.btn-primary:hover,.primary:hover,.primary-btn:hover,.submit-btn:hover,.continue:hover,.add:hover,input[type=submit]:hover,input[type=button]:hover{
  background:#B8BEDD!important;color:#9C89B8!important;border-color:#B8BEDD!important;transform:translateY(-1px)
