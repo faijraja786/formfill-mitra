@@ -86,3 +86,28 @@ html body a:visited,
 html body a:hover {
   color:#000000!important;
 }
+
+
+/* Final shared override: load this stylesheet after both legacy UI stylesheets. */
+html body :is(.ffm-dialog,.ffm-final-card,.ffm-final-number,.ffm-copy-details,.ffm-pan-summary,.ffm-portal-guidance,.ffm-verification-status){
+  background:#D1F5FF!important;
+  background-color:#D1F5FF!important;
+  background-image:none!important;
+  color:#000000!important;
+  border-color:#78E3FD!important;
+  box-shadow:none!important;
+}
+html body .ffm-dialog-backdrop{
+  background:rgba(209,245,255,.92)!important;
+}
+html body .ffm-dialog *{
+  color:#000000!important;
+}
+html body .ffm-final-number{
+  background:#78E3FD!important;
+  background-color:#78E3FD!important;
+  color:#000000!important;
+}
+html body :is(.ffm-final-note,.ffm-copy-details summary,.ffm-portal-actions a,.ffm-verification-status){
+  color:#000000!important;
+}
