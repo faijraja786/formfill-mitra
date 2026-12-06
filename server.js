@@ -375,7 +375,7 @@ async function seedBiharRtpsForms() {
       category: "Central Government",
       description: "Prepare common applicant details and a document checklist for PAN services. Verify the correct new PAN, correction or e-PAN process and current fee on the official Income Tax portal before continuing.",
       officialLink: "https://www.incometax.gov.in/iec/foportal/",
-      portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html",
+      portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index.html",
       documents: [
         { key: "identity_proof", label: "Identity Proof", required: false },
         { key: "address_proof", label: "Address Proof", required: false },
@@ -507,7 +507,7 @@ async function seedBiharRtpsForms() {
     const existing = await ref.get();
     if (!existing.exists) {
       await ref.create({
-        ...form, documents: form.documents || [], status: "published", version: 1,
+        ...form, documents: form.documents || [], portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.", status: "published", version: 1,
         systemSeed: "bihar-rtps-v5", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
@@ -538,6 +538,13 @@ async function seedBiharRtpsForms() {
     }
     const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
       old.createdBy === "system" || old.updatedBy === "system";
+    // Existing system-seeded services were previously hidden from applicants
+    // because they had no explicit support state. Keep them published for
+    // manual preparation, but never imply Autofill is verified.
+    if (isSystemSeed && !clean(old.portalSupport)) {
+      migration.portalSupport = form.portalSupport || "needs_testing";
+      migration.portalSupportNote = form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.";
+    }
     if (old.systemSeed !== "bihar-rtps-v5" && isSystemSeed) {
       migration.systemSeed = "bihar-rtps-v5";
       // Refresh catalogue metadata only for records still owned by the system seed.
@@ -749,13 +756,16 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
     await seedBiharRtpsForms();
     const snap = await db.collection("forms").get();
     const forms = snap.docs.map(safeDoc)
-      .filter(form => {
-        if (req.profile.role === "admin") return true;
-        if (form.status !== "published") return false;
+      .filter(form => req.profile.role === "admin" || form.status === "published")
+      .map(form => {
+        if (req.profile.role === "admin") return form;
         const device = clean(req.query.device).toLowerCase();
-        if (device === "android") return ["verified_android", "verified_both"].includes(form.portalSupport);
-        if (device === "desktop") return ["verified_extension", "verified_both"].includes(form.portalSupport);
-        return false;
+        const verified = device === "android"
+          ? ["verified_android", "verified_both"].includes(form.portalSupport)
+          : device === "desktop"
+            ? ["verified_extension", "verified_both"].includes(form.portalSupport)
+            : false;
+        return { ...form, autofillVerifiedForDevice: verified, requestedDevice: device || "unknown" };
       })
       .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
     return res.json({ forms });
