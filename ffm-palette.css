@@ -1,21 +1,26 @@
 /* Exact Coolors palette supplied by the user */
-:root{color-scheme:light!important;--ffm-cyan:#34F6F2;--ffm-sky:#78E3FD;--ffm-pale:#D1F5FF;--ffm-bg:#EEF8FF;--ffm-purple:#7D53DE}
-html,body{min-height:100%;background:#EEF8FF!important;color:#7D53DE!important;color-scheme:light!important}
-html body *{color:#7D53DE!important;border-color:#78E3FD!important;background-image:none!important}
+:root{color-scheme:light!important;--ffm-cyan:#34F6F2;--ffm-sky:#78E3FD;--ffm-pale:#D1F5FF;--ffm-bg:#EEF8FF;--ffm-text:#000000}
+html,body{min-height:100%;background:#EEF8FF!important;color:#000000!important;color-scheme:light!important}
+html body *{color:#000000!important;border-color:#78E3FD!important;background-image:none!important}
 html body :is(header,footer,nav,main,section,article,aside,.header,.topbar,.navbar,.app-header,.section,.container,.wrap,.page,.page-shell,.page-content,.main-content,.dashboard,.workspace-main,.content,.content-wrap,.site-main,.admin-header,.ffm-app-header,.ffm-admin-header,.fm-drawer,.admin-drawer,.drawer,.fm-overlay){background-color:#EEF8FF!important}
-html body :is(.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.empty-state,.workspace-card,.step-card,.service-card,.info-card,.upload-card,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu,.builder,.doc-row,.notice,.float-panel,.tile,.application-card,.document-card,.doc-item,.subscription-box,.file-row,.drawer-card,.workspace,.feature,.step,.photo-main,.builder-item,.subscription,.options-box,.form-top,.documents-list,.fields-list,.hidden-info,.login-card,.login-box,.auth-card,.ffm-account-identity,.ffm-account-avatar,.account-summary,.welcome-card,.metric-card,.summary-card,.client-card,.review-card,.settings-card,.table-wrap){background:#D1F5FF!important;color:#7D53DE!important;border:1px solid #78E3FD!important}
+html body :is(.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.empty-state,.workspace-card,.step-card,.service-card,.info-card,.upload-card,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu,.builder,.doc-row,.notice,.float-panel,.tile,.application-card,.document-card,.doc-item,.subscription-box,.file-row,.drawer-card,.workspace,.feature,.step,.photo-main,.builder-item,.subscription,.options-box,.form-top,.documents-list,.fields-list,.hidden-info,.login-card,.login-box,.auth-card,.ffm-account-identity,.ffm-account-avatar,.account-summary,.welcome-card,.metric-card,.summary-card,.client-card,.review-card,.settings-card,.table-wrap){background:#D1F5FF!important;color:#000000!important;border:1px solid #78E3FD!important}
 html body :is(.hero,.hero-section,.welcome,.welcome-panel,.welcome-banner,.ffm-dashboard-hero){background:linear-gradient(120deg,#EEF8FF,#D1F5FF 55%,#78E3FD)!important}
-html body :is(.ffm-hero-primary,button,.btn,.btn-primary,.primary,.primary-btn,.submit-btn,.continue,.add,input[type=submit],input[type=button],.action-button,.btn-success,.btn-open,.open-btn,.payment-btn,.btn-edit,.btn-delete,.logout-btn,.header-btn,.header-cta,.menu-toggle,.menu-trigger,.toggle-password,.small-btn.primary,[role=button]){background:#34F6F2!important;color:#7D53DE!important;border:1px solid #78E3FD!important;border-radius:10px!important;box-shadow:none!important}
-html body :is(.ffm-hero-secondary,.btn-secondary,.secondary,.secondary-btn,.btn-outline,.filter,.icon-btn,.google,.btn-save,.btn-ghost,.small-btn.ghost,.back-arrow-btn){background:#78E3FD!important;color:#7D53DE!important;border:1px solid #7D53DE!important}
-html body :is(input,select,textarea){background:#EEF8FF!important;color:#7D53DE!important;border:1px solid #78E3FD!important}
-html body a{color:#7D53DE!important}
-html body :is(.badge,.tag,.chip,.pill,.catalog-tag,.step-no,.eyebrow,.kicker,.art-tag,.status,.subscription-status,.status-badge,.status-off,.category){background:#D1F5FF!important;color:#7D53DE!important;border-color:#78E3FD!important}
+html body :is(.ffm-hero-primary,button,.btn,.btn-primary,.primary,.primary-btn,.submit-btn,.continue,.add,input[type=submit],input[type=button],.action-button,.btn-success,.btn-open,.open-btn,.payment-btn,.btn-edit,.btn-delete,.logout-btn,.header-btn,.header-cta,.menu-toggle,.menu-trigger,.toggle-password,.small-btn.primary,[role=button]){background:#34F6F2!important;color:#000000!important;border:1px solid #78E3FD!important;border-radius:10px!important;box-shadow:none!important}
+html body :is(.ffm-hero-secondary,.btn-secondary,.secondary,.secondary-btn,.btn-outline,.filter,.icon-btn,.google,.btn-save,.btn-ghost,.small-btn.ghost,.back-arrow-btn){background:#78E3FD!important;color:#000000!important;border:1px solid #000000!important}
+html body :is(input,select,textarea){background:#EEF8FF!important;color:#000000!important;border:1px solid #78E3FD!important}
+html body a{color:#000000!important}
+html body :is(.badge,.tag,.chip,.pill,.catalog-tag,.step-no,.eyebrow,.kicker,.art-tag,.status,.subscription-status,.status-badge,.status-off,.category){background:#D1F5FF!important;color:#000000!important;border-color:#78E3FD!important}
 html body :is(.progress-fill,.progress-bar){background:#34F6F2!important}
 html body :is(.progress,.progress-track){background:#D1F5FF!important}
-html body :is(.drawer-nav a,.drawer-nav button,.ffm-shell-nav a,.fm-drawer-nav a,.fm-menu-item){background:transparent!important;border:0!important;box-shadow:none!important;color:#7D53DE!important}
+html body :is(.drawer-nav a,.drawer-nav button,.ffm-shell-nav a,.fm-drawer-nav a,.fm-menu-item){background:transparent!important;border:0!important;box-shadow:none!important;color:#000000!important}
 html body :is(.drawer-nav,.ffm-shell-nav,.fm-drawer-nav){background:#EEF8FF!important}
-html body svg [fill]:not([fill="none"]){fill:#7D53DE!important}
-html body svg [stroke]:not([stroke="none"]){stroke:#7D53DE!important}
-html body:has(> main.card),html body:has(> main.card)>main.card{background:#EEF8FF!important;color:#7D53DE!important}
+html body svg [fill]:not([fill="none"]){fill:#000000!important}
+html body svg [stroke]:not([stroke="none"]){stroke:#000000!important}
+html body:has(> main.card),html body:has(> main.card)>main.card{background:#EEF8FF!important;color:#000000!important}
 html body:has(> main.card)>main.card{background:#D1F5FF!important;border:1px solid #78E3FD!important}
-@media(prefers-color-scheme:dark){html,body{background:#EEF8FF!important;color:#7D53DE!important;color-scheme:light!important}}
+@media(prefers-color-scheme:dark){html,body{background:#EEF8FF!important;color:#000000!important;color-scheme:light!important}}
+
+/* Brand wordmark: plain black across the site */
+html body :is(.site-brand-name,.site-brand-name strong,.brand,.brand span,.logo,.logo-text,.brand-name,.navbar-brand,.header-brand,.app-name){color:#000000!important}
+html body :is(.site-brand-mark,.brand-mark,.logo-mark){color:#000000!important}
+html body :is(.site-brand-mark,.brand-mark,.logo-mark) svg [stroke]:not([stroke="none"]){stroke:#000000!important}
