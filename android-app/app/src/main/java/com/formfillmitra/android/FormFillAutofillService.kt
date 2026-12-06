@@ -156,6 +156,9 @@ class FormFillAutofillService : AutofillService() {
             }
         }
         val normalized = normalize(clues)
+        // Keep identity verification and Hindi companion fields applicant-controlled.
+        if (listOf("aadhaar", "aadhar", "captcha", "otp", "password", "ekyc", "e_kyc", "hindi")
+                .any { hasTokenPhrase(normalized, it) }) return null
         val values = linkedMapOf<String, String>()
 
         payload?.optJSONObject("applicant")?.let { addJsonValues(values, it) }
@@ -224,15 +227,26 @@ class FormFillAutofillService : AutofillService() {
             listOf("gender", "sex", "लिंग"),
             listOf("category", "caste_category", "श्रेणी"),
             listOf("address", "full_address", "permanent_address", "present_address", "postal_address", "पता"),
-            listOf("village", "town", "ग्राम", "मोहल्ला"),
-            listOf("post_office", "डाकघर"),
-            listOf("police_station", "थाना"),
-            listOf("block", "प्रखंड"),
-            listOf("subdivision", "sub_division", "अनुमंडल"),
-            listOf("district", "जिला"),
+            listOf("mother_name", "mothername", "name_of_mother", "माता_का_नाम"),
+            listOf("husband_name", "husbandname", "name_of_husband", "पति_का_नाम"),
+            listOf("village", "village_name", "village_town", "ग्राम", "मोहल्ला"),
+            listOf("post_office", "postoffice", "डाकघर"),
+            listOf("police_station", "policestation", "थाना"),
+            listOf("ward_no", "ward_number", "ward", "वार्ड_संख्या"),
+            listOf("block", "block_circle", "circle", "anchal", "प्रखंड", "अंचल"),
+            listOf("subdivision", "sub_division", "sub_division_name", "अनुमंडल"),
+            listOf("district", "district_name", "जिला"),
             listOf("city", "town", "शहर"),
             listOf("state", "province", "राज्य"),
-            listOf("pincode", "pin_code", "postal_code", "postalcode", "zip", "पिन_कोड")
+            listOf("pincode", "pin_code", "postal_code", "postalcode", "zip", "पिन_कोड"),
+            listOf("occupation", "profession", "व्यवसाय", "पेशा"),
+            listOf("occupation_other", "specify_profession", "please_specify", "उल्लिखित_करें"),
+            listOf("application_purpose", "purpose_of_application", "purpose", "आवेदन_का_उद्देश्य"),
+            listOf("income_govt_service", "income_from_govt_service", "government_service_income", "सरकारी_सेवा_से_आय"),
+            listOf("income_agriculture", "income_from_agriculture", "कृषि_से_आय"),
+            listOf("income_business", "income_from_business", "व्यवसायिक_आय"),
+            listOf("income_other_sources", "income_from_other_sources", "other_income", "अन्य_स्रोतों_से_आय"),
+            listOf("annual_family_income", "total_annual_income", "total_income", "कुल_आय")
         )
         for (group in aliases) {
             if (group.any { hasTokenPhrase(normalized, normalize(it)) }) {
