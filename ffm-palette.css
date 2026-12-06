@@ -109,3 +109,37 @@ svg [stroke]:not([stroke="none"]){stroke:#9C89B8}
  .btn,button,.btn-primary,.primary,.submit-btn{min-height:34px!important;padding:7px 12px!important;font-size:12px!important}
  h1{font-size:clamp(24px,7vw,32px)!important}h2{font-size:21px!important}
 }
+
+/* Final cascade guard for page-specific inline/legacy rules. */
+html body,html body *{color:#000000!important}
+html body svg,html body svg *{color:#9C89B8!important}
+html body svg [fill]:not([fill="none"]){fill:#9C89B8!important}
+html body svg [stroke]:not([stroke="none"]){stroke:#9C89B8!important}
+html body :is(main,header,footer,nav,section,article,.page,.page-wrap,.page-shell,
+.app,.app-container,.container,.content,.main,.main-content,.page-content,
+.content-wrap,.workspace,.workspace-main,.dashboard,.dashboard-main,.site-main,
+.topbar,.top,.header,.navbar,.hero,.hero-section,.section,.section-soft,
+.toolbar,.filter-row,.bottom-cta){
+ background-color:#EEF8FF!important
+}
+html body :is(.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,
+.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,
+.permission,.info,.content-card,.feature-card,.quick-card,.form-card,
+.catalog-card,.empty-state,.workspace-card,.step-card,.service-card,.info-card,
+.upload-card,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu,
+.builder,.doc-row,.notice,.float-panel,.tile,.application-card,.document-card,
+.doc-item,.subscription-box,.file-row,.status-chip,.drawer-card){
+ background-color:#F0E6EF!important;border-color:#B8BEDD!important
+}
+html body :is(button,.btn,.btn-primary,.primary,.primary-btn,.submit-btn,
+.continue,.add,input[type=submit],input[type=button],.action-button,
+.btn-success,.btn-open,.open-btn,.payment-btn,.btn-edit,.btn-delete,.logout-btn){
+ background-color:#F0A6CA!important;color:#000000!important;border-color:#B8BEDD!important
+}
+html body :is(.btn-secondary,.secondary,.secondary-btn,.btn-outline,
+.filter,.icon-btn,.menu,.menu-toggle,.google,.btn-save,.btn-ghost){
+ background-color:#B8BEDD!important;color:#000000!important
+}
+html body :is(h1,h2,h3,h4,h5,h6,p,small,label,li,td,th,legend,summary,
+figcaption,a,span,strong,b,.muted,.subtitle,.sub,.description,.admin-name,
+.stat-title,.nav-title,.helper-text,.field-hint){color:#000000!important}
