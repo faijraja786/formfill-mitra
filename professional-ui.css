@@ -664,3 +664,83 @@ hr{border-color:#2b3a52!important}
 .admin-accordion .panel-head{margin-top:12px!important}
 .admin-accordion .muted{font-size:12px;line-height:1.5}
 @media(max-width:760px){.finder-row{grid-template-columns:1fr!important}.admin-accordion .grid{grid-template-columns:1fr!important}.admin-accordion .field.full{grid-column:auto}.navlinks{background:#0d1729!important;border-color:#2b3a52!important}.hero-grid,.workspace-grid,.steps,.feature-grid{grid-template-columns:1fr!important}.hero{padding:42px 0!important}}
+
+
+/* Form Fill Mitra — colourful, accessible product system (Dec 2026).
+   This final layer intentionally replaces the older forest/sky-blue experiments. */
+:root{
+  color-scheme:light;
+  --ffm-primary:#3b4bdc!important;
+  --ffm-primary-dark:#2935a9!important;
+  --ffm-primary-hover:#2935a9!important;
+  --ffm-sky:#edf0ff!important;
+  --ffm-green:#14845b!important;
+  --ffm-green-soft:#e8f7ef!important;
+  --ffm-coral:#ef654f!important;
+  --ffm-amber:#f2b544!important;
+  --ffm-ink:#20283b!important;
+  --ffm-muted:#667085!important;
+  --ffm-line:#e4e8f1!important;
+  --ffm-bg:#f7f8fc!important;
+  --ffm-canvas:#f7f8fc!important;
+  --ffm-surface:#ffffff!important;
+  --ffm-soft:#f0f2ff!important;
+  --ffm-navy:#20283b!important;
+  --ffm-navy-2:#303d5b!important;
+  --ffm-shadow:0 10px 28px rgba(39,53,120,.07)!important;
+}
+html,body{background:#f7f8fc!important;color:#20283b!important}
+body{font-family:"DM Sans",Inter,ui-sans-serif,system-ui,sans-serif!important}
+h1,h2,h3,h4,.page-title,.section-title{color:#20283b!important}
+p,.muted,.description,small,.subtitle,.sub,.help{color:#667085!important}
+a{color:#3b4bdc!important}
+a:hover{color:#2935a9!important}
+header,.header,.topbar,.navbar,.app-header,nav.navbar{
+ background:linear-gradient(112deg,#2935a9 0%,#3b4bdc 58%,#6657d9 100%)!important;
+ color:#fff!important;border:0!important;box-shadow:0 6px 20px rgba(59,75,220,.16)!important
+}
+header h1,header h2,header h3,header p,header small,header a,
+.header h1,.header h2,.header h3,.header p,.header a,.topbar a,
+.brand,.brand h2,.logo{color:#fff!important}
+.logo span,.brand span{color:#ffd27a!important}
+.card,.panel,.stat,.nav-card,.form-card,.catalog-card,.document-card,
+.application-card,.workspace-card,.upload-card,.progress-box,.top-card,
+.modal-content,.dialog,.tile,.feature-card,.section{
+ border:1px solid #e4e8f1!important;border-radius:16px!important;
+ background:#fff!important;box-shadow:0 8px 24px rgba(32,40,59,.045)!important
+}
+.btn-primary,.primary-btn,.submit-btn,input[type=submit],.primary,.continue,
+button.primary,.small-btn.primary,body:has(> main.card) #authForm>button{
+ background:linear-gradient(110deg,#3b4bdc,#6256d8)!important;
+ color:#fff!important;border:1px solid #3b4bdc!important
+}
+button:hover,.btn:hover,.btn-primary:hover,.primary-btn:hover,.submit-btn:hover,
+input[type=submit]:hover,.primary:hover,.continue:hover,.add:hover{
+ filter:brightness(.97);box-shadow:0 6px 15px rgba(59,75,220,.14)!important
+}
+.btn-secondary,.secondary-btn,.btn-outline,button.secondary,.small-btn.ghost{
+ color:#34405c!important;background:#f1f3ff!important;border:1px solid #dfe3ff!important
+}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{
+ border-color:#dce2ed!important;color:#20283b!important;background:#fff!important
+}
+input:focus,select:focus,textarea:focus{
+ border-color:#6975e8!important;outline:3px solid rgba(59,75,220,.12)!important;
+ box-shadow:0 0 0 3px rgba(59,75,220,.09)!important
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:3px solid rgba(59,75,220,.24)!important
+}
+th{background:#eef0ff!important;color:#343e9d!important}
+::selection{background:#e5e8ff!important;color:#20283b!important}
+.form-info,.security-notice,.info-box,.upload-info{background:#eef2ff!important;border-left-color:#5865df!important}
+.notice{background:#fff5e5!important;border-left-color:#f2b544!important}
+.badge.success,.status.success,.status-complete,.account-vault-status{
+ color:#116b49!important;background:#e6f6ed!important
+}
+.progress-fill,.progress-bar{background:linear-gradient(90deg,#3b4bdc,#14845b)!important}
+.back-arrow-btn{color:#3b4bdc!important;border-color:#dce2ed!important;background:#fff!important}
+.back-arrow-btn:hover{background:#eef0ff!important;border-color:#aeb5f5!important}
+.quick-icon,.file-icon,.step-no,.feature-icon{background:#eef0ff!important;color:#3b4bdc!important}
+.fm-menu-item:hover,.fm-menu-item.active,.drawer-nav button:hover{background:#eef0ff!important;color:#3b4bdc!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
