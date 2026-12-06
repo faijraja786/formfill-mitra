@@ -1,6 +1,7 @@
 package com.formfillmitra.android
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -41,12 +42,16 @@ class MainActivity : Activity() {
 
     private fun isFormFillAutofillEnabled(): Boolean {
         val selectedService = Settings.Secure.getString(contentResolver, "autofill_service").orEmpty()
-        return selectedService.contains(packageName)
+        return selectedService.split(":").any { component ->
+            ComponentName.unflattenFromString(component.trim())?.packageName == packageName
+        }
     }
 
     private fun updateAutofillSetupStatus() {
         val selectedService = Settings.Secure.getString(contentResolver, "autofill_service").orEmpty()
-        val enabled = selectedService.contains(packageName)
+        val enabled = selectedService.split(":").any { component ->
+            ComponentName.unflattenFromString(component.trim())?.packageName == packageName
+        }
         autofillSetupStatus.text = if (enabled) {
             "Autofill status: Enabled for Form Fill Mitra. If suggestions do not appear in Chrome, open Chrome Settings > Autofill services and select the other Autofill service."
         } else {
@@ -110,11 +115,13 @@ class MainActivity : Activity() {
                 store.savePendingApplication(decoded)
                 runOnUiThread {
                     if (isFormFillAutofillEnabled()) {
-                        status.text = "Application received. Autofill is enabled. The citizen service page will open; sign in if asked, open Apply for Services, choose the selected Income Certificate service, then choose Form Fill Mitra on an applicant field."
+                        val selectedFormName = payload.optString("formName", "selected service").ifBlank { "selected service" }.take(100)
+                        status.text = "Application received. Autofill is enabled. The official portal will open; sign in if asked, navigate to $selectedFormName, then choose Form Fill Mitra on an applicant field. Review every filled value."
                         Toast.makeText(this, "Application ready. Opening the citizen service page.", Toast.LENGTH_LONG).show()
                         openExternalPortal(portal)
                     } else {
-                        status.text = "Application received and saved securely. First tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings. Return here, then tap ‘Open Last Official Portal’. The portal will not open until Autofill is enabled."
+                        val selectedFormName = payload.optString("formName", "selected service").ifBlank { "selected service" }.take(100)
+                        status.text = "Application for $selectedFormName received and saved securely. First tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings. Return here, then tap ‘Open Last Official Portal’."
                         Toast.makeText(this, "Enable Form Fill Mitra Autofill first.", Toast.LENGTH_LONG).show()
                     }
                     updateAutofillSetupStatus()
