@@ -169,14 +169,9 @@ async function loadAccountSummary(account, user, isAdmin) {
     const toggle = document.createElement("button");
     toggle.className = "ffm-shell-toggle";
     toggle.type = "button";
-    toggle.innerHTML = '<span class="ffm-menu-bars" aria-hidden="true"><i></i><i></i><i></i></span>';
+    toggle.innerHTML = '<span class="ffm-menu-bars" aria-hidden="true"><i></i><i></i></span>';
     toggle.setAttribute("aria-label", "Open navigation menu");
     toggle.setAttribute("aria-expanded", "false");
-
-    const brand = document.createElement("a");
-    brand.className = "ffm-shell-brand";
-    brand.href = dashboard;
-    brand.innerHTML = 'FormFill <span>Mitra</span>';
 
     header.classList.add("ffm-shell-header");
     const headerLogout = document.createElement("button");
@@ -198,7 +193,7 @@ async function loadAccountSummary(account, user, isAdmin) {
         alert("We could not sign you out. Please try again.");
       }
     });
-    header.replaceChildren(toggle, pageTitle, brand, headerLogout);
+    header.replaceChildren(toggle, pageTitle, headerLogout);
 
     const backdrop = document.createElement("div");
     backdrop.className = "ffm-shell-backdrop";
@@ -278,13 +273,13 @@ async function loadAccountSummary(account, user, isAdmin) {
 
     const style = document.createElement("style");
     style.textContent = `
-      .ffm-shell-header{display:grid!important;grid-template-columns:48px minmax(0,1fr) auto auto!important;align-items:center!important;gap:16px!important;min-height:72px!important;padding:12px clamp(16px,4vw,42px)!important;background:#fff!important;border-bottom:1px solid #e2e8f0!important;box-shadow:0 3px 18px rgba(25,72,130,.06)!important}
-      .ffm-shell-toggle{grid-column:1;grid-row:1;width:44px;height:44px;border:1px solid #e2e8f0;border-radius:12px;background:#eff6ff;color:#0284c7;cursor:pointer;display:flex;align-items:center;justify-content:center}.ffm-menu-bars{display:flex;flex-direction:column;gap:5px;width:20px}.ffm-menu-bars i{display:block;width:20px;height:2px;border-radius:2px;background:#0284c7}
+      .ffm-shell-header{display:grid!important;grid-template-columns:48px minmax(0,1fr) auto!important;align-items:center!important;gap:16px!important;min-height:72px!important;padding:12px clamp(16px,4vw,42px)!important;background:#fff!important;border-bottom:1px solid #e2e8f0!important;box-shadow:0 3px 18px rgba(25,72,130,.06)!important}
+      .ffm-shell-toggle{grid-column:1;grid-row:1;width:44px;height:44px;border:1px solid #34F6F2;border-radius:50%;background:#78E3FD;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center}.ffm-menu-bars{display:flex;flex-direction:column;gap:6px;width:19px}.ffm-menu-bars i{display:block;width:19px;height:2px;border-radius:2px;background:#000}
       .ffm-shell-page-title{grid-column:2;grid-row:1;min-width:0}
       .ffm-shell-page-title h1,.ffm-shell-page-title h2{margin:0}.ffm-shell-page-title p{margin:0;color:#64748b;font-size:13px}
-      .ffm-shell-brand{grid-column:3;grid-row:1;white-space:nowrap;text-decoration:none!important;font-size:22px;font-weight:850;letter-spacing:-.6px;color:#17345f!important}
+      .ffm-shell-brand{display:none!important}
       .ffm-shell-brand span{color:#0284c7}
-      .ffm-header-logout{grid-column:4;grid-row:1;min-height:40px;padding:8px 15px;border:1px solid #dc2626;border-radius:9px;background:#dc2626;color:#fff;font-size:14px;font-weight:750;cursor:pointer}
+      .ffm-header-logout{grid-column:3;grid-row:1;min-height:40px;padding:8px 15px;border:1px solid #dc2626;border-radius:9px;background:#dc2626;color:#fff;font-size:14px;font-weight:750;cursor:pointer}
       .ffm-header-logout:hover{background:#b91c1c}
       .ffm-header-logout:disabled{opacity:.65;cursor:wait}
       .ffm-shell-backdrop{position:fixed;z-index:90;inset:0;background:rgba(15,35,65,.34);opacity:0;visibility:hidden;transition:.2s}
@@ -304,6 +299,7 @@ async function loadAccountSummary(account, user, isAdmin) {
       .ffm-shell-bottom button{width:100%;padding:12px;border:0;border-radius:10px;background:#fef2f2;color:#b91c1c;font-weight:750;text-align:left;cursor:pointer}
       @media(max-width:640px){.ffm-shell-header{grid-template-columns:40px minmax(0,1fr) auto auto!important;min-height:66px!important;padding:10px 14px!important}.ffm-shell-brand{font-size:16px}.ffm-shell-page-title h1{font-size:18px}.ffm-header-logout{font-size:12px;min-height:38px;padding:7px 10px}}
     `;
+    style.textContent += "\n      .ffm-shell-header{background:#D1F5FF!important;border-color:#B8BEDD!important;box-shadow:0 4px 18px rgba(0,0,0,.05)!important;grid-template-columns:48px minmax(0,1fr) auto!important}\n      .ffm-shell-toggle{width:44px!important;height:44px!important;border-radius:50%!important;background:#78E3FD!important;border:1px solid #34F6F2!important}\n      .ffm-menu-bars{gap:6px!important;width:19px!important}.ffm-menu-bars i{width:19px!important;height:2px!important;background:#000!important}\n      .ffm-shell-page-title,.ffm-shell-page-title *{color:#000!important}\n      .ffm-header-logout{background:#78E3FD!important;color:#000!important;border-color:#34F6F2!important;border-radius:9px!important;font-size:12px!important;padding:7px 11px!important;min-height:34px!important}\n      .ffm-shell-drawer{background:#EEF8FF!important;color:#000!important;border-right:1px solid #B8BEDD!important}\n      .ffm-shell-drawer-head,.ffm-shell-drawer-head strong,.ffm-shell-drawer-head button{color:#000!important;border-color:#B8BEDD!important}\n      .ffm-shell-drawer-head button{background:#78E3FD!important;border-radius:50%!important}\n      .ffm-shell-nav a{color:#000!important;background:#D1F5FF!important;border:1px solid #B8BEDD!important;border-radius:10px!important}\n      .ffm-shell-nav a:hover,.ffm-shell-nav a.active{background:#34F6F2!important;color:#000!important}\n      .ffm-shell-account{background:#D1F5FF!important;border-color:#B8BEDD!important;color:#000!important}\n      .ffm-shell-account *,.ffm-shell-account-title,.ffm-shell-account strong,.ffm-shell-account small,.ffm-account-stats b,.ffm-account-stats span,.ffm-account-docnames li{color:#000!important}\n      .ffm-account-stats div,.ffm-shell-account-docs{background:#EEF8FF!important;border-color:#B8BEDD!important;color:#000!important}\n      .ffm-account-logout{background:#78E3FD!important;color:#000!important;border-color:#34F6F2!important}\n      .ffm-shell-backdrop{background:rgba(0,0,0,.28)!important}\n      @media(max-width:640px){.ffm-shell-header{grid-template-columns:42px minmax(0,1fr) auto!important}.ffm-shell-toggle{width:40px!important;height:40px!important}.ffm-shell-page-title h1{font-size:17px!important}.ffm-header-logout{font-size:11px!important;padding:6px 9px!important}}\n";
     document.head.appendChild(style);
     document.body.dataset.ffmShell = "ready";
     document.documentElement.style.visibility = "";
