@@ -174,26 +174,7 @@ async function loadAccountSummary(account, user, isAdmin) {
     toggle.setAttribute("aria-expanded", "false");
 
     header.classList.add("ffm-shell-header");
-    const headerLogout = document.createElement("button");
-    headerLogout.type = "button";
-    headerLogout.className = "ffm-header-logout";
-    headerLogout.textContent = "Logout";
-    headerLogout.addEventListener("click", async () => {
-      if (!confirm("Log out of Form Fill Mitra?")) return;
-      headerLogout.disabled = true;
-      headerLogout.textContent = "Signing out…";
-      try {
-        await signOut(auth);
-        clearLocalSession();
-        redirect(loginPage);
-      } catch (error) {
-        console.error("Sign-out failed:", error);
-        headerLogout.disabled = false;
-        headerLogout.textContent = "Logout";
-        alert("We could not sign you out. Please try again.");
-      }
-    });
-    header.replaceChildren(toggle, pageTitle, headerLogout);
+    header.replaceChildren(toggle, pageTitle);
 
     const backdrop = document.createElement("div");
     backdrop.className = "ffm-shell-backdrop";
@@ -250,7 +231,7 @@ async function loadAccountSummary(account, user, isAdmin) {
     });
     account.appendChild(logout);
     drawer.appendChild(account);
-    loadAccountSummary(account, user, isAdmin);
+    let accountSummaryLoaded = false;
     document.body.append(backdrop, drawer);
 
     const close = () => {
@@ -260,6 +241,10 @@ async function loadAccountSummary(account, user, isAdmin) {
       document.body.style.overflow = "";
     };
     const open = () => {
+      if (!accountSummaryLoaded) {
+        accountSummaryLoaded = true;
+        loadAccountSummary(account, user, isAdmin);
+      }
       drawer.classList.add("open");
       backdrop.classList.add("open");
       toggle.setAttribute("aria-expanded", "true");
@@ -273,33 +258,33 @@ async function loadAccountSummary(account, user, isAdmin) {
 
     const style = document.createElement("style");
     style.textContent = `
-      .ffm-shell-header{display:grid!important;grid-template-columns:48px minmax(0,1fr) auto!important;align-items:center!important;gap:16px!important;min-height:72px!important;padding:12px clamp(16px,4vw,42px)!important;background:#fff!important;border-bottom:1px solid #e2e8f0!important;box-shadow:0 3px 18px rgba(25,72,130,.06)!important}
-      .ffm-shell-toggle{grid-column:1;grid-row:1;width:44px;height:44px;border:1px solid #34F6F2;border-radius:50%;background:#78E3FD;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center}.ffm-menu-bars{display:flex;flex-direction:column;gap:6px;width:19px}.ffm-menu-bars i{display:block;width:19px;height:2px;border-radius:2px;background:#000}
-      .ffm-shell-page-title{grid-column:2;grid-row:1;min-width:0}
-      .ffm-shell-page-title h1,.ffm-shell-page-title h2{margin:0}.ffm-shell-page-title p{margin:0;color:#64748b;font-size:13px}
-      .ffm-shell-brand{display:none!important}
-      .ffm-shell-brand span{color:#0284c7}
-      .ffm-header-logout{grid-column:3;grid-row:1;min-height:40px;padding:8px 15px;border:1px solid #dc2626;border-radius:9px;background:#dc2626;color:#fff;font-size:14px;font-weight:750;cursor:pointer}
-      .ffm-header-logout:hover{background:#b91c1c}
-      .ffm-header-logout:disabled{opacity:.65;cursor:wait}
-      .ffm-shell-backdrop{position:fixed;z-index:90;inset:0;background:rgba(15,35,65,.34);opacity:0;visibility:hidden;transition:.2s}
+      .ffm-shell-header{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;align-items:center!important;gap:16px!important;min-height:68px!important;padding:10px clamp(14px,4vw,36px)!important;background:#EEF8FF!important;border-bottom:1px solid #B8BEDD!important;box-shadow:0 4px 16px rgba(156,137,184,.08)!important}
+      .ffm-shell-toggle{grid-column:1;grid-row:1;width:42px;height:42px;border:1px solid #B8BEDD;border-radius:50%;background:#F0A6CA;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center}
+      .ffm-menu-bars{display:flex;flex-direction:column;gap:6px;width:19px}.ffm-menu-bars i{display:block;width:19px;height:2px;border-radius:2px;background:#000}
+      .ffm-shell-page-title{grid-column:2;grid-row:1;min-width:0}.ffm-shell-page-title h1,.ffm-shell-page-title h2{margin:0;color:#000!important}.ffm-shell-page-title p{margin:0;color:#000!important;font-size:13px}
+      .ffm-shell-brand,.ffm-header-logout{display:none!important}
+      .ffm-shell-backdrop{position:fixed;z-index:90;inset:0;background:rgba(156,137,184,.18);opacity:0;visibility:hidden;transition:opacity .18s ease}
       .ffm-shell-backdrop.open{opacity:1;visibility:visible}
-      .ffm-shell-drawer{position:fixed;z-index:91;inset:0 auto 0 0;width:min(340px,90vw);padding:20px;background:#fff;box-shadow:12px 0 35px rgba(20,55,100,.16);transform:translateX(-105%);transition:transform .22s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+      .ffm-shell-drawer{position:fixed;z-index:91;inset:0 auto 0 0;width:min(330px,90vw);padding:18px;background:#EEF8FF!important;color:#000!important;border-right:1px solid #B8BEDD;box-shadow:12px 0 32px rgba(156,137,184,.12);transform:translateX(-105%);transition:transform .2s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
       .ffm-shell-drawer.open{transform:translateX(0)}
-      .ffm-shell-drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #e7eef8}
-      .ffm-shell-drawer-head button{width:36px;height:36px;border:0;border-radius:9px;background:#f1f5fb;color:#526783;font-size:24px;cursor:pointer}
-      .ffm-shell-nav{display:grid;gap:6px;padding-top:18px}
-      .ffm-shell-nav a{padding:12px;border-radius:10px;text-decoration:none;color:#091e5a;font-weight:700}
-      .ffm-shell-nav a:hover,.ffm-shell-nav a.active{background:#eff6ff;color:#0284c7}
-      .ffm-shell-account{margin-top:18px;padding:15px;border:1px solid #d9e3d7;border-radius:14px;background:#eff6ff;display:grid;gap:7px;overflow-wrap:anywhere}
-      .ffm-shell-account-title{font-size:10px;font-weight:850;letter-spacing:1.2px;text-transform:uppercase;color:#091e5a}
-      .ffm-shell-account strong{font-size:14px;color:#0f172a}.ffm-shell-account small{font-size:12px;color:#475569}.ffm-account-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.ffm-account-stats div{padding:10px;border:1px solid #dbeafe;border-radius:9px;background:#ffffff;display:grid;gap:3px}.ffm-account-stats b{font-size:21px;color:#091e5a}.ffm-account-stats span,.ffm-account-subtitle{font-size:10px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;color:#475569}.ffm-account-docnames ul{padding:7px 0 0 17px;margin:0;display:grid;gap:5px}.ffm-account-docnames li{font-size:11px;line-height:1.4;color:#475569;overflow-wrap:anywhere}.ffm-account-logout{margin-top:10px;width:100%;padding:11px 12px;border:1px solid #f0c9c6;border-radius:9px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:800;text-align:left;cursor:pointer}.ffm-account-logout:disabled{opacity:.65;cursor:wait}
-      .ffm-shell-account-docs{display:block;margin-top:7px;padding:10px;border-radius:8px;background:#091e5a;color:#ffffff!important;text-decoration:none;font-size:13px;font-weight:750}
-      .ffm-shell-bottom{margin-top:auto;border-top:1px solid #e7eef8;padding-top:14px}
-      .ffm-shell-bottom button{width:100%;padding:12px;border:0;border-radius:10px;background:#fef2f2;color:#b91c1c;font-weight:750;text-align:left;cursor:pointer}
-      @media(max-width:640px){.ffm-shell-header{grid-template-columns:40px minmax(0,1fr) auto auto!important;min-height:66px!important;padding:10px 14px!important}.ffm-shell-brand{font-size:16px}.ffm-shell-page-title h1{font-size:18px}.ffm-header-logout{font-size:12px;min-height:38px;padding:7px 10px}}
+      .ffm-shell-drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #B8BEDD;color:#000}
+      .ffm-shell-drawer-head strong{color:#000!important}.ffm-shell-drawer-head button{width:36px;height:36px;border:1px solid #B8BEDD;border-radius:50%;background:#F0A6CA;color:#000;font-size:22px;cursor:pointer}
+      .ffm-shell-nav{display:grid;gap:7px;padding-top:16px}
+      .ffm-shell-nav a{padding:11px 12px;border:1px solid #B8BEDD;border-radius:10px;background:#F0E6EF;color:#000!important;text-decoration:none;font-weight:700}
+      .ffm-shell-nav a:hover,.ffm-shell-nav a.active{background:#EFC3E6!important;color:#000!important}
+      .ffm-shell-account{margin-top:16px;padding:14px;border:1px solid #B8BEDD;border-radius:14px;background:#F0E6EF;display:grid;gap:7px;overflow-wrap:anywhere;color:#000}
+      .ffm-shell-account-title,.ffm-shell-account strong,.ffm-shell-account small,.ffm-account-stats b,.ffm-account-stats span,.ffm-account-docnames li{color:#000!important}
+      .ffm-account-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+      .ffm-account-stats div{padding:9px;border:1px solid #B8BEDD;border-radius:9px;background:#EEF8FF;display:grid;gap:3px}
+      .ffm-account-stats b{font-size:20px}.ffm-account-stats span,.ffm-account-subtitle{font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#000}
+      .ffm-account-docnames ul{padding:7px 0 0 17px;margin:0;display:grid;gap:5px}.ffm-account-docnames li{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+      .ffm-account-logout{margin-top:10px;width:100%;padding:10px 12px;border:1px solid #B8BEDD;border-radius:9px;background:#F0A6CA;color:#000;font-size:13px;font-weight:800;text-align:left;cursor:pointer}
+      .ffm-account-logout:disabled{opacity:.65;cursor:wait}
+      .ffm-shell-account-docs{display:block;margin-top:7px;padding:10px;border:1px solid #B8BEDD;border-radius:8px;background:#EFC3E6;color:#000!important;text-decoration:none;font-size:13px;font-weight:750}
+      .ffm-shell-bottom{margin-top:auto;border-top:1px solid #B8BEDD;padding-top:14px}
+      .ffm-shell-bottom button{width:100%;padding:11px;border:1px solid #B8BEDD;border-radius:10px;background:#F0A6CA;color:#000;font-weight:750;text-align:left;cursor:pointer}
+      @media(max-width:640px){.ffm-shell-header{grid-template-columns:42px minmax(0,1fr)!important;min-height:62px!important;padding:9px 13px!important}.ffm-shell-toggle{width:40px;height:40px}.ffm-shell-page-title h1{font-size:17px}}
     `;
-    style.textContent += "\n      .ffm-shell-header{background:#D1F5FF!important;border-color:#B8BEDD!important;box-shadow:0 4px 18px rgba(0,0,0,.05)!important;grid-template-columns:48px minmax(0,1fr) auto!important}\n      .ffm-shell-toggle{width:44px!important;height:44px!important;border-radius:50%!important;background:#78E3FD!important;border:1px solid #34F6F2!important}\n      .ffm-menu-bars{gap:6px!important;width:19px!important}.ffm-menu-bars i{width:19px!important;height:2px!important;background:#000!important}\n      .ffm-shell-page-title,.ffm-shell-page-title *{color:#000!important}\n      .ffm-header-logout{background:#78E3FD!important;color:#000!important;border-color:#34F6F2!important;border-radius:9px!important;font-size:12px!important;padding:7px 11px!important;min-height:34px!important}\n      .ffm-shell-drawer{background:#EEF8FF!important;color:#000!important;border-right:1px solid #B8BEDD!important}\n      .ffm-shell-drawer-head,.ffm-shell-drawer-head strong,.ffm-shell-drawer-head button{color:#000!important;border-color:#B8BEDD!important}\n      .ffm-shell-drawer-head button{background:#78E3FD!important;border-radius:50%!important}\n      .ffm-shell-nav a{color:#000!important;background:#D1F5FF!important;border:1px solid #B8BEDD!important;border-radius:10px!important}\n      .ffm-shell-nav a:hover,.ffm-shell-nav a.active{background:#34F6F2!important;color:#000!important}\n      .ffm-shell-account{background:#D1F5FF!important;border-color:#B8BEDD!important;color:#000!important}\n      .ffm-shell-account *,.ffm-shell-account-title,.ffm-shell-account strong,.ffm-shell-account small,.ffm-account-stats b,.ffm-account-stats span,.ffm-account-docnames li{color:#000!important}\n      .ffm-account-stats div,.ffm-shell-account-docs{background:#EEF8FF!important;border-color:#B8BEDD!important;color:#000!important}\n      .ffm-account-logout{background:#78E3FD!important;color:#000!important;border-color:#34F6F2!important}\n      .ffm-shell-backdrop{background:rgba(0,0,0,.28)!important}\n      @media(max-width:640px){.ffm-shell-header{grid-template-columns:42px minmax(0,1fr) auto!important}.ffm-shell-toggle{width:40px!important;height:40px!important}.ffm-shell-page-title h1{font-size:17px!important}.ffm-header-logout{font-size:11px!important;padding:6px 9px!important}}\n";
     document.head.appendChild(style);
     document.body.dataset.ffmShell = "ready";
     document.documentElement.style.visibility = "";
