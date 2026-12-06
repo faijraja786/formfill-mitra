@@ -23,3 +23,76 @@ html body :is(hr,.divider,table,th,td){border-color:#BCEFF4!important}
 html body th{background:#BCEFF4!important}
 html body a{text-decoration-color:#16B8D0}
 html body :is(.drawer-logout,.ffm-shell-bottom button,.fm-logout-item){background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;color:#000!important}
+
+
+/* FINAL OVERRIDE — neutralize legacy auth, logo, button and icon colors */
+html body:has(> main.card),
+html body:has(> main.card) > main.card{
+  background:#F2FAFD!important;background-color:#F2FAFD!important;
+  background-image:none!important;color:#000!important;border-color:#BCEFF4!important;
+}
+html body:has(> main.card) > main.card{
+  background:#E5F8FA!important;background-color:#E5F8FA!important;
+  border:1px solid #BCEFF4!important;box-shadow:none!important;
+}
+html body:has(> main.card) .logo,
+html body:has(> main.card) .logo span,
+html body:has(> main.card) .logo strong{
+  color:#16B8D0!important;background:transparent!important;
+}
+html body:has(> main.card) h1,
+html body:has(> main.card) h2,
+html body:has(> main.card) p,
+html body:has(> main.card) label,
+html body:has(> main.card) .sub,
+html body:has(> main.card) .links,
+html body:has(> main.card) .back,
+html body:has(> main.card) .divider,
+html body:has(> main.card) a{
+  color:#000!important;
+}
+html body:has(> main.card) .forgot,
+html body:has(> main.card) .links a{
+  color:#16B8D0!important;
+}
+html body:has(> main.card) #authForm>button,
+html body:has(> main.card) button#submitBtn,
+html body:has(> main.card) button.toggle-password{
+  background:#16B8D0!important;background-color:#16B8D0!important;
+  background-image:none!important;color:#000!important;border:1px solid #16B8D0!important;
+}
+html body:has(> main.card) button.google{
+  background:#BCEFF4!important;background-color:#BCEFF4!important;
+  background-image:none!important;color:#000!important;border:1px solid #BCEFF4!important;
+}
+html body:has(> main.card) .message,
+html body:has(> main.card) .message.error{
+  background:#E5F8FA!important;background-color:#E5F8FA!important;
+  color:#000!important;border:1px solid #BCEFF4!important;
+}
+html body :is(button,.btn,.btn-green,.btn-success,.success,.primary,.primary-btn,.submit-btn,.open-btn,.payment-btn,.btn-edit,.btn-delete,.btn-warning,.btn-yellow,.btn-danger,.btn-dark,.logout-btn,.header-cta,.small-btn,.mode-btn,[role="button"],input[type="submit"],input[type="button"]){
+  background:#16B8D0!important;background-color:#16B8D0!important;
+  background-image:none!important;color:#000!important;border-color:#16B8D0!important;
+  box-shadow:none!important;
+}
+html body :is(.btn-secondary,.secondary,.secondary-btn,.btn-outline,.btn-ghost,.google,.back-arrow-btn){
+  background:#BCEFF4!important;background-color:#BCEFF4!important;
+  background-image:none!important;color:#000!important;border-color:#BCEFF4!important;
+}
+html body :is(.logo,.brand,.site-brand,.site-brand-mark,.brand-mark,.brand-logo,.site-logo),
+html body :is(.logo,.brand,.site-brand,.site-brand-mark,.brand-mark,.brand-logo,.site-logo) *{
+  color:#000!important;
+}
+html body :is(.logo span,.brand span,.site-brand-name strong){color:#16B8D0!important}
+html body :is(.site-brand-mark,.brand-mark){background:#BCEFF4!important;background-color:#BCEFF4!important;background-image:none!important;border-color:#16B8D0!important;box-shadow:none!important}
+html body :is(.site-brand-mark,.brand-mark) svg [stroke],
+html body :is(.site-brand-mark,.brand-mark) svg [fill]:not([fill="none"]){
+  stroke:#16B8D0!important;fill:#16B8D0!important;
+}
+html body svg [stroke]:not([stroke="none"]){stroke:#16B8D0!important}
+html body svg [fill]:not([fill="none"]){fill:#16B8D0!important}
+html body :is(.status-success,.success,.status-off,.status,.badge,.tag,.chip,.pill){
+  background:#BCEFF4!important;background-color:#BCEFF4!important;
+  background-image:none!important;color:#000!important;border-color:#BCEFF4!important;
+}
+html body :is(.brand,.site-brand,.logo){display:initial!important;visibility:visible!important;opacity:1!important}
