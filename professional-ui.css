@@ -838,3 +838,54 @@ button.success,.btn-success,.btn-green,.success-btn{
 [style*="background:#14845b"],[style*="background: #14845b"]{
  background:#E0F2FE!important;
 }
+
+
+/* FFM corrective release: premium charcoal theme, absolutely no green or sky-blue. */
+:root{
+ --ffm-primary:#E5484D!important;--ffm-primary-dark:#BD2635!important;
+ --ffm-primary-hover:#FF686E!important;--ffm-secondary:#8B9BB4!important;
+ --ffm-accent:#D6A56D!important;--ffm-green:#8B9BB4!important;
+ --ffm-green-soft:#1B293B!important;--success:#D6A56D!important;
+ --success-bg:#1B293B!important;--ffm-bg:#0B1220!important;
+ --ffm-surface:#111C2E!important;--ffm-soft:#17263B!important;
+ --ffm-ink:#F1F5F9!important;--ffm-muted:#A8B4C7!important;
+ --ffm-line:#2B3A50!important;
+}
+html,body{background:#0B1220!important;color:#F1F5F9!important;color-scheme:dark!important;accent-color:#E5484D!important}
+header,.header,.site-header,.topbar{background:rgba(11,18,32,.97)!important;color:#F1F5F9!important;border-color:#26364C!important}
+h1,h2,h3,h4,h5,h6,.page-title,.brand,.stat-number,.stat-value{color:#F1F5F9!important}
+p,small,label,.muted,.description{color:#A8B4C7}
+a,.link,.text-success,.success-text,.verified-text{color:#D6A56D!important}
+.card,.panel,.workspace-card,.step-card,.service-card,.info-card,.catalog-card,
+.modal,.drawer,.fm-drawer,.admin-drawer,.fm-account,.ffm-shell-account{
+ background:#111C2E!important;color:#F1F5F9!important;border-color:#2B3A50!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.20)!important;
+}
+input,select,textarea{background:#0B1424!important;color:#F1F5F9!important;border-color:#3A4A63!important}
+input::placeholder,textarea::placeholder{color:#7F8DA3!important}
+button,.btn,.primary,.continue,.add{background:#E5484D!important;color:#fff!important;border-color:#E5484D!important}
+button:hover,.btn:hover,.primary:hover,.continue:hover,.add:hover{background:#BD2635!important;color:#fff!important}
+.btn-secondary,.secondary,.btn-save{background:#17263B!important;color:#F1F5F9!important;border:1px solid #53647D!important}
+button.success,.btn-success,.btn-green,.success-btn{background:#D6A56D!important;color:#111827!important;border-color:#D6A56D!important}
+.badge-success,.status-success,.status-completed,.status-approved,.badge.verified,.verified,
+.success-badge,.account-vault-status,[class*="success"],[class*="verified"]{
+ color:#F1D8B6!important;background:#273247!important;border-color:#6B5A46!important;
+}
+[class*="green"],[style*="#059669"],[style*="#168a58"],[style*="#14845b"],
+[style*="#16a34a"],[style*="#22c55e"],[style*="#10b981"],[style*="green"]{
+ color:#D6A56D!important;background-color:#273247!important;border-color:#6B5A46!important;
+}
+.progress,.progress-bar,.progress-fill{background:#E5484D!important}
+.welcome,.hero{background:linear-gradient(125deg,#111C2E,#17263B 68%,#202D42)!important}
+.section-soft,.notice,.security-notice,.security,.form-info,.empty-state{
+ background:#17263B!important;color:#D9E2EF!important;border-color:#34465F!important;
+}
+table,th,td{background:#111C2E!important;color:#E2E8F0!important;border-color:#2B3A50!important}
+th{background:#1B2B42!important;color:#F1F5F9!important}
+.fm-menu-item:hover,.fm-menu-item.active,.drawer-nav button:hover,.nav a:hover{
+ background:#25344B!important;color:#F1F5F9!important;
+}
+.ffm-header-logout,.ffm-account-logout,.drawer-logout,.logout-btn{
+ background:#E5484D!important;color:#fff!important;border-color:#E5484D!important;
+}
+@media(max-width:640px){body{background:#0B1220!important}.card,.panel{background:#111C2E!important}}
