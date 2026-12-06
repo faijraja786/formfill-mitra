@@ -889,3 +889,20 @@ th{background:#1B2B42!important;color:#F1F5F9!important}
  background:#E5484D!important;color:#fff!important;border-color:#E5484D!important;
 }
 @media(max-width:640px){body{background:#0B1220!important}.card,.panel{background:#111C2E!important}}
+
+/* Shared app shell: remove cyan accents left by injected navigation styles. */
+.ffm-shell-toggle,.ffm-menu-bars i{background:#273247!important;color:#D6A56D!important;border-color:#53647D!important}
+.ffm-shell-brand,.ffm-shell-brand span{color:#F1F5F9!important}
+.ffm-shell-nav a{color:#D9E2EF!important}
+.ffm-shell-nav a:hover,.ffm-shell-nav a.active{background:#25344B!important;color:#D6A56D!important}
+.ffm-shell-account-title,.ffm-account-stats b{color:#D6A56D!important}
+.ffm-shell-account-docs{background:#25344B!important;color:#F1F5F9!important}
+[style*="#00A8E8"],[style*="#0284C7"],[style*="#0d47a1"],[style*="#1769e8"],
+[style*="rgb(2, 132, 199)"],[style*="rgb(22, 163, 74)"],[style*="rgb(34, 197, 94)"]{
+ color:#D6A56D!important;border-color:#53647D!important;
+}
+[style*="background:#00A8E8"],[style*="background: #00A8E8"],
+[style*="background:#0284C7"],[style*="background: #0284C7"],
+[style*="background:#1769e8"],[style*="background: #1769e8"]{
+ background:#273247!important;
+}
