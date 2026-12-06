@@ -192,3 +192,29 @@ html body .file-check,
 html body .trust-dots span{
   color:#000000!important;
 }
+
+
+/* Admin and authentication legacy components. */
+html body :is(.admin-drawer,.drawer-heading,.drawer-nav,.drawer-bottom,
+.subscription,.builder-empty,.builder-item,.options-box,.empty,.form-top,
+.category,.documents-list,.fields-list,.form-card,.doc-item,.hidden-info){
+  background:#F0E6EF!important;
+  background-color:#F0E6EF!important;
+  color:#000000!important;
+  border-color:#B8BEDD!important;
+}
+html body .drawer-backdrop{
+  background:rgba(156,137,184,.24)!important;
+}
+html body :is(.status-badge,.status-off,.subscription-status,.category){
+  background:#EFC3E6!important;
+  background-color:#EFC3E6!important;
+  color:#000000!important;
+  border-color:#B8BEDD!important;
+}
+html body :is(.drawer-close,.drawer-logout,.btn-danger,.btn-success){
+  background:#F0A6CA!important;
+  background-color:#F0A6CA!important;
+  color:#000000!important;
+  border-color:#B8BEDD!important;
+}
