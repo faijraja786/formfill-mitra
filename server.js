@@ -325,18 +325,31 @@ function applicationAccess(req, appData) {
 async function seedBiharRtpsForms() {
   if (!db) return;
   const sharedFields = [
-    { key: "full_name", label: "Applicant Full Name (as per records)", type: "text", required: true, options: [] },
-    { key: "father_name", label: "Father / Guardian Name", type: "text", required: true, options: [] },
-    { key: "dob", label: "Date of Birth", type: "date", required: false, options: [] },
-    { key: "gender", label: "Gender", type: "select", required: true, options: ["Male", "Female", "Other"] },
+    { key: "full_name", label: "Applicant Full Name (English, as per records)", type: "text", required: true, options: [] },
+    { key: "father_name", label: "Father Name", type: "text", required: true, options: [] },
+    { key: "mother_name", label: "Mother Name", type: "text", required: false, options: [] },
+    { key: "husband_name", label: "Husband Name (if applicable)", type: "text", required: false, options: [] },
+    { key: "gender", label: "Gender", type: "select", required: true, options: ["Male", "Female", "Third Gender"] },
     { key: "mobile", label: "Mobile Number", type: "tel", required: true, options: [] },
     { key: "email", label: "Email Address", type: "email", required: false, options: [] },
     { key: "state", label: "State", type: "text", required: true, options: [] },
     { key: "district", label: "District", type: "text", required: true, options: [] },
-    { key: "block_circle", label: "Block / Circle", type: "text", required: true, options: [] },
-    { key: "village_ward", label: "Village / Ward", type: "text", required: true, options: [] },
-    { key: "full_address", label: "Full Residential Address", type: "textarea", required: true, options: [] },
-    { key: "application_purpose", label: "Purpose of Certificate", type: "textarea", required: true, options: [] }
+    { key: "subdivision", label: "Sub-Division", type: "text", required: true, options: [] },
+    { key: "block", label: "Block / Anchal", type: "text", required: true, options: [] },
+    { key: "local_body_type", label: "Type of Local Body", type: "select", required: false, options: ["Village Panchayat", "Municipal Corporation", "Municipality", "Town Panchayat"] },
+    { key: "ward_no", label: "Ward Number", type: "text", required: false, options: [] },
+    { key: "village", label: "Village / Mohalla", type: "text", required: true, options: [] },
+    { key: "post_office", label: "Post Office", type: "text", required: true, options: [] },
+    { key: "police_station", label: "Police Station", type: "text", required: true, options: [] },
+    { key: "pincode", label: "PIN Code", type: "text", required: false, options: [] },
+    { key: "occupation", label: "Profession / Occupation", type: "text", required: true, options: [] },
+    { key: "occupation_other", label: "Specify Profession (if Other)", type: "text", required: false, options: [] },
+    { key: "application_purpose", label: "Purpose of Income Certificate", type: "textarea", required: false, options: [] },
+    { key: "income_govt_service", label: "Annual Income from Government Service", type: "number", required: false, options: [] },
+    { key: "income_agriculture", label: "Annual Income from Agriculture", type: "number", required: false, options: [] },
+    { key: "income_business", label: "Annual Income from Business", type: "number", required: false, options: [] },
+    { key: "income_other_sources", label: "Annual Income from Other Sources", type: "number", required: false, options: [] },
+    { key: "annual_family_income", label: "Total Annual Family Income", type: "number", required: true, options: [] }
   ];
   const definitions = [
     {
@@ -530,7 +543,7 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.", status: "published", version: 1,
-        systemSeed: "bihar-rtps-v5", createdBy: "system",
+        systemSeed: "bihar-rtps-v6", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -567,8 +580,8 @@ async function seedBiharRtpsForms() {
       migration.portalSupport = form.portalSupport || "needs_testing";
       migration.portalSupportNote = form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.";
     }
-    if (old.systemSeed !== "bihar-rtps-v5" && isSystemSeed) {
-      migration.systemSeed = "bihar-rtps-v5";
+    if (old.systemSeed !== "bihar-rtps-v6" && isSystemSeed) {
+      migration.systemSeed = "bihar-rtps-v6";
       // Refresh catalogue metadata only for records still owned by the system seed.
       // Admin-edited records keep their custom fields and document checklist.
       if (old.updatedBy === "system") {
