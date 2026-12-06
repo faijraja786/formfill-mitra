@@ -100,7 +100,7 @@
     const text = norm(labels.join(" "));
     const candidates = [idname,text].filter(Boolean);
     // Never copy English data into Hindi companion fields or verification controls.
-    if (candidates.some(c => /(^|_)(hindi|aadhaar|aadhar|captcha|otp|password|ekyc|e_kyc)(_|$)/.test(c))) return undefined;
+    if (candidates.some(c => /(^|_)(aadhaar|aadhar|captcha|otp|password|ekyc|e_kyc)(_|$)/.test(c))) return undefined;
     // Exact normalized profile/answer keys must win before broad alias matching.
     for (const k of Object.keys(data)) {
       if (candidates.includes(norm(k)) && data[k] != null && String(data[k]).trim()) return data[k];
