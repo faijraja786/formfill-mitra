@@ -157,7 +157,7 @@ class FormFillAutofillService : AutofillService() {
         }
         val normalized = normalize(clues)
         // Keep identity verification and Hindi companion fields applicant-controlled.
-        if (listOf("aadhaar", "aadhar", "captcha", "otp", "password", "ekyc", "e_kyc", "hindi")
+        if (listOf("aadhaar", "aadhar", "captcha", "otp", "password", "ekyc", "e_kyc")
                 .any { hasTokenPhrase(normalized, it) }) return null
         val values = linkedMapOf<String, String>()
 
