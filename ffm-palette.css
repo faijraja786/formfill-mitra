@@ -111,3 +111,187 @@ html body .ffm-final-number{
 html body :is(.ffm-final-note,.ffm-copy-details summary,.ffm-portal-actions a,.ffm-verification-status){
   color:#000000!important;
 }
+
+
+/* FINAL GLOBAL BRAND + INTERACTION NORMALIZATION
+   Loaded last on every HTML page by firebase-hosting-deploy.yml.
+   Brand colors only: turquoise, sky, pale blue, page background and black/white controls. */
+:root{
+  color-scheme:light!important;
+  --ffm-primary:#34F6F2!important;
+  --ffm-primary-dark:#34F6F2!important;
+  --ffm-primary-hover:#34F6F2!important;
+  --ffm-green:#34F6F2!important;
+  --ffm-green-2:#34F6F2!important;
+  --ffm-sky:#78E3FD!important;
+  --ffm-pale:#D1F5FF!important;
+  --ffm-paper:#EEF8FF!important;
+  --ffm-bg:#EEF8FF!important;
+  --ffm-white:#D1F5FF!important;
+  --ffm-surface:#D1F5FF!important;
+  --ffm-stroke:#78E3FD!important;
+  --ffm-line:#78E3FD!important;
+  --ffm-border:#78E3FD!important;
+  --ffm-text:#000000!important;
+  --ffm-ink:#000000!important;
+  --ffm-sub:#000000!important;
+  --ffm-muted:#000000!important;
+  --ffm-forest:#000000!important;
+  --ffm-gold:#78E3FD!important;
+}
+html,body{
+  min-height:100%;
+  background:#EEF8FF!important;
+  background-image:none!important;
+  color:#000000!important;
+  color-scheme:light!important;
+}
+html body *{
+  scrollbar-color:#78E3FD #EEF8FF;
+}
+html body :is(h1,h2,h3,h4,h5,h6,p,small,label,legend,strong,em,b,i,span,th,td,li,dt,dd,.muted,.subtitle,.description,.sub,.stat-title,.stat-label,.admin-name,.progress-title){
+  color:#000000!important;
+}
+html body :is(header,.header,.topbar,.navbar,.app-header,.sidebar,.drawer,.fm-drawer,.admin-drawer,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu,footer,.footer){
+  background-color:#EEF8FF!important;
+  background-image:none!important;
+  color:#000000!important;
+  border-color:#78E3FD!important;
+  box-shadow:none!important;
+}
+html body :is(main,.page,.page-shell,.page-content,.page-container,.container,.content,.dashboard-content,.section,.wrap){
+  background-color:#EEF8FF!important;
+  background-image:none!important;
+  color:#000000!important;
+}
+html body :is(.card,.panel,.stat,.nav-card,.mode-card,.application,.task,.document,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.workspace-card,.client-card,.review-card,.summary-card,.metric-card,.step-card,.result-card,.settings-card,.upload-card,.document-card,.empty-state,.subscription-box,.forms-list,.builder-item,.doc-item,.table-wrap,.progress-box,.top-card,.form-info,.smart-box,.permission,.info,.tile,.service-card,.info-card,.application-card,.staff,.activity,.doc){
+  background:#D1F5FF!important;
+  background-color:#D1F5FF!important;
+  background-image:none!important;
+  color:#000000!important;
+  border-color:#78E3FD!important;
+  box-shadow:none!important;
+}
+html body :is(.welcome,.welcome-panel,.welcome-banner,.hero,.hero-section,.banner,.ffm-dashboard-hero,.ffm-catalog-hero,.ffm-applications-hero,.ffm-process-banner,.ffm-vault-hero,.cta){
+  background:#D1F5FF!important;
+  background-color:#D1F5FF!important;
+  background-image:none!important;
+  color:#000000!important;
+  border:1px solid #78E3FD!important;
+  box-shadow:none!important;
+}
+html body :is(.welcome,.welcome-panel,.welcome-banner,.hero,.hero-section,.banner,.ffm-dashboard-hero,.ffm-catalog-hero,.ffm-applications-hero,.ffm-process-banner,.ffm-vault-hero,.cta) *{
+  color:#000000!important;
+}
+html body a,
+html body a:visited,
+html body a:hover,
+html body a:active{
+  color:#000000!important;
+  text-decoration-color:#34F6F2!important;
+}
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn,.open-btn,.payment-btn,.logout-btn,.logout,.fm-logout-item,.menu-trigger,.menu-toggle,.toggle-password,.google,.category,.filter,.icon-btn,.back-arrow-btn,.btn-dark,.btn-success,.btn-danger,.btn-warning,.btn-delete,.btn-edit,.ffm-hero-primary,.ffm-hero-secondary){
+  background:#000000!important;
+  background-color:#000000!important;
+  background-image:none!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  border-color:#000000!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  filter:none!important;
+  opacity:1;
+  transition:none!important;
+  animation:none!important;
+  transform:none!important;
+}
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn,.open-btn,.payment-btn,.logout-btn,.logout,.fm-logout-item,.menu-trigger,.menu-toggle,.toggle-password,.google,.category,.filter,.icon-btn,.back-arrow-btn,.btn-dark,.btn-success,.btn-danger,.btn-warning,.btn-delete,.btn-edit,.ffm-hero-primary,.ffm-hero-secondary):is(:hover,:focus,:focus-visible,:active,:visited){
+  background:#000000!important;
+  background-color:#000000!important;
+  background-image:none!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  border-color:#000000!important;
+  box-shadow:none!important;
+  filter:none!important;
+  transform:none!important;
+  transition:none!important;
+}
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn):disabled{
+  background:#000000!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  border-color:#000000!important;
+  opacity:.55!important;
+  cursor:not-allowed!important;
+}
+html body :is(input,select,textarea){
+  background:#EEF8FF!important;
+  background-color:#EEF8FF!important;
+  background-image:none!important;
+  color:#000000!important;
+  border-color:#78E3FD!important;
+  box-shadow:none!important;
+}
+html body :is(input,select,textarea):focus{
+  border-color:#34F6F2!important;
+  outline:2px solid #34F6F2!important;
+  outline-offset:2px!important;
+  box-shadow:none!important;
+}
+html body :is(input,textarea)::placeholder{color:#000000!important;opacity:.62!important}
+html body :is(.badge,.tag,.chip,.pill,.status,.status-badge,.subscription-status,.catalog-tag,.account-vault-status,.ffm-hero-eyebrow,.ffm-sheet-status span,.ffm-caption-check,.quick-icon,.feature-icon,.step-no){
+  background:#D1F5FF!important;
+  background-color:#D1F5FF!important;
+  background-image:none!important;
+  color:#000000!important;
+  border-color:#78E3FD!important;
+  box-shadow:none!important;
+}
+html body :is(.progress-fill,.progress-bar,.ffm-final-number){
+  background:#34F6F2!important;
+  background-color:#34F6F2!important;
+  background-image:none!important;
+  color:#000000!important;
+  border-color:#78E3FD!important;
+}
+html body :is(.logo,.brand,.brand-mark,.brand-logo,.site-logo,.site-brand-mark,.ffm-app-header .logo){
+  background-color:transparent!important;
+  background-image:none!important;
+  color:#000000!important;
+  border-color:#78E3FD!important;
+  box-shadow:none!important;
+}
+html body svg [stroke]:not([stroke=none]){stroke:#000000!important}
+html body svg [fill]:not([fill=none]){fill:#000000!important}
+html body :is(.card,.panel,.stat,.nav-card,.quick-card,.form-card,.catalog-card,.feature-card,.step,.feature,.workspace,.task,.application):is(:hover,:focus,:active){
+  box-shadow:none!important;
+  transform:none!important;
+  filter:none!important;
+}
+html body :is(.fm-menu-item,.drawer-nav a,.account-menu a,.navlinks a,.signin-link,.text-link){
+  background:transparent!important;
+  color:#000000!important;
+  border:0!important;
+  box-shadow:none!important;
+  text-decoration-color:#34F6F2!important;
+  transition:none!important;
+  transform:none!important;
+}
+html body .ffm-dialog-backdrop{background:rgba(209,245,255,.92)!important}
+html body :is(.ffm-dialog,.ffm-final-card,.ffm-copy-details,.ffm-pan-summary,.ffm-portal-guidance,.ffm-verification-status,.ffm-visual-sheet,.ffm-visual-caption){
+  background:#D1F5FF!important;
+  background-color:#D1F5FF!important;
+  background-image:none!important;
+  color:#000000!important;
+  border-color:#78E3FD!important;
+  box-shadow:none!important;
+}
+html body ::selection{background:#34F6F2!important;color:#000000!important}
+html body :focus-visible{outline:2px solid #34F6F2!important;outline-offset:2px!important}
+@media(prefers-color-scheme:dark){
+  html,html body{background:#EEF8FF!important;color:#000000!important;color-scheme:light!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html body *,html body *::before,html body *::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
