@@ -74,3 +74,23 @@ img{border-color:#B8BEDD}
  .btn,button,.btn-primary,.primary,.submit-btn{min-height:34px!important;padding:7px 12px!important;font-size:12px!important}
  h1{font-size:clamp(24px,7vw,32px)!important}h2{font-size:21px!important}
 }
+
+/* Higher-specificity safeguards for legacy inline/page styles (especially Admin). */
+body h1,body h2,body h3,body h4,body h5,body h6,
+body .panel h2,body .stat-number,body .builder-title,body .logo span,
+body .admin-name,body .stat-title,body .nav-title,body .quick-card h3,
+body .form-card h3,body .welcome h1,body .welcome h2,body .welcome p{
+ color:#9C89B8!important
+}
+body .btn-success,body .btn-open,body .btn-green,body .success,body .verified,
+body .text-success,body .success-text,body .btn-primary,body .open-btn,
+body .payment-btn,body .logout-btn{
+ background:#9C89B8!important;color:#F0E6EF!important;border-color:#9C89B8!important
+}
+body .btn-success:hover,body .btn-open:hover,body .btn-green:hover,body .btn-primary:hover,
+body .open-btn:hover,body .payment-btn:hover{
+ background:#F0A6CA!important;color:#9C89B8!important;border-color:#F0A6CA!important
+}
+body .nav-card:hover,body .quick-card:hover,body .form-card:hover{
+ background:#EFC3E6!important;border-color:#B8BEDD!important
+}
