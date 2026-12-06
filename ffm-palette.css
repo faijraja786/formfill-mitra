@@ -1,35 +1,16 @@
-/* Form Fill Mitra — single approved palette, enforced site-wide */
-:root{
- color-scheme:light!important;
- --ffm-cyan:#34F6F2;--ffm-primary:#34F6F2;--ffm-primary-dark:#34F6F2;
- --ffm-sky:#78E3FD;--ffm-pale:#D1F5FF;--ffm-bg:#EEF8FF;
- --ffm-surface:#D1F5FF;--ffm-text:#000000;--ffm-ink:#000000;
- --ffm-muted:#000000;--ffm-line:#78E3FD;--ffm-border:#78E3FD;
- --ffm-shadow:0 12px 30px rgba(52,246,242,.14);--ffm-radius:16px;
-}
-html,body{min-height:100%;background:#EEF8FF!important;color:#000!important;color-scheme:light!important;font-family:Inter,"DM Sans",Arial,sans-serif!important}
-body *{color:#000!important;border-color:#78E3FD!important;box-shadow:none!important}
-body :is(header,footer,nav,main,section,article,aside,.header,.topbar,.navbar,.app-header,.nav,.container,.page-container,.content,.content-wrap,.page,.page-shell,.page-content,.main-content,.dashboard,.workspace-main,.site-main,.admin-header,.ffm-app-header,.ffm-admin-header,.fm-drawer,.admin-drawer,.drawer,.fm-overlay,.welcome,.welcome-panel,.welcome-banner,.hero,.hero-section,.banner){background-color:#EEF8FF!important;background-image:none!important;color:#000!important}
-body :is(.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.empty-state,.workspace-card,.step-card,.service-card,.info-card,.upload-card,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu,.builder,.doc-row,.notice,.tile,.application-card,.document-card,.doc-item,.subscription-box,.file-row,.drawer-card,.workspace,.feature,.step,.builder-item,.subscription,.options-box,.form-top,.documents-list,.fields-list,.login-card,.login-box,.auth-card,.ffm-account-identity,.ffm-account-avatar,.account-summary,.welcome-card,.metric-card,.summary-card,.client-card,.review-card,.settings-card,.table-wrap,.ffm-dashboard-hero,.ffm-catalog-hero,.ffm-applications-hero,.ffm-process-banner,.ffm-vault-hero,.ffm-visual-sheet,.ffm-visual-caption){background:#D1F5FF!important;background-image:none!important;color:#000!important;border:1px solid #78E3FD!important}
-body :is(button,input[type=submit],input[type=button],[role=button],.btn,.btn-primary,.btn-success,.btn-green,.btn-save,.success,.primary,.primary-btn,.submit-btn,.continue,.open-btn,.payment-btn,.btn-edit,.btn-delete,.btn-warning,.btn-yellow,.btn-danger,.btn-dark,.logout-btn,.logout,.fm-logout-item,.ffm-shell-bottom button,.header-cta,.menu-toggle,.menu-trigger,.toggle-password,.action-button){background:#34F6F2!important;background-image:none!important;color:#000!important;border:1px solid #78E3FD!important;box-shadow:none!important}
-body :is(.btn-secondary,.secondary,.secondary-btn,.btn-outline,.filter,.icon-btn,.google,.btn-ghost,.back-arrow-btn,.ffm-hero-secondary){background:#78E3FD!important;background-image:none!important;color:#000!important;border:1px solid #78E3FD!important}
-body :is(input,select,textarea){background:#EEF8FF!important;background-image:none!important;color:#000!important;border:1px solid #78E3FD!important}
-body input::placeholder,body textarea::placeholder{color:#000!important;opacity:.65}
-body a,body a:visited,body a:hover{color:#000!important}
-body :is(.badge,.tag,.chip,.pill,.catalog-tag,.step-no,.eyebrow,.kicker,.art-tag,.status,.subscription-status,.status-badge,.status-off,.category,.filter){background:#D1F5FF!important;color:#000!important;border-color:#78E3FD!important}
-body :is(.progress-fill,.progress-bar){background:#34F6F2!important}
-body :is(.progress,.progress-track){background:#D1F5FF!important}
-body :is(.drawer-nav a,.drawer-nav button,.ffm-shell-nav a,.fm-drawer-nav a,.fm-menu-item){background:transparent!important;border:0!important;box-shadow:none!important;color:#000!important}
-body :is(.drawer-nav,.ffm-shell-nav,.fm-drawer-nav){background:#EEF8FF!important}
-body :is(.site-brand-name,.site-brand-name strong,.brand,.brand span,.logo,.logo-text,.brand-name,.navbar-brand,.header-brand,.app-name,.ffm-shell-brand){color:#000!important}
-body :is(.welcome h1,.welcome h2,.welcome p,.welcome small,.ffm-dashboard-hero h1,.ffm-dashboard-hero p){color:#000!important}
-body :is(.site-brand-mark,.brand-mark,.logo-mark){background:#78E3FD!important;color:#000!important}
-body table,body th,body td{background:#D1F5FF!important;color:#000!important;border-color:#78E3FD!important}
-body th{background:#78E3FD!important}
-body :is(.success,.warning,.error,.danger,.notice,.alert,.security-notice,.form-info){color:#000!important;background:#D1F5FF!important;border-color:#78E3FD!important}
-body svg [stroke]:not([stroke="none"]){stroke:#000!important}
-body svg [fill]:not([fill="none"]){fill:#000!important}
-::selection{background:#34F6F2!important;color:#000!important}
-:focus-visible{outline:2px solid #34F6F2!important;outline-offset:2px}
-@media(prefers-color-scheme:dark){html,body{background:#EEF8FF!important;color:#000!important;color-scheme:light!important}}
-@media(max-width:640px){body{background:#EEF8FF!important}body :is(.card,.panel,.section){background:#D1F5FF!important}body :is(input,select,textarea){font-size:16px!important}}
+/* Form Fill Mitra — approved palette tokens; intentionally layout-neutral */
+:root{color-scheme:light!important;--ffm-cyan:#34F6F2;--ffm-primary:#34F6F2;--ffm-primary-dark:#34F6F2;--ffm-sky:#78E3FD;--ffm-pale:#D1F5FF;--ffm-bg:#EEF8FF;--ffm-surface:#D1F5FF;--ffm-text:#000000;--ffm-ink:#000000;--ffm-muted:#000000;--ffm-line:#78E3FD;--ffm-border:#78E3FD;--ffm-shadow:0 12px 30px rgba(52,246,242,.14);--ffm-radius:16px;--ffm-green:#34F6F2;--ffm-green-2:#34F6F2;--ffm-forest:#000000;--ffm-paper:#EEF8FF;--ffm-white:#D1F5FF;--ffm-stroke:#78E3FD;--ffm-sub:#000000;--ffm-gold:#78E3FD}
+html,body{min-height:100%;background:#EEF8FF!important;color:#000000!important;color-scheme:light!important}
+body{font-family:Inter,"DM Sans",Arial,sans-serif}
+body :is(h1,h2,h3,h4,h5,h6,p,small,label,legend,th,td){color:#000000}
+body a,body a:visited,body a:hover{color:#000000}
+body :is(header,.header,.topbar,.navbar,.app-header,.sidebar,.drawer,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu){background-color:#EEF8FF;border-color:#78E3FD}
+body :is(.card,.panel,.stat,.nav-card,.mode-card,.application,.task,.document,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.workspace-card,.client-card,.review-card,.summary-card,.metric-card,.step-card,.result-card,.settings-card,.upload-card,.document-card){background-color:#D1F5FF;border-color:#78E3FD;color:#000000}
+body :is(button,input[type=submit],input[type=button],.btn,.btn-primary,.primary-btn,.submit-btn,.primary,.continue,.add){background-color:#34F6F2;border-color:#78E3FD;color:#000000}
+body :is(.btn-secondary,.secondary,.btn-outline,.icon-btn,.filter){background-color:#78E3FD;border-color:#78E3FD;color:#000000}
+body :is(input,select,textarea){background-color:#EEF8FF;border-color:#78E3FD;color:#000000}
+body :is(.badge,.tag,.chip,.pill,.status,.status-badge){background-color:#D1F5FF;border-color:#78E3FD;color:#000000}
+body :is(.progress-fill,.progress-bar){background-color:#34F6F2}
+::selection{background:#34F6F2;color:#000000}
+:focus-visible{outline:2px solid #34F6F2;outline-offset:2px}
+@media(prefers-color-scheme:dark){html,body{background:#EEF8FF!important;color:#000000!important;color-scheme:light!important}}
