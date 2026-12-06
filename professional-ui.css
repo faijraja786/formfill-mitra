@@ -906,3 +906,49 @@ th{background:#1B2B42!important;color:#F1F5F9!important}
 [style*="background:#1769e8"],[style*="background: #1769e8"]{
  background:#273247!important;
 }
+
+
+/* 2026 premium charcoal system — no green, no sky-blue */
+:root{
+ --ffm-primary:#D6A56D;--ffm-primary-dark:#B9854D;--ffm-sky:#25344B;
+ --ffm-ink:#F1F5F9;--ffm-muted:#A8B4C7;--ffm-line:#2B3A50;
+ --ffm-bg:#0B1220;--ffm-surface:#111C2E;--ffm-soft:#17263B;
+ --ffm-shadow:0 16px 40px rgba(0,0,0,.22);--ffm-radius:16px;
+}
+html{color-scheme:dark;background:#0B1220}
+body{background:#0B1220!important;color:#F1F5F9!important}
+header,.header,.nav,.fm-drawer,.admin-drawer{background:rgba(11,18,32,.97)!important;color:#F1F5F9!important;border-color:#2B3A50!important}
+header h1,header h2,header h3,.header h1,.header h2,.header h3,.logo,.brand h2{color:#F1F5F9!important}
+a{color:#D6A56D}
+a:hover{color:#F0C58E}
+p,.subtitle,.sub,.muted,.description,label,small{color:#A8B4C7}
+.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.empty-state,.workspace-card,.step-card,.service-card,.info-card{
+ background:#111C2E!important;color:#F1F5F9!important;border:1px solid #2B3A50!important;box-shadow:0 12px 30px rgba(0,0,0,.18)!important
+}
+.section,.section-soft,.welcome{background:#111C2E!important;color:#F1F5F9!important;border-color:#2B3A50!important}
+h1,h2,h3,h4,strong,th{color:#F1F5F9!important}
+button,.btn,.header-btn,.primary,.add,.continue,.btn-primary,.submit-btn,.catalog-card button{
+ background:#E5484D!important;color:#fff!important;border:1px solid #E5484D!important;box-shadow:none!important
+}
+button:hover,.btn:hover,.catalog-card button:hover{background:#BD2635!important;border-color:#BD2635!important}
+.btn-secondary,.btn-ghost,.filter,.fm-menu-item,.drawer-nav button{
+ background:#17263B!important;color:#F1F5F9!important;border:1px solid #43536B!important
+}
+input,select,textarea{background:#0D1727!important;color:#F1F5F9!important;border:1px solid #43536B!important}
+input::placeholder,textarea::placeholder{color:#7F8DA3!important}
+table{background:#111C2E!important;border-color:#2B3A50!important}
+th{background:#25344B!important;color:#F0C58E!important}
+td{color:#DCE5F1!important;border-color:#2B3A50!important}
+.badge,.tag,.catalog-tag,.filter.active{background:#25344B!important;color:#F0C58E!important;border-color:#53647D!important}
+.stat-number,.stat-value,.builder-title,.quick-card h3,.form-card h3{color:#F0C58E!important}
+.welcome{background:linear-gradient(125deg,#111C2E,#202D42)!important}
+.progress,.progress-bar,.progress-fill{background:#D6A56D!important}
+.fm-menu-item:hover,.fm-menu-item.active,.drawer-nav button:hover,.nav a:hover{background:#25344B!important;color:#F0C58E!important}
+.account-menu{background:#111C2E!important;border-color:#2B3A50!important}
+.account-menu a,.account-menu button{background:#111C2E!important;color:#F1F5F9!important}
+.account-menu a:hover,.account-menu button:hover{background:#25344B!important}
+@media(max-width:640px){
+ header,.header{padding:12px!important;flex-direction:row!important;align-items:center!important}
+ .header-inner{flex-direction:row!important;align-items:center!important}
+ .card,.panel{padding:16px!important}
+}
