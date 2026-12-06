@@ -258,31 +258,31 @@ async function loadAccountSummary(account, user, isAdmin) {
 
     const style = document.createElement("style");
     style.textContent = `
-      .ffm-shell-header{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;align-items:center!important;gap:16px!important;min-height:68px!important;padding:10px clamp(14px,4vw,36px)!important;background:#EEF8FF!important;border-bottom:1px solid #B8BEDD!important;box-shadow:0 4px 16px rgba(156,137,184,.08)!important}
-      .ffm-shell-toggle{grid-column:1;grid-row:1;width:42px;height:42px;border:1px solid #B8BEDD;border-radius:50%;background:#F0A6CA;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center}
+      .ffm-shell-header{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;align-items:center!important;gap:16px!important;min-height:68px!important;padding:10px clamp(14px,4vw,36px)!important;background:#F2FAFD!important;border-bottom:1px solid #BCEFF4!important;box-shadow:0 4px 16px rgba(22,184,208,.10)!important}
+      .ffm-shell-toggle{grid-column:1;grid-row:1;width:42px;height:42px;border:1px solid #BCEFF4;border-radius:50%;background:#16B8D0;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center}
       .ffm-menu-bars{display:flex;flex-direction:column;gap:6px;width:19px}.ffm-menu-bars i{display:block;width:19px;height:2px;border-radius:2px;background:#000}
       .ffm-shell-page-title{grid-column:2;grid-row:1;min-width:0}.ffm-shell-page-title h1,.ffm-shell-page-title h2{margin:0;color:#000!important}.ffm-shell-page-title p{margin:0;color:#000!important;font-size:13px}
       .ffm-shell-brand,.ffm-header-logout{display:none!important}
-      .ffm-shell-backdrop{position:fixed;z-index:90;inset:0;background:rgba(156,137,184,.18);opacity:0;visibility:hidden;transition:opacity .18s ease}
+      .ffm-shell-backdrop{position:fixed;z-index:90;inset:0;background:rgba(22,184,208,.18);opacity:0;visibility:hidden;transition:opacity .18s ease}
       .ffm-shell-backdrop.open{opacity:1;visibility:visible}
-      .ffm-shell-drawer{position:fixed;z-index:91;inset:0 auto 0 0;width:min(330px,90vw);padding:18px;background:#EEF8FF!important;color:#000!important;border-right:1px solid #B8BEDD;box-shadow:12px 0 32px rgba(156,137,184,.12);transform:translateX(-105%);transition:transform .2s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+      .ffm-shell-drawer{position:fixed;z-index:91;inset:0 auto 0 0;width:min(330px,90vw);padding:18px;background:#F2FAFD!important;color:#000!important;border-right:1px solid #BCEFF4;box-shadow:12px 0 32px rgba(22,184,208,.12);transform:translateX(-105%);transition:transform .2s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
       .ffm-shell-drawer.open{transform:translateX(0)}
-      .ffm-shell-drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #B8BEDD;color:#000}
-      .ffm-shell-drawer-head strong{color:#000!important}.ffm-shell-drawer-head button{width:36px;height:36px;border:1px solid #B8BEDD;border-radius:50%;background:#F0A6CA;color:#000;font-size:22px;cursor:pointer}
+      .ffm-shell-drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #BCEFF4;color:#000}
+      .ffm-shell-drawer-head strong{color:#000!important}.ffm-shell-drawer-head button{width:36px;height:36px;border:1px solid #BCEFF4;border-radius:50%;background:#16B8D0;color:#000;font-size:22px;cursor:pointer}
       .ffm-shell-nav{display:grid;gap:7px;padding-top:16px}
-      .ffm-shell-nav a{padding:11px 12px;border:1px solid #B8BEDD;border-radius:10px;background:#F0E6EF;color:#000!important;text-decoration:none;font-weight:700}
-      .ffm-shell-nav a:hover,.ffm-shell-nav a.active{background:#EFC3E6!important;color:#000!important}
-      .ffm-shell-account{margin-top:16px;padding:14px;border:1px solid #B8BEDD;border-radius:14px;background:#F0E6EF;display:grid;gap:7px;overflow-wrap:anywhere;color:#000}
+      .ffm-shell-nav a{padding:11px 12px;border:1px solid #BCEFF4;border-radius:10px;background:#E5F8FA;color:#000!important;text-decoration:none;font-weight:700}
+      .ffm-shell-nav a:hover,.ffm-shell-nav a.active{background:#BCEFF4!important;color:#000!important}
+      .ffm-shell-account{margin-top:16px;padding:14px;border:1px solid #BCEFF4;border-radius:14px;background:#E5F8FA;display:grid;gap:7px;overflow-wrap:anywhere;color:#000}
       .ffm-shell-account-title,.ffm-shell-account strong,.ffm-shell-account small,.ffm-account-stats b,.ffm-account-stats span,.ffm-account-docnames li{color:#000!important}
       .ffm-account-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
-      .ffm-account-stats div{padding:9px;border:1px solid #B8BEDD;border-radius:9px;background:#EEF8FF;display:grid;gap:3px}
+      .ffm-account-stats div{padding:9px;border:1px solid #BCEFF4;border-radius:9px;background:#F2FAFD;display:grid;gap:3px}
       .ffm-account-stats b{font-size:20px}.ffm-account-stats span,.ffm-account-subtitle{font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#000}
       .ffm-account-docnames ul{padding:7px 0 0 17px;margin:0;display:grid;gap:5px}.ffm-account-docnames li{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
-      .ffm-account-logout{margin-top:10px;width:100%;padding:10px 12px;border:1px solid #B8BEDD;border-radius:9px;background:#F0A6CA;color:#000;font-size:13px;font-weight:800;text-align:left;cursor:pointer}
+      .ffm-account-logout{margin-top:10px;width:100%;padding:10px 12px;border:1px solid #BCEFF4;border-radius:9px;background:#16B8D0;color:#000;font-size:13px;font-weight:800;text-align:left;cursor:pointer}
       .ffm-account-logout:disabled{opacity:.65;cursor:wait}
-      .ffm-shell-account-docs{display:block;margin-top:7px;padding:10px;border:1px solid #B8BEDD;border-radius:8px;background:#EFC3E6;color:#000!important;text-decoration:none;font-size:13px;font-weight:750}
-      .ffm-shell-bottom{margin-top:auto;border-top:1px solid #B8BEDD;padding-top:14px}
-      .ffm-shell-bottom button{width:100%;padding:11px;border:1px solid #B8BEDD;border-radius:10px;background:#F0A6CA;color:#000;font-weight:750;text-align:left;cursor:pointer}
+      .ffm-shell-account-docs{display:block;margin-top:7px;padding:10px;border:1px solid #BCEFF4;border-radius:8px;background:#BCEFF4;color:#000!important;text-decoration:none;font-size:13px;font-weight:750}
+      .ffm-shell-bottom{margin-top:auto;border-top:1px solid #BCEFF4;padding-top:14px}
+      .ffm-shell-bottom button{width:100%;padding:11px;border:1px solid #BCEFF4;border-radius:10px;background:#16B8D0;color:#000;font-weight:750;text-align:left;cursor:pointer}
       @media(max-width:640px){.ffm-shell-header{grid-template-columns:42px minmax(0,1fr)!important;min-height:62px!important;padding:9px 13px!important}.ffm-shell-toggle{width:40px;height:40px}.ffm-shell-page-title h1{font-size:17px}}
     `;
     document.head.appendChild(style);
