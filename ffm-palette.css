@@ -14,3 +14,75 @@ body :is(.progress-fill,.progress-bar){background-color:#34F6F2}
 ::selection{background:#34F6F2;color:#000000}
 :focus-visible{outline:2px solid #34F6F2;outline-offset:2px}
 @media(prefers-color-scheme:dark){html,body{background:#EEF8FF!important;color:#000000!important;color-scheme:light!important}}
+
+
+/* FINAL INTERACTION RULE: all actual buttons are black, never cyan/blue */
+html body button,
+html body input[type="button"],
+html body input[type="submit"],
+html body input[type="reset"],
+html body [role="button"],
+html body .btn,
+html body .btn-primary,
+html body .btn-secondary,
+html body .primary-btn,
+html body .submit-btn,
+html body .open-btn,
+html body .payment-btn,
+html body .logout-btn,
+html body .menu-trigger,
+html body .menu-toggle,
+html body .toggle-password,
+html body .google,
+html body .category,
+html body .filter,
+html body .icon-btn {
+  background:#000000!important;
+  background-color:#000000!important;
+  background-image:none!important;
+  color:#FFFFFF!important;
+  border-color:#000000!important;
+  box-shadow:none!important;
+}
+html body button:hover,
+html body input[type="button"]:hover,
+html body input[type="submit"]:hover,
+html body [role="button"]:hover,
+html body .btn:hover {
+  background:#000000!important;
+  background-color:#000000!important;
+  color:#FFFFFF!important;
+  border-color:#000000!important;
+}
+html body button:disabled,
+html body input:disabled {
+  background:#000000!important;
+  color:#FFFFFF!important;
+  opacity:.65;
+}
+html body,
+html body main,
+html body .card,
+html body .section,
+html body .container,
+html body .workspace,
+html body .quick-card,
+html body .form-card,
+html body .panel,
+html body .stat {
+  color:#000000!important;
+}
+html body :is(.workspace,.quick-card,.form-card,.panel,.stat,.section,.card,.feature,.step,.cta) {
+  border-color:#78E3FD!important;
+}
+html body :is(.workspace,.quick-card,.form-card,.panel,.stat,.section,.card,.feature,.step,.cta) {
+  background-color:#D1F5FF!important;
+}
+html body :is(body,main,.page,.page-shell,.page-content,.container,.wrap) {
+  background-color:#EEF8FF!important;
+}
+html body a,
+html body a:visited,
+html body a:hover {
+  color:#000000!important;
+}
