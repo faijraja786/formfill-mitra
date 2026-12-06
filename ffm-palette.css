@@ -141,3 +141,29 @@ svg{color:#7D53DE!important}
  .card,.panel,.section{background:#D1F5FF!important;padding:15px!important}
  button,.btn{min-height:34px!important;padding:7px 10px!important}
 }
+
+/* FINAL cyan-only palette, black typography, compact controls */
+:root{color-scheme:light;--ffm-primary:#34F6F2;--ffm-primary-dark:#78E3FD;--ffm-accent:#34F6F2;--ffm-cyan:#78E3FD;--ffm-pale-cyan:#D1F5FF;--ffm-bg:#EEF8FF;--ffm-surface:#D1F5FF;--ffm-soft:#78E3FD;--ffm-ink:#000;--ffm-muted:#000;--ffm-line:#B8BEDD}
+html,body{background:#EEF8FF!important;color:#000!important;color-scheme:light!important}
+body *{color:#000!important}
+h1,h2,h3,h4,h5,h6,p,label,small,strong,span,td,th,.muted,.subtitle,.description{color:#000!important}
+a,.link{color:#000!important}
+header,.header,.topbar,.navbar,.app-header,nav.navbar,.nav,.fm-drawer,.admin-drawer{background:#D1F5FF!important;color:#000!important;border-color:#B8BEDD!important}
+.card,.panel,.stat,.nav-card,.mode-card,.progress-box,.top-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.section,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.workspace-card,.step-card,.service-card,.info-card,.upload-card,.modal,.modal-content,.dialog,.tile,.empty-state,.application-card,.document-card{background:#D1F5FF!important;color:#000!important;border:1px solid #B8BEDD!important;box-shadow:0 8px 22px rgba(0,0,0,.055)!important;border-radius:15px!important}
+button,.btn,.header-btn,.primary,.add,.continue,.btn-primary,.submit-btn,.primary-btn,.open-btn,.payment-btn,input[type=submit],button.primary,.small-btn.primary{background:#34F6F2!important;color:#000!important;border:1px solid #34F6F2!important;border-radius:9px!important;min-height:34px!important;padding:7px 12px!important;font-size:12px!important;font-weight:700!important;box-shadow:none!important}
+button:hover,.btn:hover,.btn-primary:hover,.primary-btn:hover,.submit-btn:hover,.open-btn:hover,input[type=submit]:hover{background:#78E3FD!important;color:#000!important;border-color:#78E3FD!important}
+.btn-secondary,.secondary,.btn-save,.btn-success,.btn-green,.success,.btn-ghost,.filter,.small-btn.ghost,.fm-menu-item,.drawer-nav button{background:#78E3FD!important;color:#000!important;border:1px solid #B8BEDD!important}
+input,select,textarea{background:#EEF8FF!important;color:#000!important;border:1px solid #B8BEDD!important;border-radius:9px!important}
+input::placeholder,textarea::placeholder{color:#000!important;opacity:.58}
+input:focus,select:focus,textarea:focus{border-color:#34F6F2!important;outline:2px solid #78E3FD!important;box-shadow:none!important}
+table,tbody,tr,td{background:#D1F5FF!important;color:#000!important;border-color:#B8BEDD!important}th{background:#78E3FD!important;color:#000!important}
+.badge,.tag,.catalog-tag,.status,.chip,.pill,.badge-success,.status-success,.status-completed,.status-approved,.badge.verified,.verified,.success-badge,.account-vault-status{background:#78E3FD!important;color:#000!important;border:1px solid #B8BEDD!important}
+.progress,.progress-bar,.progress-fill{background:#34F6F2!important}
+.welcome,.hero,.hero-section{background:linear-gradient(120deg,#34F6F2,#78E3FD,#D1F5FF)!important;color:#000!important}
+.notice,.warning,.security-notice,.security,.form-info,.empty-state,.section-soft,.info-box,.upload-info{background:#EEF8FF!important;color:#000!important;border:1px solid #B8BEDD!important}
+.back-arrow-btn,.back,.back-link,.back-button,[data-action="back"]{background:transparent!important;color:#000!important;border:0!important;box-shadow:none!important}
+.ffm-header-logout,.ffm-account-logout,.drawer-logout,.logout-btn,.fm-logout-item{background:#78E3FD!important;color:#000!important;border:1px solid #34F6F2!important}
+.logo,.brand,.brand-mark,.brand-name,.ffm-shell-brand{display:none!important}
+.ffm-shell-toggle,.menu,#menuToggle{width:42px!important;height:42px!important;border-radius:50%!important;background:#78E3FD!important;color:#000!important;border:1px solid #34F6F2!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+::selection{background:#34F6F2!important;color:#000!important}
+@media(max-width:640px){body{background:#EEF8FF!important}.card,.panel,.section{background:#D1F5FF!important;padding:15px!important}button,.btn{min-height:33px!important;padding:7px 10px!important}}
