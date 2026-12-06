@@ -67,7 +67,15 @@
     state:["state","राज्य"], district:["district","जिला"], subdivision:["sub division","subdivision","अनुमंडल"],
     block:["block","प्रखंड","खंड"], ward:["ward","ward no","वार्ड संख्या"], village:["village","town","village town","ग्राम","मोहल्ला"],
     post:["post office","डाकघर"], police:["police station","थाना"], pincode:["pin code","pincode","postal code","पिन कोड"],
-    gender:["gender","sex","लिंग"], category:["category","caste category","श्रेणी"], address:["address","full address","पता"]
+    gender:["gender","sex","लिंग"], category:["category","caste category","श्रेणी"], address:["address","full address","पता"],
+    occupation:["occupation","profession","पेशा"],
+    occupation_other:["specify profession","occupation other","please specify","उल्लिखित करें"],
+    application_purpose:["purpose of application","application purpose","purpose","आवेदन का उद्देश्य"],
+    income_govt_service:["income from govt service","income govt service","सरकारी सेवा से आय"],
+    income_agriculture:["income from agriculture","income agriculture","कृषि से आय"],
+    income_business:["income from business","income business","व्यवसायिक आय"],
+    income_other_sources:["income from other sources","income other sources","अन्य स्रोतों से आय"],
+    annual_family_income:["total annual income","annual family income","total income","कुल आय"]
   };
   const fieldDefs = Array.isArray(payload.fields) ? payload.fields : [];
   function findValue(el) {
@@ -91,6 +99,8 @@
     }
     const text = norm(labels.join(" "));
     const candidates = [idname,text].filter(Boolean);
+    // Never copy English data into Hindi companion fields or verification controls.
+    if (candidates.some(c => /(^|_)(hindi|aadhaar|aadhar|captcha|otp|password|ekyc|e_kyc)(_|$)/.test(c))) return undefined;
     // Exact normalized profile/answer keys must win before broad alias matching.
     for (const k of Object.keys(data)) {
       if (candidates.includes(norm(k)) && data[k] != null && String(data[k]).trim()) return data[k];
