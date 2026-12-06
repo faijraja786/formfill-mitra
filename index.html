@@ -139,18 +139,47 @@ body.home-page :is(.topbar,.hero,.section,.section.tint,.footer,.workspace,.step
 </style>
 
 <link rel="stylesheet" href="/ffm-palette.css?v=coolors-34f6f2-20261206-3">
+
+<style id="ffm-final-home-fix">
+:root{--ffm-turquoise:#34F6F2;--ffm-sky:#78E3FD;--ffm-pale:#D1F5FF;--ffm-bg:#EEF8FF;--ffm-black:#000}
+html,body.home-page{background:#EEF8FF!important;color:#000!important}
+body.home-page *{color:#000!important}
+body.home-page :is(header,main,footer,section,.topbar,.hero,.section,.section.tint,.footer){background-color:#EEF8FF!important}
+body.home-page .topbar{border-color:#78E3FD!important;box-shadow:0 8px 24px rgba(52,246,242,.16)!important}
+body.home-page .site-brand-logo{display:block;width:210px;height:56px;object-fit:contain}
+body.home-page .site-brand-mark{display:none!important}
+body.home-page .site-brand-name{display:none!important}
+body.home-page .hero{background:radial-gradient(ellipse at 78% 18%,rgba(52,246,242,.30),transparent 38%),radial-gradient(ellipse at 20% 80%,rgba(120,227,253,.45),transparent 42%),#EEF8FF!important}
+body.home-page .hero:before{background:radial-gradient(circle,rgba(52,246,242,.26),rgba(120,227,253,.16) 58%,transparent 72%)!important}
+body.home-page .photo-main,body.home-page .float-panel,body.home-page .status-chip,body.home-page .workspace,body.home-page .step,body.home-page .feature,body.home-page .bottom-cta{background:#D1F5FF!important;border:1px solid #78E3FD!important}
+body.home-page .photo-main{box-shadow:18px 22px 42px rgba(52,246,242,.18),-7px -7px 20px rgba(255,255,255,.9)!important}
+body.home-page .float-panel,body.home-page .status-chip{box-shadow:0 18px 36px rgba(52,246,242,.18)!important}
+body.home-page .workspace:hover,body.home-page .step:hover,body.home-page .feature:hover{background:#D1F5FF!important;border-color:#34F6F2!important;box-shadow:0 18px 32px rgba(52,246,242,.2)!important}
+body.home-page .kicker,body.home-page .eyebrow,body.home-page .step-no,body.home-page .feature-icon,body.home-page .file-icon,body.home-page .trust-dots span{background:#78E3FD!important;border-color:#34F6F2!important}
+body.home-page .plain-nav-link{display:inline-flex;align-items:center;gap:7px;color:#000!important;background:transparent!important;border:0!important;border-radius:0!important;padding:5px 0!important;min-height:0!important;font-size:14px;font-weight:800;text-decoration:underline;text-decoration-color:#34F6F2;text-decoration-thickness:2px;text-underline-offset:6px;box-shadow:none!important}
+body.home-page .plain-nav-link:hover{color:#000!important;text-decoration-color:#78E3FD;transform:translateY(-1px)}
+body.home-page .hero-actions{display:flex;gap:24px;align-items:center}
+body.home-page .small-btn,body.home-page .header-cta{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important}
+body.home-page .navlinks a,body.home-page .signin-link,body.home-page .footer-links a{color:#000!important}
+body.home-page .navlinks a:hover{color:#000!important;text-decoration-color:#34F6F2!important}
+body.home-page .menu-toggle{display:none!important}
+body.home-page .section.tint{background:#EEF8FF!important}
+body.home-page .bottom-cta{background:linear-gradient(120deg,#D1F5FF,#EEF8FF)!important}
+body.home-page .footer{border-color:#78E3FD!important}
+@media(max-width:800px){body.home-page .topbar-inner{grid-template-columns:1fr auto!important}body.home-page .site-brand-logo{width:184px;height:50px}body.home-page .navlinks{display:none!important}body.home-page .hero-actions{gap:18px;flex-wrap:wrap}}
+@media(max-width:390px){body.home-page .site-brand-logo{width:158px;height:44px}body.home-page .header-cta{font-size:12px!important}}
+</style>
 </head>
 <body class="home-page">
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="site-brand" href="index.html" aria-label="FormFill Mitra home">
-      <span class="site-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" role="img"><path d="M9 4.5h9l6 6V26a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 4.8V11h6M11 16h10M11 20h10M11 24h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-      <span class="site-brand-name">FormFill <strong>Mitra</strong></span>
+      <img class="site-brand-logo" src="/assets/form-fill-mitra-logo.svg" alt="Form Fill Mitra" width="210" height="56">
     </a>
     <nav class="navlinks" id="navlinks" aria-label="Main navigation">
       <a href="#workspaces">Workspaces</a><a href="#how-it-works">How it works</a><a href="#features">Features</a>
     </nav>
-    <div class="navright"><a class="signin-link" href="personal-login.html">Sign in</a><a class="small-btn primary header-cta" href="#workspaces">Get started</a></div>
+    <div class="navright"><a class="signin-link" href="personal-login.html">Sign in</a><a class="plain-nav-link header-cta" href="#workspaces">Get started <span aria-hidden="true">→</span></a></div>
   </div>
 </header>
 <main>
@@ -158,7 +187,7 @@ body.home-page :is(.topbar,.hero,.section,.section.tint,.footer,.workspace,.step
 <div><span class="kicker"><i></i> A simpler way to handle applications</span>
 <h1>Forms made easier.<br><em>Life made simpler.</em></h1>
 <p class="hero-copy">Keep your application details and documents organized, prepare forms with less repetitive work, and review everything before you continue to the official portal.</p>
-<div class="hero-actions"><a class="small-btn primary" href="#workspaces">Explore workspaces <span style="margin-left:8px">→</span></a><a class="small-btn ghost" href="#how-it-works">See how it works</a></div>
+<div class="hero-actions"><a class="plain-nav-link hero-text-link" href="#workspaces">Explore workspaces <span aria-hidden="true">→</span></a><a class="plain-nav-link hero-text-link" href="#how-it-works">See how it works <span aria-hidden="true">→</span></a></div>
 <div class="trustline"><div class="trust-dots"><span>✓</span><span>▤</span><span>↗</span></div><span>Organized applications · Clear review · You stay in control</span></div>
 </div>
 <div class="hero-art" aria-label="Organized paperwork and digital application workspace">
@@ -178,7 +207,7 @@ body.home-page :is(.topbar,.hero,.section,.section.tint,.footer,.workspace,.step
 <section class="section tint" id="features"><div class="wrap"><div class="section-head"><span class="eyebrow">Useful tools, thoughtfully arranged</span><h2>Everything stays organized</h2><p>Simple tools to reduce confusion and make application preparation easier.</p></div>
 <div class="feature-grid"><article class="feature"><div class="feature-icon">▤</div><h3>Application tracking</h3><p>Keep your application progress and important details easy to find.</p></article><article class="feature"><div class="feature-icon">▧</div><h3>Document organization</h3><p>Keep supporting documents grouped with the application they belong to.</p></article><article class="feature"><div class="feature-icon">✓</div><h3>Review checklist</h3><p>Review information before opening the relevant official service website.</p></article></div>
 </div></section>
-<section class="section"><div class="wrap"><div class="bottom-cta"><div><h2>Ready to get your paperwork organized?</h2><p>Choose a workspace and start with the application you need.</p></div><a class="small-btn primary" href="#workspaces">Choose workspace <span style="margin-left:7px">→</span></a></div></div></section>
+<section class="section"><div class="wrap"><div class="bottom-cta"><div><h2>Ready to get your paperwork organized?</h2><p>Choose a workspace and start with the application you need.</p></div><a class="plain-nav-link" href="#workspaces">Choose workspace <span aria-hidden="true">→</span></a></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><span>© 2026 FormFill Mitra. All rights reserved.</span><div class="footer-links"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="contact.html">Contact</a></div></div></footer>
 
