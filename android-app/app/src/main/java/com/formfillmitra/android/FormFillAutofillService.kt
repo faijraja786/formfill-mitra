@@ -1,6 +1,7 @@
 package com.formfillmitra.android
 
 import android.app.assist.AssistStructure
+import android.content.Context
 import android.os.CancellationSignal
 import android.service.autofill.AutofillService
 import android.service.autofill.Dataset
@@ -25,22 +26,24 @@ class FormFillAutofillService : AutofillService() {
         cancellationSignal: CancellationSignal,
         callback: FillCallback
     ) {
+        var nodeCount = 0
+        var autofillableCount = 0
+        var matchedCount = 0
+        var hasPayload = false
         try {
             val store = ProfileStore(this)
             val raw = store.pendingApplication()
             val savedAt = store.pendingApplicationSavedAt()
             val handoffIsFresh = raw.isNotBlank() && savedAt > 0L &&
                 System.currentTimeMillis() - savedAt <= 3 * 60 * 60 * 1000L
-            if (raw.isNotBlank() && !handoffIsFresh) {
-                // Expired applicant details must be removed from encrypted storage,
-                // not merely ignored by the Autofill matcher.
-                store.clearPendingApplication()
-            }
+            if (raw.isNotBlank() && !handoffIsFresh) store.clearPendingApplication()
             val pending = if (handoffIsFresh) JSONObject(raw) else null
+            hasPayload = pending != null
 
             val profile = store.load()
             val structure = request.fillContexts.lastOrNull()?.structure
             if (structure == null) {
+                recordDiagnostic(nodeCount, autofillableCount, matchedCount, hasPayload, "NO_STRUCTURE")
                 callback.onSuccess(null)
                 return
             }
@@ -49,12 +52,16 @@ class FormFillAutofillService : AutofillService() {
             val htmlLabels = mutableMapOf<String, String>()
             for (i in 0 until structure.windowNodeCount) {
                 val root = structure.getWindowNodeAt(i).rootViewNode
+                nodeCount += countNodes(root)
+                autofillableCount += countAutofillableNodes(root)
                 collectHtmlLabels(root, htmlLabels)
             }
             for (i in 0 until structure.windowNodeCount) {
                 collectFields(structure.getWindowNodeAt(i).rootViewNode, pending, profile, htmlLabels, fields)
             }
+            matchedCount = fields.size
             if (fields.isEmpty()) {
+                recordDiagnostic(nodeCount, autofillableCount, matchedCount, hasPayload, if (hasPayload) "NO_FIELD_MATCH" else "NO_PENDING_DATA")
                 callback.onSuccess(null)
                 return
             }
@@ -63,10 +70,40 @@ class FormFillAutofillService : AutofillService() {
             fields.forEach { (id, value, label) ->
                 dataset.setValue(id, value, presentation(label.take(32)))
             }
+            recordDiagnostic(nodeCount, autofillableCount, matchedCount, hasPayload, "DATASET_READY")
             callback.onSuccess(FillResponse.Builder().addDataset(dataset.build()).build())
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            recordDiagnostic(nodeCount, autofillableCount, matchedCount, hasPayload, "ERROR", error.javaClass.simpleName)
             callback.onSuccess(null)
         }
+    }
+
+    private fun recordDiagnostic(
+        nodes: Int, eligible: Int, matched: Int, payload: Boolean,
+        result: String, error: String = ""
+    ) {
+        // Counts and coarse status only. Never persist field labels, entered values, or document data.
+        getSharedPreferences("ffm_autofill_diagnostics", Context.MODE_PRIVATE).edit()
+            .putLong("last_request_at", System.currentTimeMillis())
+            .putInt("last_node_count", nodes)
+            .putInt("last_autofillable_count", eligible)
+            .putInt("last_matched_count", matched)
+            .putBoolean("last_payload_present", payload)
+            .putString("last_result", result)
+            .putString("last_error", error.take(80))
+            .apply()
+    }
+
+    private fun countNodes(node: AssistStructure.ViewNode): Int {
+        var count = 1
+        for (i in 0 until node.childCount) count += countNodes(node.getChildAt(i))
+        return count
+    }
+
+    private fun countAutofillableNodes(node: AssistStructure.ViewNode): Int {
+        var count = if (node.autofillId != null && node.autofillType != View.AUTOFILL_TYPE_NONE) 1 else 0
+        for (i in 0 until node.childCount) count += countAutofillableNodes(node.getChildAt(i))
+        return count
     }
 
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
@@ -84,25 +121,17 @@ class FormFillAutofillService : AutofillService() {
         if (id != null) {
             val text = valueForNode(node, payload, profile, htmlLabels)
             val value = text?.takeIf { it.isNotBlank() }?.let { toAutofillValue(node, it) }
-            if (value != null && output.none { it.first == id }) {
-                output.add(Triple(id, value, text))
-            }
+            if (value != null && output.none { it.first == id }) output.add(Triple(id, value, text))
         }
-        for (i in 0 until node.childCount) {
-            collectFields(node.getChildAt(i), payload, profile, htmlLabels, output)
-        }
+        for (i in 0 until node.childCount) collectFields(node.getChildAt(i), payload, profile, htmlLabels, output)
     }
 
-    // Chrome may expose a web form's visible label as a separate HTML <label>
-    // node rather than on the input itself. Build a local label index first.
     private fun collectHtmlLabels(node: AssistStructure.ViewNode, labels: MutableMap<String, String>) {
         val html = node.htmlInfo
         if (html?.tag?.equals("label", ignoreCase = true) == true) {
             val target = html.attributes?.firstOrNull { it.first.equals("for", ignoreCase = true) }?.second
             val labelText = collectNodeText(node).trim()
-            if (!target.isNullOrBlank() && labelText.isNotBlank()) {
-                labels[target] = labelText
-            }
+            if (!target.isNullOrBlank() && labelText.isNotBlank()) labels[target] = labelText
         }
         for (i in 0 until node.childCount) collectHtmlLabels(node.getChildAt(i), labels)
     }
@@ -122,16 +151,14 @@ class FormFillAutofillService : AutofillService() {
                 val selected = options.indexOfFirst { normalize(it) == normalize(value) }
                 if (selected >= 0) AutofillValue.forList(selected) else null
             }
-            View.AUTOFILL_TYPE_TOGGLE -> {
-                val normalized = normalize(value)
-                AutofillValue.forToggle(normalized in listOf("yes", "true", "1", "on", "हाँ", "हां"))
-            }
+            View.AUTOFILL_TYPE_TOGGLE -> AutofillValue.forToggle(
+                normalize(value) in listOf("yes", "true", "1", "on", "हाँ", "हां")
+            )
             else -> null
         }
     }
 
     private fun parseDateMillis(value: String): Long? {
-        val input = value.trim()
         val formats = listOf(
             DateTimeFormatter.ISO_LOCAL_DATE,
             DateTimeFormatter.ofPattern("dd/MM/yyyy"),
@@ -140,13 +167,8 @@ class FormFillAutofillService : AutofillService() {
         )
         for (format in formats) {
             try {
-                return LocalDate.parse(input, format)
-                    .atStartOfDay(ZoneOffset.UTC)
-                    .toInstant()
-                    .toEpochMilli()
-            } catch (_: Exception) {
-                // Try the next common date representation.
-            }
+                return LocalDate.parse(value.trim(), format).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            } catch (_: Exception) { }
         }
         return null
     }
@@ -159,49 +181,28 @@ class FormFillAutofillService : AutofillService() {
     ): String? {
         val rawHints = node.autofillHints?.toList().orEmpty()
         val clues = buildString {
-            append(rawHints.joinToString(" "))
-            append(" ")
-            append(node.idEntry ?: "")
-            append(" ")
-            append(node.hint ?: "")
-            append(" ")
-            append(node.contentDescription ?: "")
-            append(" ")
-            append(node.className ?: "")
-            append(" ")
-            append(node.text?.toString() ?: "")
-            append(" ")
-            append(node.webDomain ?: "")
-            append(" ")
-            // Resolve HTML <label for="..."> text against this input's id/name.
+            append(rawHints.joinToString(" ")); append(" ")
+            append(node.idEntry ?: ""); append(" ")
+            append(node.hint ?: ""); append(" ")
+            append(node.contentDescription ?: ""); append(" ")
+            append(node.className ?: ""); append(" ")
+            append(node.text?.toString() ?: ""); append(" ")
+            append(node.webDomain ?: ""); append(" ")
             node.htmlInfo?.attributes?.forEach { attribute ->
                 if (attribute.first.equals("id", true) || attribute.first.equals("name", true)) {
-                    append(htmlLabels[attribute.second] ?: "")
-                    append(" ")
+                    append(htmlLabels[attribute.second] ?: ""); append(" ")
                 }
+                append(attribute.first); append(" "); append(attribute.second); append(" ")
             }
             append(htmlLabels[node.idEntry ?: ""] ?: "")
-            append(" ")
-            // Chrome exposes many web-form labels and field names through HtmlInfo.
-            // Include those attributes so the reviewed field definitions can match them.
-            node.htmlInfo?.attributes?.forEach { attribute ->
-                append(attribute.first)
-                append(" ")
-                append(attribute.second)
-                append(" ")
-            }
         }
         val normalized = normalize(clues)
-        // Keep identity verification and Hindi companion fields applicant-controlled.
         if (listOf("aadhaar", "aadhar", "captcha", "otp", "password", "ekyc", "e_kyc")
                 .any { hasTokenPhrase(normalized, it) }) return null
         val values = linkedMapOf<String, String>()
-
         payload?.optJSONObject("applicant")?.let { addJsonValues(values, it) }
         payload?.optJSONObject("answers")?.let { addJsonValues(values, it) }
 
-        // Prefer Android/browser semantic Autofill hints over fuzzy label matching.
-        // Exact hint matching reduces the chance of putting a value in the wrong field.
         val semanticHints = listOf(
             "name" to listOf("full_name", "fullname", "applicant_name", "candidate_name"),
             "personname" to listOf("full_name", "fullname", "applicant_name", "candidate_name"),
@@ -216,9 +217,7 @@ class FormFillAutofillService : AutofillService() {
         )
         for (hint in rawHints.map { normalize(it).replace("_", "") }) {
             val aliases = semanticHints.firstOrNull { it.first == hint }?.second ?: continue
-            aliases.forEach { alias ->
-                findValue(values, alias)?.takeIf { it.isNotBlank() }?.let { return it }
-            }
+            aliases.forEach { alias -> findValue(values, alias)?.takeIf { it.isNotBlank() }?.let { return it } }
             val fallback = when (hint) {
                 "name", "personname" -> profile.fullName
                 "emailaddress" -> profile.email
@@ -230,20 +229,15 @@ class FormFillAutofillService : AutofillService() {
             if (fallback.isNotBlank()) return fallback
         }
 
-        // Admin-defined field mapping takes priority when the portal exposes a
-        // recognizable id/name/label. Use token boundaries, not loose substring
-        // matching, so e.g. "name" cannot accidentally match "username".
         val definitions = payload?.optJSONArray("fields")
         if (definitions != null && normalized.isNotBlank()) {
             for (i in 0 until definitions.length()) {
                 val def = definitions.optJSONObject(i) ?: continue
                 val keys = listOf("key", "name", "label", "autofill", "autofillKey")
-                    .map { normalize(def.optString(it, "")) }
-                    .filter { it.length >= 3 }
+                    .map { normalize(def.optString(it, "")) }.filter { it.length >= 3 }
                 if (keys.any { key -> hasTokenPhrase(normalized, key) }) {
                     for (key in listOf("key", "name", "autofill", "autofillKey")) {
-                        val sourceKey = def.optString(key, "")
-                        findValue(values, sourceKey)?.takeIf { it.isNotBlank() }?.let { return it }
+                        findValue(values, def.optString(key, ""))?.takeIf { it.isNotBlank() }?.let { return it }
                     }
                     findValue(values, def.optString("label", ""))?.takeIf { it.isNotBlank() }?.let { return it }
                 }
@@ -286,9 +280,7 @@ class FormFillAutofillService : AutofillService() {
         )
         for (group in aliases) {
             if (group.any { hasTokenPhrase(normalized, normalize(it)) }) {
-                for (alias in group) {
-                    findValue(values, alias)?.takeIf { it.isNotBlank() }?.let { return it }
-                }
+                for (alias in group) findValue(values, alias)?.takeIf { it.isNotBlank() }?.let { return it }
                 val fallback = when (group.first()) {
                     "email" -> profile.email
                     "mobile" -> profile.phone
@@ -302,15 +294,12 @@ class FormFillAutofillService : AutofillService() {
                 if (fallback.isNotBlank()) return fallback
             }
         }
-
         return null
     }
 
     private fun hasTokenPhrase(clues: String, phrase: String): Boolean {
         if (clues.isBlank() || phrase.isBlank()) return false
-        val haystack = "_" + normalize(clues) + "_"
-        val needle = "_" + normalize(phrase) + "_"
-        return haystack.contains(needle)
+        return ("_" + normalize(clues) + "_").contains("_" + normalize(phrase) + "_")
     }
 
     private fun addJsonValues(target: MutableMap<String, String>, source: JSONObject) {
@@ -335,8 +324,7 @@ class FormFillAutofillService : AutofillService() {
         Normalizer.normalize(
             Regex("([a-z0-9])([A-Z])").replace(value) { match ->
                 "${match.groupValues[1]}_${match.groupValues[2]}"
-            },
-            Normalizer.Form.NFD
+            }, Normalizer.Form.NFD
         )
             .replace(Regex("\\p{Mn}+"), "")
             .lowercase()
