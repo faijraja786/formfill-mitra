@@ -218,3 +218,21 @@ html body :is(.drawer-close,.drawer-logout,.btn-danger,.btn-success){
   color:#000000!important;
   border-color:#B8BEDD!important;
 }
+
+/* Strict approved color system: no dark canvases and no violet surfaces. */
+:root{
+ --ffm-canvas:#EEF8FF;--ffm-primary:#F0A6CA;--ffm-accent:#EFC3E6;
+ --ffm-surface:#F0E6EF;--ffm-surface-strong:#EFC3E6;
+ --ffm-line:#B8BEDD;--ffm-text:#000000;--ffm-muted:#000000;
+ --ffm-shadow:0 8px 24px rgba(184,190,221,.16);
+}
+html,body{background:#EEF8FF!important;background-color:#EEF8FF!important;color:#000000!important}
+html body *{background-image:none!important}
+html body :is(body,main,header,footer,section,nav,article,aside,.topbar,.hero,.section,.section.tint,.footer,.bottom-cta,.container,.wrap,.page,.page-shell,.page-content,.main-content,.dashboard,.workspace-main,.content,.content-wrap){background-color:#EEF8FF!important}
+html body :is(.card,.panel,.stat,.nav-card,.mode-card,.application,.task,.staff,.activity,.document,.doc,.form-info,.smart-box,.permission,.info,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.empty-state,.workspace-card,.step-card,.service-card,.info-card,.upload-card,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu,.builder,.doc-row,.notice,.float-panel,.tile,.application-card,.document-card,.doc-item,.subscription-box,.file-row,.status-chip,.drawer-card,.workspace,.feature,.step,.photo-main,.admin-drawer,.builder-item,.subscription,.options-box,.form-top,.documents-list,.fields-list,.hidden-info){background-color:#F0E6EF!important;color:#000000!important;border-color:#B8BEDD!important}
+html body :is(button,.btn,.btn-primary,.primary,.primary-btn,.submit-btn,.continue,.add,input[type=submit],input[type=button],.action-button,.btn-success,.btn-open,.open-btn,.payment-btn,.btn-edit,.btn-delete,.logout-btn,.header-btn,.header-cta){background-color:#F0A6CA!important;color:#000000!important;border-color:#B8BEDD!important}
+html body :is(.btn-secondary,.secondary,.secondary-btn,.btn-outline,.filter,.icon-btn,.menu,.menu-toggle,.google,.btn-save,.btn-ghost,.drawer-nav button){background-color:#B8BEDD!important;color:#000000!important;border-color:#B8BEDD!important}
+html body :is(.badge,.tag,.chip,.pill,.catalog-tag,.step-no,.eyebrow,.kicker,.art-tag,.status,.subscription-status,.status-badge,.status-off,.category){background-color:#EFC3E6!important;color:#000000!important;border-color:#B8BEDD!important}
+html body :is(.logo,.brand,.brand-logo,.site-logo){display:initial!important;color:#000000!important}
+html body svg,html body svg *{color:#000000!important;stroke:#000000!important}
+html body :is(h1,h2,h3,h4,h5,h6,p,small,label,li,td,th,legend,summary,figcaption,a,span,strong,b,.muted,.subtitle,.sub,.description,.admin-name,.stat-title,.nav-title,.helper-text,.field-hint){color:#000000!important}
