@@ -1,0 +1,278 @@
+package com.formfillmitra.android
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.ViewGroup
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import org.json.JSONArray
+import org.json.JSONObject
+
+class PortalFillActivity : Activity() {
+    private lateinit var store: ProfileStore
+    private lateinit var webView: WebView
+    private lateinit var status: TextView
+    private lateinit var fillButton: Button
+    private lateinit var payload: JSONObject
+    private val allowedDomains = mutableSetOf<String>()
+    private var pageReady = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        store = ProfileStore(this)
+        val raw = store.pendingApplication()
+        if (raw.isBlank()) { finish(); return }
+        payload = runCatching { JSONObject(raw) }.getOrElse {
+            store.clearPendingApplication()
+            finish()
+            return
+        }
+        val domains = payload.optJSONArray("allowedDomains") ?: JSONArray()
+        for (i in 0 until domains.length()) {
+            domains.optString(i).lowercase().trim().trimEnd('.')
+                .takeIf { it.isNotBlank() }?.let(allowedDomains::add)
+        }
+        val initialUrl = intent.getStringExtra("portal_url")
+            ?: payload.optString("portalEntryUrl").ifBlank { payload.optString("officialLink") }
+        if (!isAllowedHttps(initialUrl)) { finish(); return }
+        render(initialUrl)
+    }
+
+    private fun render(initialUrl: String) {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFFF5FAFF.toInt())
+            setPadding(dp(12), dp(10), dp(12), dp(8))
+        }
+        setContentView(root)
+        root.addView(TextView(this).apply {
+            text = "Form Fill Mitra — Official Portal"
+            textSize = 18f
+            setTextColor(0xFF111827.toInt())
+        })
+        status = TextView(this).apply {
+            text = "Opening the administrator-approved portal. Review the page before filling."
+            textSize = 13f
+            setTextColor(0xFF334155.toInt())
+            setPadding(0, dp(6), 0, dp(8))
+        }
+        root.addView(status)
+        fillButton = Button(this).apply {
+            text = "Fill supported fields"
+            isEnabled = false
+            setOnClickListener { startPacedFill() }
+        }
+        root.addView(fillButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        root.addView(Button(this).apply {
+            text = "Open this portal in Chrome instead"
+            setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webView.url ?: initialUrl)))
+            }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        webView = WebView(this)
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.settings.allowFileAccess = false
+        webView.settings.allowContentAccess = false
+        webView.settings.javaScriptCanOpenWindowsAutomatically = false
+        webView.settings.setSupportMultipleWindows(false)
+        webView.webChromeClient = WebChromeClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val target = request.url.toString()
+                if (isAllowedHttps(target)) return false
+                status.text = "This page redirected outside the approved portal domains. Open it in Chrome if expected. Autofill is disabled on unapproved domains."
+                return true
+            }
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                pageReady = false
+                fillButton.isEnabled = false
+                status.text = "Loading official portal…"
+            }
+            override fun onPageFinished(view: WebView, url: String) {
+                pageReady = isAllowedHttps(url)
+                fillButton.isEnabled = pageReady
+                status.text = if (pageReady) {
+                    "Portal loaded. Review the page, then tap Fill supported fields once. Existing values are preserved."
+                } else {
+                    "Autofill is disabled because this page is not on the approved domain list."
+                }
+            }
+        }
+        root.addView(webView, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        webView.loadUrl(initialUrl)
+    }
+
+    private fun isAllowedHttps(raw: String): Boolean {
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return false
+        if (uri.scheme != "https" || uri.host.isNullOrBlank() || !uri.userInfo.isNullOrBlank()) return false
+        val host = uri.host!!.lowercase().trimEnd('.')
+        return allowedDomains.any { host == it || host.endsWith(".$it") }
+    }
+
+    private fun startPacedFill() {
+        if (!pageReady || !isAllowedHttps(webView.url.orEmpty())) {
+            status.text = "Autofill is available only on the approved HTTPS portal page."
+            return
+        }
+        fillButton.isEnabled = false
+        status.text = "Checking visible form fields…"
+        val quotedPayload = JSONObject.quote(payload.toString())
+        val script = """
+            (async function() {
+              const payload = JSON.parse($quotedPayload);
+              const data = Object.assign({}, payload.applicant || {}, payload.answers || {});
+              const norm = value => String(value == null ? "" : value)
+                .replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
+              const aliases = {
+                full_name:["full_name","fullname","applicant_name","name_of_applicant","candidate_name","आवेदक_का_नाम","आवेदिका_का_नाम"],
+                father_name:["father_name","fathername","guardian_name","name_of_father","पिता_का_नाम"],
+                mother_name:["mother_name","mothername","name_of_mother","माता_का_नाम"],
+                husband_name:["husband_name","husbandname","पति_का_नाम"],
+                mobile:["mobile","mobile_number","phone","phone_number","contact_number","मोबाइल_नंबर"],
+                email:["email","email_address","ईमेल"], dob:["dob","date_of_birth","birth_date","birthdate","जन्म_तिथि"],
+                state:["state","state_name","राज्य"], district:["district","district_name","जिला"],
+                subdivision:["subdivision","sub_division","अनुमंडल"], block:["block","प्रखंड","खंड"],
+                village:["village","village_name","ग्राम"], pincode:["pincode","pin_code","postal_code","पिन_कोड"],
+                gender:["gender","sex","लिंग"], category:["category","caste_category","श्रेणी"],
+                address:["address","full_address","permanent_address","present_address","पता"],
+                occupation:["occupation","profession","पेशा"], annual_family_income:["annual_family_income","total_annual_income","total_income","कुल_आय"]
+              };
+              const defs = Array.isArray(payload.fields) ? payload.fields : [];
+              const getLabels = el => {
+                const out = [];
+                if (el.labels) for (const label of el.labels) out.push(label.innerText || label.textContent || "");
+                const parent = el.closest("label");
+                if (parent) out.push(parent.innerText || parent.textContent || "");
+                for (const id of (el.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean)) {
+                  const node = document.getElementById(id);
+                  if (node) out.push(node.innerText || node.textContent || "");
+                }
+                const group = el.closest(".form-group,.form-field,.field,.form-row,.input-group,.mb-3,td");
+                if (group) {
+                  const label = group.querySelector("label,.form-label,.control-label,[data-label]");
+                  if (label) out.push(label.innerText || label.textContent || "");
+                }
+                return out.join(" ");
+              };
+              const valueFor = el => {
+                const label = getLabels(el);
+                const clues = norm([el.name,el.id,el.placeholder,el.getAttribute("aria-label"),el.getAttribute("autocomplete"),label].filter(Boolean).join(" "));
+                if (/(^|_)(aadhaar|aadhar|captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
+                const candidates = [norm([el.name,el.id,el.placeholder,el.getAttribute("aria-label")].join(" ")),norm(label)];
+                for (const key of Object.keys(data)) {
+                  if (candidates.includes(norm(key)) && data[key] != null && String(data[key]).trim()) return data[key];
+                }
+                for (const def of defs) {
+                  const keys = [def.key,def.name,def.label,def.autofill,def.autofillKey].filter(Boolean).map(norm);
+                  if (keys.some(key => candidates.some(candidate => candidate === key || (key && candidate.includes(key))))) {
+                    for (const key of [def.key,def.name,def.autofill,def.autofillKey,def.label]) {
+                      const match = Object.keys(data).find(k => norm(k) === norm(key));
+                      if (match && String(data[match]).trim()) return data[match];
+                    }
+                  }
+                }
+                for (const [group,names] of Object.entries(aliases)) {
+                  if (names.some(name => candidates.some(candidate => candidate === norm(name) || candidate.includes(norm(name))))) {
+                    const match = Object.keys(data).find(k => [group,...names].some(name => norm(k) === norm(name)));
+                    if (match && String(data[match]).trim()) return data[match];
+                  }
+                }
+                return undefined;
+              };
+              const collect = () => Array.from(document.querySelectorAll(
+                "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=password]):not([type=checkbox]):not([type=radio]),select,textarea"
+              )).filter(el => !el.disabled && el.getClientRects().length);
+              let previous = -1, stable = 0, controls = [];
+              for (let elapsed=0; elapsed<2500; elapsed+=250) {
+                controls = collect();
+                if (controls.length > 0 && controls.length === previous) stable++; else stable=0;
+                previous = controls.length;
+                if (stable >= 2) break;
+                await new Promise(resolve => setTimeout(resolve,250));
+              }
+              controls = collect();
+              const matches = controls.map(el => ({el,value:valueFor(el)}));
+              const mapped = matches.filter(item => item.value !== undefined);
+              let filled=0, skipped=0, unmatched=0, invalid=0, verified=0;
+              for (const item of matches) {
+                const el=item.el, value=item.value;
+                if (value === undefined) { if (el.required || el.getAttribute("aria-required")==="true") unmatched++; continue; }
+                if (String(el.value || "").trim()) {
+                  if (norm(el.value) !== norm(value)) skipped++;
+                  continue;
+                }
+                if (el.tagName === "SELECT") {
+                  const wanted=norm(value);
+                  let option=Array.from(el.options).find(o=>norm(o.value)===wanted && norm(o.value)) ||
+                    Array.from(el.options).find(o=>norm(o.text)===wanted && norm(o.text));
+                  for(let retry=0;!option && retry<5;retry++){
+                    await new Promise(resolve=>setTimeout(resolve,250));
+                    option=Array.from(el.options).find(o=>norm(o.value)===wanted && norm(o.value)) ||
+                      Array.from(el.options).find(o=>norm(o.text)===wanted && norm(o.text));
+                  }
+                  if(!option){if(el.required) unmatched++;continue;}
+                  el.value=option.value;
+                } else {
+                  let next=String(value);
+                  if(el.type==="date" && !/^\d{4}-\d{2}-\d{2}$/.test(next)){
+                    const m=next.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+                    if(m) next=m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+                  }
+                  el.value=next;
+                }
+                el.dispatchEvent(new Event("input",{bubbles:true}));
+                el.dispatchEvent(new Event("change",{bubbles:true}));
+                if(el.checkValidity && !el.checkValidity()) invalid++;
+                filled++;
+                await new Promise(resolve=>setTimeout(resolve,140));
+              }
+              for(const item of matches){
+                if(item.value===undefined) continue;
+                if(norm(item.el.value)===norm(item.value)) verified++;
+              }
+              return JSON.stringify({status:mapped.length===0?"NOT_SUPPORTED":(unmatched||document.querySelectorAll("iframe").length?"PARTIAL_SUPPORT":"SUPPORTED"),
+                visible:controls.length,mapped:mapped.length,filled:filled,verified:verified,unmatched:unmatched,skipped:skipped,invalid:invalid});
+            })()
+        """.trimIndent()
+        webView.evaluateJavascript(script) { raw ->
+            val decoded = runCatching { org.json.JSONTokener(raw ?: "").nextValue() as? String }.getOrNull()
+            val report = runCatching { JSONObject(decoded ?: "{}") }.getOrNull()
+            if (report == null) {
+                status.text = "Could not read the autofill report. Review the portal manually; nothing was submitted."
+            } else {
+                status.text = "Portal check: ${report.optString("status")}\nVisible: ${report.optInt("visible")} · Matched: ${report.optInt("mapped")}\nFilled: ${report.optInt("filled")} · Verified: ${report.optInt("verified")}\nRequired unmatched: ${report.optInt("unmatched")} · Existing values preserved: ${report.optInt("skipped")}\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
+            }
+            fillButton.isEnabled = pageReady
+        }
+    }
+
+    override fun onDestroy() {
+        if (::webView.isInitialized) {
+            webView.stopLoading()
+            webView.loadUrl("about:blank")
+            webView.clearHistory()
+            webView.removeAllViews()
+            webView.destroy()
+        }
+        super.onDestroy()
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+}
