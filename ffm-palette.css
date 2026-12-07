@@ -295,3 +295,52 @@ html body :focus-visible{outline:2px solid #34F6F2!important;outline-offset:2px!
 @media(prefers-reduced-motion:reduce){
   html body *,html body *::before,html body *::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+/* FINAL BRAND RULE: all ordinary website text must remain pure black. */
+html body,
+html body *,
+html body *::before,
+html body *::after{
+  color:#000000!important;
+  -webkit-text-fill-color:#000000!important;
+  text-shadow:none!important;
+}
+html body a,
+html body a:visited,
+html body a:hover,
+html body a:active,
+html body label,
+html body small,
+html body p,
+html body span,
+html body strong,
+html body em,
+html body b,
+html body h1,
+html body h2,
+html body h3,
+html body h4,
+html body h5,
+html body h6,
+html body li,
+html body th,
+html body td,
+html body legend,
+html body summary{
+  color:#000000!important;
+  -webkit-text-fill-color:#000000!important;
+}
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn,.open-btn,.payment-btn,.logout-btn,.logout,.fm-logout-item,.menu-trigger,.menu-toggle,.toggle-password,.google,.icon-btn,.back-arrow-btn,.btn-dark,.btn-success,.btn-danger,.btn-warning,.btn-delete,.btn-edit,.ffm-hero-primary,.ffm-hero-secondary),
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn,.open-btn,.payment-btn,.logout-btn,.logout,.fm-logout-item,.menu-trigger,.menu-toggle,.toggle-password,.google,.icon-btn,.back-arrow-btn,.btn-dark,.btn-success,.btn-danger,.btn-warning,.btn-delete,.btn-edit,.ffm-hero-primary,.ffm-hero-secondary) *{
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+}
+html body input,
+html body select,
+html body textarea,
+html body input::placeholder,
+html body textarea::placeholder{
+  color:#000000!important;
+  -webkit-text-fill-color:#000000!important;
+}
+html body .ffm-menu-bars i{background:#FFFFFF!important}
