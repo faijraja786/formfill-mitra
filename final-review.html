@@ -860,7 +860,7 @@ function loadPortal(){
         ? "This portal was tested with both desktop extension and Android Autofill. Check every field before submission."
         : support === "manual_only"
         ? "Automatic portal filling is unavailable for this service."
-        : "Automatic portal filling has not been verified. This service should not be available to applicants.";
+        : "Automatic portal filling has not been verified. You can still continue to the official portal and complete the remaining steps manually.";
 
     const formFields = Array.isArray(selectedForm.fields) ? selectedForm.fields : [];
     const answers = getJSON("formData", {});

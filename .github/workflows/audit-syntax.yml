@@ -75,7 +75,7 @@ jobs:
               "form-management.html": ["portalEntryUrl", "portalRoutes", "portalRouteField", "portalEntryUrl,portalRoutes,portalRouteField", "verified_android", "verified_both", "/api/admin/forms/scan-url", "portalTestedFields"],
               "personal-dashboard.html": ["apiRequest(\"/api/forms\")", "allForms = publishedForms;", "renderCategories();", "renderForms();"],
               "professional-dashboard.html": ["apiRequest(\"/api/forms\")", "allForms = publishedForms;", "renderCategories();", "renderForms();"],
-              "form-catalog.html": ['/api/forms?device=', "No verified forms on this device yet", "verified_android", "verified_extension", "verified_both"],
+              "form-catalog.html": ['/api/forms?device=', "No forms match this search", "verified_android", "verified_extension", "verified_both"],
               "subscription.html": ["apiRequest(\"/api/subscription-settings\")"],
               "subscription-management.html": ["apiRequest(\"/api/subscription-settings\")", "/api/admin/subscription-settings"],
               "api-client.js": ["onAuthStateChanged(auth", "getIdToken()"],
@@ -86,7 +86,7 @@ jobs:
               "professional-clients.html": ["professional-clients.js?v=privacy-local-1", "migrateClients"],
               "professional-clients.js": ["indexedDB.open(DB,1)", "/api/clients", "migrateClients"],
               "final-review.html": ["Review and continue", "if(!verifiedForThisDevice)", "localRecord.file instanceof Blob", "selectedLocalDocs", "getOnlyAvailableUploadedDocuments", "Object.keys(available)", "alreadySaved.add(documentKey)", "Application preparation failed", 'button[onclick="completeReview()"]', "if (touchDevice && /Android/i.test(navigator.userAgent))", "/api/mobile-handoffs", "verifiedForThisDevice", "verified_android", "verified_both"],
-              "server.js": ["/api/admin/forms/scan-url", "/api/admin/ai/document-probe", "portalScan.urlHash", "portalVerification", "personalDataExpiresAt", "purgeExpiredApplicationData", "getAllApplicationDocumentSnapshots", "req.body.confirmed !== true", "return fail(res, 410", 'app.get("/api/tasks"', 'app.post("/api/tasks"', 'app.patch("/api/tasks/:id"', 'app.delete("/api/tasks/:id"', 'app.delete("/api/clients/:id"', "bihar-bcst-talent-search-admit-card", "BCST Exam Registration Slip / Registration Proof", "https://bcstpatna.bihar.gov.in/", "verified_android", "verified_both"]
+              "server.js": ['.filter(form => req.profile.role === "admin" || form.status === "published")', "/api/admin/forms/scan-url", "/api/admin/ai/document-probe", "portalScan.urlHash", "portalVerification", "personalDataExpiresAt", "purgeExpiredApplicationData", "getAllApplicationDocumentSnapshots", "req.body.confirmed !== true", "return fail(res, 410", 'app.get("/api/tasks"', 'app.post("/api/tasks"', 'app.patch("/api/tasks/:id"', 'app.delete("/api/tasks/:id"', 'app.delete("/api/clients/:id"', "bihar-bcst-talent-search-admit-card", "BCST Exam Registration Slip / Registration Proof", "https://bcstpatna.bihar.gov.in/", "verified_android", "verified_both"]
           }
           failed = False
           for filename, needles in checks.items():
