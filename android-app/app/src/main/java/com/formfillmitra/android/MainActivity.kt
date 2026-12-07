@@ -121,7 +121,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     if (isFormFillAutofillEnabled()) {
                         val selectedFormName = payload.optString("formName", "selected service").ifBlank { "selected service" }.take(100)
-                        status.text = "Application received. Android Autofill is selected. Chrome must also be set to “Autofill using another service”. On the official form, tap an applicant field and select Form Fill Mitra from the suggestion. Review every filled value."
+                        status.text = "Application received. Android Autofill is selected. Chrome must also be set to “Autofill using another service”. On Android 13+, Form Fill Mitra may appear in the Autofill Fill Dialog when the official form opens. Select it once to fill matching fields. If the dialog does not appear, tap an applicant field and choose Form Fill Mitra from the normal Autofill suggestion. Review every filled value."
                         Toast.makeText(this, "Application ready. Opening the citizen service page.", Toast.LENGTH_LONG).show()
                         openExternalPortal(portal)
                     } else {
@@ -208,7 +208,7 @@ class MainActivity : Activity() {
             }
         })
         root.addView(TextView(this).apply {
-            text = "How it works\n1. Upload documents and complete the review on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. Enable Form Fill Mitra in Android Autofill settings.\n4. In Chrome, open Settings > Autofill services and choose “Autofill using another service”.\n5. On the official form, tap an applicant field and select Form Fill Mitra from the Android Autofill suggestion. Review each filled value."
+            text = "How it works\n1. Upload documents and complete the review on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. Enable Form Fill Mitra in Android Autofill settings.\n4. In Chrome, open Settings > Autofill services and choose “Autofill using another service”.\n5. On Android 13+, look for the Form Fill Mitra Autofill Fill Dialog when the official form opens and select it once. If it does not appear, tap an applicant field and select Form Fill Mitra from the normal suggestion. Review each filled value."
             textSize = 14f
             setTextColor(0xFF34495E.toInt())
             setPadding(0, dp(18), 0, dp(18))
@@ -268,6 +268,7 @@ class MainActivity : Activity() {
         val eligible = d.getInt("last_autofillable_count", 0)
         val matched = d.getInt("last_matched_count", 0)
         val explanation = when (result) {
+            "FILL_DIALOG_READY" -> "A Fill Dialog response was prepared for Android 13+. The system/browser may show it when the page opens; if it does not, tap an applicant field to use the standard Autofill suggestion."
             "DATASET_READY" -> "A dataset was prepared. If it did not appear, the browser/Android Autofill UI did not display the response."
             "NO_FIELD_MATCH" -> "Android called the service, but no page fields matched the saved application."
             "NO_PENDING_DATA" -> "Android called the service, but no unexpired application data was available."

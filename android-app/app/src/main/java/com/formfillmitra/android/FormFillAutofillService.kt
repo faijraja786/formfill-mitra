@@ -2,6 +2,7 @@ package com.formfillmitra.android
 
 import android.app.assist.AssistStructure
 import android.content.Context
+import android.os.Build
 import android.net.Uri
 import android.os.CancellationSignal
 import android.text.InputType
@@ -82,8 +83,28 @@ class FormFillAutofillService : AutofillService() {
             fields.forEach { (id, value, label) ->
                 dataset.setValue(id, value, presentation(label.take(32)))
             }
-            recordDiagnostic(nodeCount, autofillableCount, matchedCount, hasPayload, "DATASET_READY")
-            callback.onSuccess(FillResponse.Builder().addDataset(dataset.build()).build())
+            val responseBuilder = FillResponse.Builder().addDataset(dataset.build())
+
+            // Android 13+ can request a Fill Dialog as soon as a page opens.
+            // Restrict its trigger IDs to fields that already have a trusted,
+            // non-sensitive value mapped; older Android versions keep the
+            // standard field-focus Autofill suggestion.
+            val supportsFillDialog = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                (request.flags and FillRequest.FLAG_SUPPORTS_FILL_DIALOG) != 0
+            if (supportsFillDialog) {
+                val triggerIds = fields.map { it.first }.distinct().toTypedArray()
+                if (triggerIds.isNotEmpty()) {
+                    responseBuilder
+                        .setDialogHeader(presentation("Choose Form Fill Mitra to fill matching fields"))
+                        .setFillDialogTriggerIds(*triggerIds)
+                }
+            }
+
+            recordDiagnostic(
+                nodeCount, autofillableCount, matchedCount, hasPayload,
+                if (supportsFillDialog) "FILL_DIALOG_READY" else "DATASET_READY"
+            )
+            callback.onSuccess(responseBuilder.build())
         } catch (error: Exception) {
             recordDiagnostic(nodeCount, autofillableCount, matchedCount, hasPayload, "ERROR", error.javaClass.simpleName)
             callback.onSuccess(null)

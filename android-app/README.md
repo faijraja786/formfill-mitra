@@ -8,7 +8,7 @@ The Android app is the mobile companion to the existing Form Fill Mitra website.
 2. Complete the existing upload and review flow on the website.
 3. On Final Review, tap **Open in Form Fill Mitra App & Autofill**. The signed-in website asks the backend for a short-lived, single-use handoff token. Only that token is passed through the formfillmitra://handoff app link.
 4. The Android app exchanges the token in an HTTPS POST body (not a URL) with the backend. The backend returns the reviewed application once and atomically deletes the token record. The app stores the temporary handoff in encrypted local preferences and opens the HTTPS official portal.
-5. On a supported browser field, choose **Form Fill Mitra** once. Android supplies one dataset containing all matching values it can identify on that page.
+5. On Android 13+ and a browser that requests Fill Dialog support, Form Fill Mitra can be offered in the Autofill Fill Dialog when the page opens. Choose it once to fill the matching fields in the prepared dataset. If the browser or portal does not show the dialog, use the normal fallback: focus an applicant field and choose Form Fill Mitra from the standard Autofill suggestion.
 
 ## Included
 
@@ -23,7 +23,9 @@ The Android app is the mobile companion to the existing Form Fill Mitra website.
 ## Important limitations
 
 - Android Autofill depends on the browser and official portal exposing compatible Autofill fields. A portal can use custom controls that Android does not expose; such fields need portal-specific integration or manual completion.
-- The Autofill suggestion is user-selected. The service fills all matching fields in the selected dataset; it cannot guarantee every field on every portal.
+- The Fill Dialog is supported by Android 13+ (`API 33+`) when the browser requests that mode and exposes compatible field structure. It is not guaranteed to appear on every browser or portal.
+- The Autofill suggestion is always user-selected. The service fills matching fields in the selected dataset; it cannot guarantee every field on every portal.
+- Android 12 and earlier, or browsers that do not request Fill Dialog support, continue to use the normal field-focus Autofill suggestion.
 - CAPTCHA, OTP, e-signature, payment and final submission remain manual and on the official portal.
 - The app does not claim that a government application has been submitted or approved.
 - The handoff token is single-use and expires after 3 minutes. The app's encrypted local copy expires after 3 hours. The handoff payload is limited to 20 KB; if larger, use the website's mobile copy assistant.
