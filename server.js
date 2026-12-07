@@ -2481,7 +2481,34 @@ async function purgeExpiredApplicationData() {
   }
 }
 
-setTimeout(() => purgeExpiredApplicationData().catch(error => console.error("Startup cleanup failed:", error.message)), 15000);
-setInterval(() => purgeExpiredApplicationData().catch(error => console.error("Periodic cleanup failed:", error.message)), 6 * 60 * 60 * 1000);
+async function purgeExpiredMobileHandoffs() {
+  if (!db) return;
+  const cutoff = Date.now();
+  try {
+    let query = db.collection("mobileHandoffs")
+      .where("expiresAt", "<=", cutoff)
+      .orderBy("expiresAt")
+      .limit(400);
+    while (true) {
+      const snap = await query.get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      if (snap.size < 400) break;
+    }
+  } catch (error) {
+    console.error("Expired mobile handoff cleanup failed:", error.message);
+  }
+}
+
+setTimeout(() => {
+  purgeExpiredApplicationData().catch(error => console.error("Startup cleanup failed:", error.message));
+  purgeExpiredMobileHandoffs().catch(error => console.error("Mobile handoff startup cleanup failed:", error.message));
+}, 15000);
+setInterval(() => {
+  purgeExpiredApplicationData().catch(error => console.error("Periodic cleanup failed:", error.message));
+  purgeExpiredMobileHandoffs().catch(error => console.error("Mobile handoff periodic cleanup failed:", error.message));
+}, 10 * 60 * 1000);
 
 app.listen(PORT, "0.0.0.0", () => console.log(`Form Fill Mitra API listening on port ${PORT}`));
