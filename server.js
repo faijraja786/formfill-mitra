@@ -791,16 +791,21 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
   try {
     const allForms = await getCachedForms();
     const forms = allForms
-      .filter(form => req.profile.role === "admin" || form.status === "published")
+      .filter(form => {
+        if (req.profile.role === "admin") return true;
+        const hasVerifiedAutofill = ["verified_android", "verified_extension", "verified_both"].includes(form.portalSupport);
+        return form.status === "published" && hasVerifiedAutofill;
+      })
       .map(form => {
         if (req.profile.role === "admin") return form;
         const device = clean(req.query.device).toLowerCase();
-        const verified = device === "android"
+        const verifiedPlatforms = ["verified_android", "verified_extension", "verified_both"].includes(form.portalSupport);
+        const verifiedForDevice = device === "android"
           ? ["verified_android", "verified_both"].includes(form.portalSupport)
           : device === "desktop"
             ? ["verified_extension", "verified_both"].includes(form.portalSupport)
-            : false;
-        return { ...form, autofillVerifiedForDevice: verified, requestedDevice: device || "unknown" };
+            : verifiedPlatforms;
+        return { ...form, autofillVerifiedForDevice: verifiedForDevice, requestedDevice: device || "any-supported" };
       })
       .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
     return res.json({ forms });
