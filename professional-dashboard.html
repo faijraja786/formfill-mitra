@@ -1006,19 +1006,8 @@ function loadUser(){
 ========================================= */
 
 function loadForms(){
-
-    const forms =
-        safeParse(
-            "ffm_admin_forms",
-            []
-        );
-
-
-    allForms =
-        Array.isArray(forms)
-            ? forms
-            : [];
-
+    // The module auth bootstrap loads the published catalogue from /api/forms.
+    if (!Array.isArray(allForms)) allForms = [];
 }
 
 
@@ -1883,8 +1872,10 @@ onAuthStateChanged(auth, async user => {
     const publishedForms = (formData.forms || []).filter(form => form.status === "published");
     const formsCount=document.getElementById("formsCount");
     if(formsCount) formsCount.textContent=String(publishedForms.length);
-    localStorage.setItem("ffm_admin_forms", JSON.stringify(publishedForms));
-    if (typeof loadForms === "function") loadForms();
+    allForms = publishedForms;
+    localStorage.setItem("ffm_admin_forms", JSON.stringify(publishedForms)); // temporary cache only; API remains authoritative
+    renderCategories();
+    renderForms();
     localStorage.setItem("ffm_applications", JSON.stringify(applicationData.applications || []));
     if (typeof updateStats === "function") updateStats();
     if (typeof renderCategories === "function") renderCategories();

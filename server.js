@@ -812,27 +812,42 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
 
 const portalScanLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
 app.post("/api/admin/forms/scan-url", portalScanLimiter, requireUser, requireProfile, requireRole("admin"), async (req, res) => {
-  const formId = clean(req.body && req.body.formId);
-  const url = clean(req.body && req.body.url);
-  if (!formId || !/^[a-zA-Z0-9_-]{1,160}$/.test(formId)) return fail(res, 400, "Save the form as a draft before scanning its portal URL.");
+  const body = req.body || {};
+  const formId = clean(body.formId);
+  const url = clean(body.url);
+  const name = clean(body.name).slice(0, 180);
+  const category = clean(body.category).slice(0, 100);
+  const officialLink = clean(body.officialLink || url).slice(0, 1000);
+  if (formId && !/^[a-zA-Z0-9_-]{1,160}$/.test(formId)) return fail(res, 400, "The selected form is invalid.");
   if (!url) return fail(res, 400, "Enter the official application page URL.");
+  if (!formId && (!name || !category)) return fail(res, 400, "Choose a form name and category before scanning.");
   try {
     const scan = await scanPublicPortal(url);
-    const ref = db.collection("forms").doc(formId);
+    const ref = formId ? db.collection("forms").doc(formId) : db.collection("forms").doc();
     const snap = await ref.get();
-    if (!snap.exists) return fail(res, 404, "Save this form as a draft before scanning its portal URL.");
-    await ref.update({
-      portalScan: scan,
-      portalSupport: "needs_testing",
-      portalSupportNote: "",
-      status: "draft",
-      updatedAt: now(), updatedBy: req.user.uid,
-      version: Number(snap.data().version || 1) + 1
-    });
-    await writeAudit(req.profile, "form.portal_scanned", "form", formId, {
+    if (formId && !snap.exists) return fail(res, 404, "The selected form no longer exists. Refresh the catalogue.");
+    const timestamp = now();
+    if (snap.exists) {
+      await ref.update({
+        portalScan: scan, portalEntryUrl: url,
+        portalSupport: "needs_testing", portalSupportNote: "",
+        status: "draft", updatedAt: timestamp, updatedBy: req.user.uid,
+        version: Number(snap.data().version || 1) + 1
+      });
+    } else {
+      await ref.create({
+        name, category, description: clean(body.description).slice(0, 2000),
+        officialLink, portalEntryUrl: url, portalRoutes: {}, portalRouteField: "",
+        fields: [], documents: [], portalScan: scan, portalSupport: "needs_testing",
+        portalSupportNote: "", status: "draft", version: 1,
+        createdAt: timestamp, updatedAt: timestamp, createdBy: req.user.uid, updatedBy: req.user.uid
+      });
+      invalidateFormsCache();
+    }
+    await writeAudit(req.profile, "form.portal_scanned", "form", ref.id, {
       fieldCount: scan.fieldCount, formCount: scan.formCount, httpStatus: scan.httpStatus
     });
-    return res.json({ scan });
+    return res.json({ scan, formId: ref.id, draftCreated: !snap.exists });
   } catch (error) {
     console.error("Portal URL scan failed:", error.message);
     return fail(res, 422, error.message || "The portal could not be scanned safely.");
@@ -877,15 +892,19 @@ app.post("/api/admin/forms/ai-analyze", formAiLimiter, requireUser, requireProfi
     "If upload is not an application form, return empty fields and explain why."
   ].join("\n");
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: detectedMime, data: file.buffer.toString("base64") } }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 7000, temperature: 0.1 } })
+    const result = await requestGeminiDocumentWithFallback(apiKey, model, prompt, {
+      mimetype: detectedMime, buffer: file.buffer
     });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      console.error("Gemini form analysis failed:", response.status, data.error && data.error.message);
-      return fail(res, response.status === 429 ? 429 : 502, response.status === 429 ? "AI usage limit reached. Try again later." : "AI could not analyze this form. Check the Gemini model and API key.");
+    const response = result.response;
+    const data = response ? await response.json().catch(() => ({})) : {};
+    if (!response || !response.ok) {
+      const status = response ? response.status : 502;
+      const detail = clean(data.error && data.error.message);
+      console.error("Gemini form analysis failed:", status, detail, "model:", result.modelUsed);
+      if (/location.*not supported|user location.*not supported/i.test(detail)) {
+        return res.status(503).json({ error: "Google is rejecting the Render request location. AI form analysis cannot run from this deployment location." });
+      }
+      return fail(res, status === 429 ? 429 : 502, status === 429 ? "AI usage limit reached on the primary and fallback models. Try again later." : "AI could not analyze this form. Check model access and backend connectivity.");
     }
     const output = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts.map(part => part.text || "").join("");
     const draft = extractGeminiJson(output);
@@ -2481,7 +2500,34 @@ async function purgeExpiredApplicationData() {
   }
 }
 
-setTimeout(() => purgeExpiredApplicationData().catch(error => console.error("Startup cleanup failed:", error.message)), 15000);
-setInterval(() => purgeExpiredApplicationData().catch(error => console.error("Periodic cleanup failed:", error.message)), 6 * 60 * 60 * 1000);
+async function purgeExpiredMobileHandoffs() {
+  if (!db) return;
+  const cutoff = Date.now();
+  try {
+    let query = db.collection("mobileHandoffs")
+      .where("expiresAt", "<=", cutoff)
+      .orderBy("expiresAt")
+      .limit(400);
+    while (true) {
+      const snap = await query.get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      if (snap.size < 400) break;
+    }
+  } catch (error) {
+    console.error("Expired mobile handoff cleanup failed:", error.message);
+  }
+}
+
+setTimeout(() => {
+  purgeExpiredApplicationData().catch(error => console.error("Startup cleanup failed:", error.message));
+  purgeExpiredMobileHandoffs().catch(error => console.error("Mobile handoff startup cleanup failed:", error.message));
+}, 15000);
+setInterval(() => {
+  purgeExpiredApplicationData().catch(error => console.error("Periodic cleanup failed:", error.message));
+  purgeExpiredMobileHandoffs().catch(error => console.error("Mobile handoff periodic cleanup failed:", error.message));
+}, 10 * 60 * 1000);
 
 app.listen(PORT, "0.0.0.0", () => console.log(`Form Fill Mitra API listening on port ${PORT}`));
