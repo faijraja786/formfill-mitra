@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -23,6 +25,7 @@ class PortalFillActivity : Activity() {
     private lateinit var payload: JSONObject
     private val allowedDomains = mutableSetOf<String>()
     private var pageReady = false
+    private val reportHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -132,7 +135,9 @@ class PortalFillActivity : Activity() {
         fillButton.isEnabled = false
         status.text = "Checking visible form fields…"
         val quotedPayload = JSONObject.quote(payload.toString())
+        status.text = "Filling matching fields… Please wait for the portal check."
         val script = """
+            document.documentElement.removeAttribute("data-ffm-autofill-report");
             (async function() {
               const payload = JSON.parse($quotedPayload);
               const data = Object.assign({}, payload.applicant || {}, payload.answers || {});
@@ -249,17 +254,49 @@ class PortalFillActivity : Activity() {
               }
               return JSON.stringify({status:mapped.length===0?"NOT_SUPPORTED":(unmatched||document.querySelectorAll("iframe").length?"PARTIAL_SUPPORT":"SUPPORTED"),
                 visible:controls.length,mapped:mapped.length,filled:filled,verified:verified,unmatched:unmatched,skipped:skipped,invalid:invalid});
-            })()
+            })().then(function(report) {
+              document.documentElement.setAttribute("data-ffm-autofill-report", JSON.stringify(report));
+            }).catch(function(error) {
+              document.documentElement.setAttribute("data-ffm-autofill-report", JSON.stringify({
+                status: "ERROR", error: String(error && error.message || error)
+              }));
+            });
+            "FFM_STARTED";
         """.trimIndent()
-        webView.evaluateJavascript(script) { raw ->
-            val decoded = runCatching { org.json.JSONTokener(raw ?: "").nextValue() as? String }.getOrNull()
-            val report = runCatching { JSONObject(decoded ?: "{}") }.getOrNull()
-            if (report == null) {
-                status.text = "Could not read the autofill report. Review the portal manually; nothing was submitted."
+        webView.evaluateJavascript(script) {
+            pollAutofillReport(0)
+        }
+    }
+
+    private fun pollAutofillReport(attempt: Int) {
+        if (!::webView.isInitialized || isFinishing || isDestroyed) return
+        val readReport = "(function(){return document.documentElement ? document.documentElement.getAttribute('data-ffm-autofill-report') : null;})()"
+        webView.evaluateJavascript(readReport) { raw ->
+            val decoded = runCatching {
+                org.json.JSONTokener(raw ?: "null").nextValue() as? String
+            }.getOrNull()
+            if (!decoded.isNullOrBlank()) {
+                webView.evaluateJavascript("document.documentElement.removeAttribute('data-ffm-autofill-report');", null)
+                val report = runCatching { JSONObject(decoded) }.getOrNull()
+                if (report == null) {
+                    status.text = "The portal returned an unreadable Autofill report. Review every field manually; nothing was submitted."
+                } else if (report.optString("status") == "ERROR") {
+                    status.text = "Autofill could not complete: " + report.optString("error", "portal script error") + ". Review the portal manually."
+                } else {
+                    status.text = "Portal check: " + report.optString("status") +
+                        "\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
+                        "\nFilled: " + report.optInt("filled") + " · Verified: " + report.optInt("verified") +
+                        "\nRequired unmatched: " + report.optInt("unmatched") + " · Existing values preserved: " + report.optInt("skipped") +
+                        "\nValidation warnings: " + report.optInt("invalid") +
+                        "\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
+                }
+                fillButton.isEnabled = pageReady
+            } else if (attempt < 90) {
+                reportHandler.postDelayed({ pollAutofillReport(attempt + 1) }, 400L)
             } else {
-                status.text = "Portal check: ${report.optString("status")}\nVisible: ${report.optInt("visible")} · Matched: ${report.optInt("mapped")}\nFilled: ${report.optInt("filled")} · Verified: ${report.optInt("verified")}\nRequired unmatched: ${report.optInt("unmatched")} · Existing values preserved: ${report.optInt("skipped")}\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
+                status.text = "The portal did not return an Autofill result in time. Some fields may not be supported; review the page manually."
+                fillButton.isEnabled = pageReady
             }
-            fillButton.isEnabled = pageReady
         }
     }
 
