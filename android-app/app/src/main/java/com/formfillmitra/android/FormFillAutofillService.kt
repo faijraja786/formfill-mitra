@@ -2,7 +2,9 @@ package com.formfillmitra.android
 
 import android.app.assist.AssistStructure
 import android.content.Context
+import android.net.Uri
 import android.os.CancellationSignal
+import android.text.InputType
 import android.service.autofill.AutofillService
 import android.service.autofill.Dataset
 import android.service.autofill.FillCallback
@@ -48,6 +50,15 @@ class FormFillAutofillService : AutofillService() {
                 return
             }
 
+            val allowedDomains = pending?.optJSONArray("allowedDomains")
+                ?.let { array -> (0 until array.length()).mapNotNull { normalizeDomain(array.optString(it)) }.toSet() }
+                .orEmpty()
+            if (allowedDomains.isEmpty()) {
+                recordDiagnostic(nodeCount, autofillableCount, matchedCount, hasPayload, "NO_TRUSTED_DOMAIN")
+                callback.onSuccess(null)
+                return
+            }
+
             val fields = mutableListOf<Triple<AutofillId, AutofillValue, String>>()
             val htmlLabels = mutableMapOf<String, String>()
             for (i in 0 until structure.windowNodeCount) {
@@ -57,7 +68,8 @@ class FormFillAutofillService : AutofillService() {
                 collectHtmlLabels(root, htmlLabels)
             }
             for (i in 0 until structure.windowNodeCount) {
-                collectFields(structure.getWindowNodeAt(i).rootViewNode, pending, profile, htmlLabels, fields)
+                val root = structure.getWindowNodeAt(i).rootViewNode
+                collectFields(root, pending, profile, htmlLabels, fields, allowedDomains, normalizeDomain(root.webDomain))
             }
             matchedCount = fields.size
             if (fields.isEmpty()) {
@@ -115,15 +127,48 @@ class FormFillAutofillService : AutofillService() {
         payload: JSONObject?,
         profile: UserProfile,
         htmlLabels: Map<String, String>,
-        output: MutableList<Triple<AutofillId, AutofillValue, String>>
+        output: MutableList<Triple<AutofillId, AutofillValue, String>>,
+        allowedDomains: Set<String>,
+        inheritedDomain: String?
     ) {
+        val domain = normalizeDomain(node.webDomain) ?: inheritedDomain
         val id = node.autofillId
-        if (id != null) {
+        if (id != null && domain != null && isTrustedDomain(domain, allowedDomains) && !isSensitiveNode(node)) {
             val text = valueForNode(node, payload, profile, htmlLabels)
             val value = text?.takeIf { it.isNotBlank() }?.let { toAutofillValue(node, it) }
             if (value != null && output.none { it.first == id }) output.add(Triple(id, value, text))
         }
-        for (i in 0 until node.childCount) collectFields(node.getChildAt(i), payload, profile, htmlLabels, output)
+        for (i in 0 until node.childCount) {
+            collectFields(node.getChildAt(i), payload, profile, htmlLabels, output, allowedDomains, domain)
+        }
+    }
+
+    private fun normalizeDomain(raw: String?): String? {
+        val value = raw?.trim().orEmpty()
+        if (value.isBlank()) return null
+        val parsed = runCatching { Uri.parse(if ("://" in value) value else "https://$value") }.getOrNull()
+        return parsed?.host?.lowercase()?.trimEnd('.')?.takeIf { it.isNotBlank() }
+    }
+
+    private fun isTrustedDomain(domain: String, allowed: Set<String>): Boolean =
+        allowed.any { domain == it || domain.endsWith(".$it") }
+
+    private fun isSensitiveNode(node: AssistStructure.ViewNode): Boolean {
+        val variation = node.inputType and InputType.TYPE_MASK_VARIATION
+        val passwordVariation = variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        if (passwordVariation) return true
+        val clues = buildString {
+            append(node.autofillHints?.joinToString(" ") ?: ""); append(" ")
+            append(node.idEntry ?: ""); append(" "); append(node.hint ?: " "); append(" ")
+            append(node.contentDescription ?: " "); append(" ")
+            node.htmlInfo?.attributes?.forEach { append(it.first); append(" "); append(it.second); append(" ") }
+        }.let(::normalize)
+        return listOf("password", "one_time_code", "otp", "captcha", "aadhaar", "aadhar",
+            "ekyc", "e_kyc", "credit_card_number", "cc_number", "cvv")
+            .any { hasTokenPhrase(clues, it) }
     }
 
     private fun collectHtmlLabels(node: AssistStructure.ViewNode, labels: MutableMap<String, String>) {
