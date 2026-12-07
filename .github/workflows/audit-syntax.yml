@@ -73,6 +73,8 @@ jobs:
               "activity-monitoring.html": ["apiRequest(\"/api/activity\")", "refreshActivity"],
               "admin-panel.html": ["window.ffmApiRequest = apiRequest", "/api/forms", "/api/admin/subscription-settings"],
               "form-management.html": ["portalEntryUrl", "portalRoutes", "portalRouteField", "portalEntryUrl,portalRoutes,portalRouteField", "verified_android", "verified_both", "/api/admin/forms/scan-url", "portalTestedFields"],
+              "personal-dashboard.html": ["apiRequest(\"/api/forms\")", "allForms = publishedForms;", "renderCategories();", "renderForms();"],
+              "professional-dashboard.html": ["apiRequest(\"/api/forms\")", "allForms = publishedForms;", "renderCategories();", "renderForms();"],
               "form-catalog.html": ['/api/forms?device=', "No verified forms on this device yet", "verified_android", "verified_extension", "verified_both"],
               "subscription.html": ["apiRequest(\"/api/subscription-settings\")"],
               "subscription-management.html": ["apiRequest(\"/api/subscription-settings\")", "/api/admin/subscription-settings"],
