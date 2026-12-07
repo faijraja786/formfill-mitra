@@ -829,7 +829,8 @@ app.post("/api/admin/forms/scan-url", portalScanLimiter, requireUser, requirePro
     const timestamp = now();
     if (snap.exists) {
       await ref.update({
-        portalScan: scan, portalSupport: "needs_testing", portalSupportNote: "",
+        portalScan: scan, portalEntryUrl: url,
+        portalSupport: "needs_testing", portalSupportNote: "",
         status: "draft", updatedAt: timestamp, updatedBy: req.user.uid,
         version: Number(snap.data().version || 1) + 1
       });
