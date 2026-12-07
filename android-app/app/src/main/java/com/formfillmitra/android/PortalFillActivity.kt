@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -23,6 +25,7 @@ class PortalFillActivity : Activity() {
     private lateinit var payload: JSONObject
     private val allowedDomains = mutableSetOf<String>()
     private var pageReady = false
+    private val reportHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -132,7 +135,9 @@ class PortalFillActivity : Activity() {
         fillButton.isEnabled = false
         status.text = "Checking visible form fields…"
         val quotedPayload = JSONObject.quote(payload.toString())
+        status.text = "Filling matching fields… Please wait for the portal check."
         val script = """
+            document.documentElement.removeAttribute("data-ffm-autofill-report");
             (async function() {
               const payload = JSON.parse($quotedPayload);
               const data = Object.assign({}, payload.applicant || {}, payload.answers || {});
@@ -210,38 +215,46 @@ class PortalFillActivity : Activity() {
               controls = collect();
               const matches = controls.map(el => ({el,value:valueFor(el)}));
               const mapped = matches.filter(item => item.value !== undefined);
+              const setNativeValue = (el, value) => {
+                const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype :
+                  el.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+                const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+                if (setter) setter.call(el, String(value)); else el.value = String(value);
+                el.dispatchEvent(new Event("input", { bubbles: true }));
+                el.dispatchEvent(new Event("change", { bubbles: true }));
+              };
               let filled=0, skipped=0, unmatched=0, invalid=0, verified=0;
               for (const item of matches) {
-                const el=item.el, value=item.value;
-                if (value === undefined) { if (el.required || el.getAttribute("aria-required")==="true") unmatched++; continue; }
-                if (String(el.value || "").trim()) {
-                  if (norm(el.value) !== norm(value)) skipped++;
+                const el = item.el, value = item.value;
+                if (value === undefined) { if (el.required || el.getAttribute("aria-required") === "true") unmatched++; continue; }
+                const current = String(el.value ?? "").trim();
+                const selectedOption = el.tagName === "SELECT" ? el.options[el.selectedIndex] : null;
+                const placeholderSelect = el.tagName === "SELECT" && (!current || (el.selectedIndex === 0 && /select|choose|please|^--/i.test(selectedOption?.text || "")));
+                if (current && !placeholderSelect) {
+                  if (norm(current) !== norm(value)) skipped++;
                   continue;
                 }
+                let nextValue = String(value);
                 if (el.tagName === "SELECT") {
-                  const wanted=norm(value);
-                  let option=Array.from(el.options).find(o=>norm(o.value)===wanted && norm(o.value)) ||
-                    Array.from(el.options).find(o=>norm(o.text)===wanted && norm(o.text));
-                  for(let retry=0;!option && retry<5;retry++){
-                    await new Promise(resolve=>setTimeout(resolve,250));
-                    option=Array.from(el.options).find(o=>norm(o.value)===wanted && norm(o.value)) ||
-                      Array.from(el.options).find(o=>norm(o.text)===wanted && norm(o.text));
+                  const wanted = norm(value);
+                  const findOption = () => Array.from(el.options).find(o => norm(o.value) === wanted && norm(o.value)) ||
+                    Array.from(el.options).find(o => norm(o.text) === wanted && norm(o.text)) ||
+                    Array.from(el.options).find(o => norm(o.text).length > 1 && (norm(o.text).includes(wanted) || wanted.includes(norm(o.text))));
+                  let option = findOption();
+                  for (let retry = 0; !option && retry < 8; retry++) {
+                    await new Promise(resolve => setTimeout(resolve, 250));
+                    option = findOption();
                   }
-                  if(!option){if(el.required) unmatched++;continue;}
-                  el.value=option.value;
-                } else {
-                  let next=String(value);
-                  if(el.type==="date" && !/^\d{4}-\d{2}-\d{2}$/.test(next)){
-                    const m=next.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
-                    if(m) next=m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
-                  }
-                  el.value=next;
+                  if (!option) { if (el.required || el.getAttribute("aria-required") === "true") unmatched++; continue; }
+                  nextValue = option.value;
+                } else if (el.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(nextValue)) {
+                  const match = nextValue.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+                  if (match) nextValue = match[3] + "-" + match[2].padStart(2, "0") + "-" + match[1].padStart(2, "0");
                 }
-                el.dispatchEvent(new Event("input",{bubbles:true}));
-                el.dispatchEvent(new Event("change",{bubbles:true}));
-                if(el.checkValidity && !el.checkValidity()) invalid++;
+                setNativeValue(el, nextValue);
+                if (el.checkValidity && !el.checkValidity()) invalid++;
                 filled++;
-                await new Promise(resolve=>setTimeout(resolve,140));
+                await new Promise(resolve => setTimeout(resolve, 160));
               }
               for(const item of matches){
                 if(item.value===undefined) continue;
@@ -249,17 +262,49 @@ class PortalFillActivity : Activity() {
               }
               return JSON.stringify({status:mapped.length===0?"NOT_SUPPORTED":(unmatched||document.querySelectorAll("iframe").length?"PARTIAL_SUPPORT":"SUPPORTED"),
                 visible:controls.length,mapped:mapped.length,filled:filled,verified:verified,unmatched:unmatched,skipped:skipped,invalid:invalid});
-            })()
+            })().then(function(report) {
+              document.documentElement.setAttribute("data-ffm-autofill-report", JSON.stringify(report));
+            }).catch(function(error) {
+              document.documentElement.setAttribute("data-ffm-autofill-report", JSON.stringify({
+                status: "ERROR", error: String(error && error.message || error)
+              }));
+            });
+            "FFM_STARTED";
         """.trimIndent()
-        webView.evaluateJavascript(script) { raw ->
-            val decoded = runCatching { org.json.JSONTokener(raw ?: "").nextValue() as? String }.getOrNull()
-            val report = runCatching { JSONObject(decoded ?: "{}") }.getOrNull()
-            if (report == null) {
-                status.text = "Could not read the autofill report. Review the portal manually; nothing was submitted."
+        webView.evaluateJavascript(script) {
+            pollAutofillReport(0)
+        }
+    }
+
+    private fun pollAutofillReport(attempt: Int) {
+        if (!::webView.isInitialized || isFinishing || isDestroyed) return
+        val readReport = "(function(){return document.documentElement ? document.documentElement.getAttribute('data-ffm-autofill-report') : null;})()"
+        webView.evaluateJavascript(readReport) { raw ->
+            val decoded = runCatching {
+                org.json.JSONTokener(raw ?: "null").nextValue() as? String
+            }.getOrNull()
+            if (!decoded.isNullOrBlank()) {
+                webView.evaluateJavascript("document.documentElement.removeAttribute('data-ffm-autofill-report');", null)
+                val report = runCatching { JSONObject(decoded) }.getOrNull()
+                if (report == null) {
+                    status.text = "The portal returned an unreadable Autofill report. Review every field manually; nothing was submitted."
+                } else if (report.optString("status") == "ERROR") {
+                    status.text = "Autofill could not complete: " + report.optString("error", "portal script error") + ". Review the portal manually."
+                } else {
+                    status.text = "Portal check: " + report.optString("status") +
+                        "\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
+                        "\nFilled: " + report.optInt("filled") + " · Verified: " + report.optInt("verified") +
+                        "\nRequired unmatched: " + report.optInt("unmatched") + " · Existing values preserved: " + report.optInt("skipped") +
+                        "\nValidation warnings: " + report.optInt("invalid") +
+                        "\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
+                }
+                fillButton.isEnabled = pageReady
+            } else if (attempt < 90) {
+                reportHandler.postDelayed({ pollAutofillReport(attempt + 1) }, 400L)
             } else {
-                status.text = "Portal check: ${report.optString("status")}\nVisible: ${report.optInt("visible")} · Matched: ${report.optInt("mapped")}\nFilled: ${report.optInt("filled")} · Verified: ${report.optInt("verified")}\nRequired unmatched: ${report.optInt("unmatched")} · Existing values preserved: ${report.optInt("skipped")}\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
+                status.text = "The portal did not return an Autofill result in time. Some fields may not be supported; review the page manually."
+                fillButton.isEnabled = pageReady
             }
-            fillButton.isEnabled = pageReady
         }
     }
 

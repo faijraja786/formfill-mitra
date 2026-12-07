@@ -798,8 +798,11 @@ function loadPortal(){
     const isPAN = selectedForm && /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
     const portalRoute = resolveCitizenPortalRoute();
     const selectedRoute = portalRoute.selectedRoute;
+    // Use the portal URL stored in the published form record. The Android
+    // handoff validates both URLs against the server-side approved domain list;
+    // a hard-coded alternate Protean hostname caused PAN handoffs to be rejected.
     const link = isPAN
-        ? "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"
+        ? (selectedForm && (selectedForm.portalEntryUrl || selectedForm.officialLink))
         : portalRoute.url;
 
 
