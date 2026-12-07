@@ -791,11 +791,9 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
   try {
     const allForms = await getCachedForms();
     const forms = allForms
-      .filter(form => {
-        if (req.profile.role === "admin") return true;
-        const hasVerifiedAutofill = ["verified_android", "verified_extension", "verified_both"].includes(form.portalSupport);
-        return form.status === "published" && hasVerifiedAutofill;
-      })
+      // Applicants must see every published service. Autofill verification controls
+      // the support label and fill method, not catalogue visibility.
+      .filter(form => req.profile.role === "admin" || form.status === "published")
       .map(form => {
         if (req.profile.role === "admin") return form;
         const device = clean(req.query.device).toLowerCase();
