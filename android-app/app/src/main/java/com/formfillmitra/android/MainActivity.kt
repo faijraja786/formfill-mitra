@@ -111,6 +111,9 @@ class MainActivity : Activity() {
                 if (parsedPortal.scheme != "https" || parsedPortal.host.isNullOrBlank() || !parsedPortal.userInfo.isNullOrBlank()) {
                     throw IllegalStateException("Only secure HTTPS official portal links are supported.")
                 }
+                if (!isApprovedPortal(portal, payload)) {
+                    throw IllegalStateException("This portal domain is not in the administrator-approved form catalogue. No applicant data was saved or filled.")
+                }
                 if (!payload.has("applicant") || !payload.has("answers")) {
                     throw IllegalStateException("Application details are incomplete. Return to Final Review and try again.")
                 }
@@ -230,7 +233,11 @@ class MainActivity : Activity() {
                 if (savedAt <= 0L || System.currentTimeMillis() - savedAt > MAX_HANDOFF_AGE_MS) {
                     store.clearPendingApplication()
                     status.text = "The temporary application handoff expired. Return to Final Review and prepare it again."
-                } else openExternalPortal(payload.optString("portalEntryUrl").ifBlank { payload.optString("officialLink", "") })
+                } else {
+                    val portal = payload.optString("portalEntryUrl").ifBlank { payload.optString("officialLink", "") }
+                    if (isApprovedPortal(portal, payload)) openExternalPortal(portal)
+                    else status.text = "The saved portal is not in the administrator-approved domain list. Return to the website and contact the administrator."
+                }
             }
         })
         root.addView(button("Clear Temporary Application Data") {
@@ -286,6 +293,15 @@ class MainActivity : Activity() {
                 "\nTemporary handoff expires in 3 hours. Select Form Fill Mitra on the official portal to fill matching fields together."
         } catch (_: Exception) {
             "Saved application data could not be read. Clear it and prepare the application again."
+        }
+    }
+
+    private fun isApprovedPortal(url: String, payload: JSONObject): Boolean {
+        val host = Uri.parse(url).host?.lowercase()?.trimEnd('.') ?: return false
+        val domains = payload.optJSONArray("allowedDomains") ?: return false
+        return (0 until domains.length()).any { index ->
+            val allowed = domains.optString(index).lowercase().trim().trimEnd('.')
+            allowed.isNotBlank() && (host == allowed || host.endsWith(".$allowed"))
         }
     }
 

@@ -2373,13 +2373,38 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
         !Array.isArray(payload.fields) || payload.fields.length > 150) {
       return fail(res, 400, "Application details are incomplete.");
     }
-    let portal;
-    try { portal = new URL(clean(payload.officialLink)); } catch (_) {
-      return fail(res, 400, "The official portal URL is invalid.");
+    const formId = clean(payload.formId);
+    if (!/^[a-zA-Z0-9_-]{1,160}$/.test(formId)) {
+      return fail(res, 400, "This application is not linked to a published form. Reopen it from Browse Forms.");
     }
-    if (portal.protocol !== "https:" || !portal.hostname || portal.username || portal.password) {
-      return fail(res, 400, "Only secure HTTPS official portal links are supported.");
+    const formSnapshot = await db.collection("forms").doc(formId).get();
+    if (!formSnapshot.exists || formSnapshot.data()?.status !== "published") {
+      return fail(res, 404, "This form is no longer published. Refresh Browse Forms and try again.");
     }
+    const form = formSnapshot.data() || {};
+    const trustedUrls = [
+      form.officialLink, form.portalEntryUrl,
+      ...Object.values(form.portalRoutes && typeof form.portalRoutes === "object" ? form.portalRoutes : {})
+    ].filter(Boolean);
+    const trustedHosts = [...new Set(trustedUrls.map(value => {
+      try {
+        const parsed = new URL(clean(value));
+        return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.hostname.toLowerCase() : "";
+      } catch (_) { return ""; }
+    }).filter(Boolean))];
+    if (!trustedHosts.length) return fail(res, 400, "The published form has no valid HTTPS portal configured.");
+    const requestedUrls = [payload.officialLink, payload.portalEntryUrl].filter(Boolean);
+    if (requestedUrls.length !== 2) return fail(res, 400, "Both official and application portal links are required.");
+    for (const value of requestedUrls) {
+      let parsed;
+      try { parsed = new URL(clean(value)); } catch (_) { return fail(res, 400, "The official portal URL is invalid."); }
+      if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password ||
+          !trustedHosts.includes(parsed.hostname.toLowerCase())) {
+        return fail(res, 403, "The selected portal does not match the administrator-approved official form domains.");
+      }
+    }
+    // The allowlist is derived from the published server-side form record, never trusted from browser input.
+    payload.allowedDomains = trustedHosts;
 
     const token = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
