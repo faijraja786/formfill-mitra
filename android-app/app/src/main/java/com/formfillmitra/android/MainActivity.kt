@@ -119,16 +119,11 @@ class MainActivity : Activity() {
                 }
                 store.savePendingApplication(decoded)
                 runOnUiThread {
-                    if (isFormFillAutofillEnabled()) {
-                        val selectedFormName = payload.optString("formName", "selected service").ifBlank { "selected service" }.take(100)
-                        status.text = "Application received. Opening the approved portal inside Form Fill Mitra. Review the page and tap Fill supported fields once. If the portal blocks in-app browsing, use the Chrome fallback and Android Autofill suggestion."
-                        Toast.makeText(this, "Application ready. Opening the citizen service page.", Toast.LENGTH_LONG).show()
-                        openExternalPortal(portal)
-                    } else {
-                        val selectedFormName = payload.optString("formName", "selected service").ifBlank { "selected service" }.take(100)
-                        status.text = "Application for $selectedFormName received and saved securely. First tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings. Return here, then tap ‘Open Last Official Portal’."
-                        Toast.makeText(this, "Enable Form Fill Mitra Autofill first.", Toast.LENGTH_LONG).show()
-                    }
+                    val selectedFormName = payload.optString("formName", "selected service")
+                        .ifBlank { "selected service" }.take(100)
+                    status.text = "Application for $selectedFormName received. Opening the approved portal inside Form Fill Mitra. Review the page and tap Fill supported fields once. Android Autofill setup is only needed for the optional Chrome fallback."
+                    Toast.makeText(this, "Application ready. Opening the official portal.", Toast.LENGTH_LONG).show()
+                    openExternalPortal(portal)
                     updateAutofillSetupStatus()
                 }
             } catch (error: Exception) {
@@ -224,9 +219,6 @@ class MainActivity : Activity() {
             val raw = store.pendingApplication()
             if (raw.isBlank()) {
                 Toast.makeText(this, "Complete an application on the website first.", Toast.LENGTH_SHORT).show()
-            } else if (!isFormFillAutofillEnabled()) {
-                status.text = "Autofill is not enabled yet. Tap ‘Enable Form Fill Mitra Autofill’, select Form Fill Mitra in Android settings, return here, then open the portal."
-                Toast.makeText(this, "Enable Form Fill Mitra Autofill first.", Toast.LENGTH_LONG).show()
             } else {
                 val payload = JSONObject(raw)
                 val savedAt = store.pendingApplicationSavedAt()
