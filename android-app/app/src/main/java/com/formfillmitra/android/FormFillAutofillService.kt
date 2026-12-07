@@ -203,9 +203,10 @@ class FormFillAutofillService : AutofillService() {
         payload?.optJSONObject("applicant")?.let { addJsonValues(values, it) }
         payload?.optJSONObject("answers")?.let { addJsonValues(values, it) }
 
+        // Do not map Android's generic "name" hint to an applicant name.
+        // On government portals it may belong to father/guardian/nominee fields.
+        // Applicant names are matched only from explicit page labels/IDs or form schema.
         val semanticHints = listOf(
-            "name" to listOf("full_name", "fullname", "applicant_name", "candidate_name"),
-            "personname" to listOf("full_name", "fullname", "applicant_name", "candidate_name"),
             "givenname" to listOf("first_name", "firstname"),
             "familyname" to listOf("last_name", "lastname", "surname"),
             "emailaddress" to listOf("email", "email_address"),
@@ -219,7 +220,6 @@ class FormFillAutofillService : AutofillService() {
             val aliases = semanticHints.firstOrNull { it.first == hint }?.second ?: continue
             aliases.forEach { alias -> findValue(values, alias)?.takeIf { it.isNotBlank() }?.let { return it } }
             val fallback = when (hint) {
-                "name", "personname" -> profile.fullName
                 "emailaddress" -> profile.email
                 "phonenumber" -> profile.phone
                 "postaladdress" -> profile.address
