@@ -812,27 +812,41 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
 
 const portalScanLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
 app.post("/api/admin/forms/scan-url", portalScanLimiter, requireUser, requireProfile, requireRole("admin"), async (req, res) => {
-  const formId = clean(req.body && req.body.formId);
-  const url = clean(req.body && req.body.url);
-  if (!formId || !/^[a-zA-Z0-9_-]{1,160}$/.test(formId)) return fail(res, 400, "Save the form as a draft before scanning its portal URL.");
+  const body = req.body || {};
+  const formId = clean(body.formId);
+  const url = clean(body.url);
+  const name = clean(body.name).slice(0, 180);
+  const category = clean(body.category).slice(0, 100);
+  const officialLink = clean(body.officialLink || url).slice(0, 1000);
+  if (formId && !/^[a-zA-Z0-9_-]{1,160}$/.test(formId)) return fail(res, 400, "The selected form is invalid.");
   if (!url) return fail(res, 400, "Enter the official application page URL.");
+  if (!formId && (!name || !category)) return fail(res, 400, "Choose a form name and category before scanning.");
   try {
     const scan = await scanPublicPortal(url);
-    const ref = db.collection("forms").doc(formId);
+    const ref = formId ? db.collection("forms").doc(formId) : db.collection("forms").doc();
     const snap = await ref.get();
-    if (!snap.exists) return fail(res, 404, "Save this form as a draft before scanning its portal URL.");
-    await ref.update({
-      portalScan: scan,
-      portalSupport: "needs_testing",
-      portalSupportNote: "",
-      status: "draft",
-      updatedAt: now(), updatedBy: req.user.uid,
-      version: Number(snap.data().version || 1) + 1
-    });
-    await writeAudit(req.profile, "form.portal_scanned", "form", formId, {
+    if (formId && !snap.exists) return fail(res, 404, "The selected form no longer exists. Refresh the catalogue.");
+    const timestamp = now();
+    if (snap.exists) {
+      await ref.update({
+        portalScan: scan, portalSupport: "needs_testing", portalSupportNote: "",
+        status: "draft", updatedAt: timestamp, updatedBy: req.user.uid,
+        version: Number(snap.data().version || 1) + 1
+      });
+    } else {
+      await ref.create({
+        name, category, description: clean(body.description).slice(0, 2000),
+        officialLink, portalEntryUrl: url, portalRoutes: {}, portalRouteField: "",
+        fields: [], documents: [], portalScan: scan, portalSupport: "needs_testing",
+        portalSupportNote: "", status: "draft", version: 1,
+        createdAt: timestamp, updatedAt: timestamp, createdBy: req.user.uid, updatedBy: req.user.uid
+      });
+      invalidateFormsCache();
+    }
+    await writeAudit(req.profile, "form.portal_scanned", "form", ref.id, {
       fieldCount: scan.fieldCount, formCount: scan.formCount, httpStatus: scan.httpStatus
     });
-    return res.json({ scan });
+    return res.json({ scan, formId: ref.id, draftCreated: !snap.exists });
   } catch (error) {
     console.error("Portal URL scan failed:", error.message);
     return fail(res, 422, error.message || "The portal could not be scanned safely.");
