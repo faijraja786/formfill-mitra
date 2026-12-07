@@ -104,7 +104,7 @@
   }
   function isSensitive(el, labels) {
     const clues = norm([el.name, el.id, el.type, el.getAttribute("autocomplete"), el.getAttribute("placeholder"), el.getAttribute("aria-label"), labels].filter(Boolean).join(" "));
-    return /(^|_)(aadhaar|aadhar|captcha|otp|password|passcode|ekyc|e_kyc|cvv|credit_card|card_number|transaction_pin)(_|$)/.test(clues) ||
+    return /(^|_)(aadhaar|aadhar|captcha|otp|one_time_code|security_code|password|passcode|ekyc|e_kyc|cvv|credit_card|card_number|transaction_pin)(_|$)/.test(clues) ||
       el.type === "password" || el.type === "file" || el.type === "hidden" ||
       el.type === "submit" || el.type === "button" || el.type === "reset";
   }
@@ -201,9 +201,10 @@
       if (el.required || el.getAttribute("aria-required") === "true") unmatched++;
       continue;
     }
+    const isChoice = el.type === "checkbox" || el.type === "radio";
     const current = String(el.value ?? "").trim();
     const desired = String(value).trim();
-    if (current && norm(current) !== norm(desired)) {
+    if (!isChoice && current && norm(current) !== norm(desired)) {
       skippedExisting++;
       continue;
     }
