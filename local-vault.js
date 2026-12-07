@@ -1,6 +1,6 @@
 import { auth } from "./firebase-init.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import { apiRequest } from "./api-client.js";
+import { apiRequest, API_BASE } from "./api-client.js";
 
 const DB_NAME = "FormFillMitraDB";
 const STORE_NAME = "documents";
@@ -94,7 +94,7 @@ async function migrateServerVault() {
     if(!docs.length){status.textContent="No old server documents were found.";return;}
     let migrated=0;
     for(const doc of docs){
-      const url="https://form-fill-mitra-api.onrender.com/api/my-documents/"+encodeURIComponent(doc.id)+"/download";
+      const url=API_BASE+"/api/my-documents/"+encodeURIComponent(doc.id)+"/download";
       const download=await fetch(url,{headers:{Authorization:"Bearer "+await currentUser.getIdToken()}});
       if(!download.ok)throw new Error("Could not download "+(doc.name||"a saved file")+" from the server. No server copy was deleted for this file.");
       const blob=await download.blob();
