@@ -55,9 +55,9 @@ class MainActivity : Activity() {
             ComponentName.unflattenFromString(component.trim())?.packageName == packageName
         }
         autofillSetupStatus.text = if (enabled) {
-            "Android Autofill: Form Fill Mitra is selected. IMPORTANT: Chrome has a separate opt-in. Tap ‘Enable in Chrome’ and choose ‘Autofill using another service’. Then open the portal, tap an applicant field, and select Form Fill Mitra from the suggestion."
+            "Android Autofill fallback: Form Fill Mitra is selected. The in-app portal autofill works without this setting. For the optional Chrome fallback, also choose ‘Autofill using another service’ in Chrome."
         } else {
-            "Android Autofill: Not selected yet. First tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings. Then enable it separately in Chrome."
+            "Android Autofill fallback: Not enabled. This is optional for the in-app portal autofill. Enable it only if you want to use Chrome as a fallback."
         }
     }
 
