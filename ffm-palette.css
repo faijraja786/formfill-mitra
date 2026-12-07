@@ -316,3 +316,61 @@ html body :is(input,select,textarea)::placeholder{
   -webkit-text-fill-color:#000000!important;
 }
 html body .ffm-menu-bars i{background:#FFFFFF!important}
+
+
+/* FINAL FIX: consistent controls and readable authentication screens. */
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn,.open-btn,.payment-btn,.logout-btn,.logout,.fm-logout-item,.menu-trigger,.menu-toggle,.toggle-password,.google,.category,.filter,.icon-btn,.back-arrow-btn,.btn-dark,.btn-success,.btn-danger,.btn-warning,.btn-delete,.btn-edit,.ffm-hero-primary,.ffm-hero-secondary){
+ background:#34F6F2!important;background-color:#34F6F2!important;background-image:none!important;
+ color:#000000!important;-webkit-text-fill-color:#000000!important;border:1px solid #78E3FD!important;
+ box-shadow:0 4px 12px rgba(52,246,242,.16)!important;text-shadow:none!important;filter:none!important;
+ opacity:1!important;transition:none!important;animation:none!important;transform:none!important;-webkit-tap-highlight-color:transparent!important;
+}
+html body :is(.btn-secondary,.secondary,.btn-outline,.toggle-password,.google,.icon-btn,.filter,.ffm-hero-secondary){
+ background:#78E3FD!important;background-color:#78E3FD!important;color:#000000!important;-webkit-text-fill-color:#000000!important;border-color:#78E3FD!important;
+}
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn,.open-btn,.payment-btn,.logout-btn,.logout,.fm-logout-item,.menu-trigger,.menu-toggle,.toggle-password,.google,.category,.filter,.icon-btn,.back-arrow-btn,.btn-dark,.btn-success,.btn-danger,.btn-warning,.btn-delete,.btn-edit,.ffm-hero-primary,.ffm-hero-secondary):is(:hover,:focus,:focus-visible,:active,:visited){
+ background-image:none!important;box-shadow:0 4px 12px rgba(52,246,242,.16)!important;filter:none!important;transform:none!important;transition:none!important;opacity:1!important;
+}
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn,.open-btn,.payment-btn,.logout-btn,.logout,.fm-logout-item,.menu-trigger,.menu-toggle,.toggle-password,.google,.category,.filter,.icon-btn,.back-arrow-btn,.btn-dark,.btn-success,.btn-danger,.btn-warning,.btn-delete,.btn-edit,.ffm-hero-primary,.ffm-hero-secondary),
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn,.open-btn,.payment-btn,.logout-btn,.logout,.fm-logout-item,.menu-trigger,.menu-toggle,.toggle-password,.google,.category,.filter,.icon-btn,.back-arrow-btn,.btn-dark,.btn-success,.btn-danger,.btn-warning,.btn-delete,.btn-edit,.ffm-hero-primary,.ffm-hero-secondary) *{
+ color:#000000!important;-webkit-text-fill-color:#000000!important;text-shadow:none!important;
+}
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.btn-primary,.btn-secondary,.primary-btn,.submit-btn):disabled{opacity:.62!important;cursor:not-allowed!important}
+html body .ffm-menu-bars i{background:#000000!important}
+html body svg [stroke]:not([stroke=none]){stroke:#000000!important}
+html body svg [fill]:not([fill=none]){fill:#000000!important}
+
+/* Dedicated responsive login and registration layout. */
+html body.ffm-auth-page{
+ min-height:100vh!important;min-height:100svh!important;padding:clamp(16px,4vw,36px)!important;
+ background:radial-gradient(circle at 12% 12%,rgba(52,246,242,.24),transparent 34%),radial-gradient(circle at 88% 86%,rgba(120,227,253,.42),transparent 36%),#EEF8FF!important;
+ color:#000000!important;display:grid!important;place-items:center!important;
+}
+html body.ffm-auth-page .card{
+ width:min(100%,460px)!important;max-width:460px!important;padding:clamp(22px,5vw,38px)!important;
+ border:1px solid #78E3FD!important;border-radius:24px!important;background:rgba(209,245,255,.96)!important;
+ color:#000000!important;box-shadow:0 18px 48px rgba(52,246,242,.18),inset 0 1px 0 rgba(255,255,255,.72)!important;
+}
+html body.ffm-auth-page .logo{color:#000000!important;font-size:clamp(23px,5vw,28px)!important;letter-spacing:-.7px!important;font-weight:850!important;margin:0 0 10px!important}
+html body.ffm-auth-page .logo span{color:#000000!important}
+html body.ffm-auth-page h1{color:#000000!important;text-align:center!important;font-size:clamp(22px,5vw,26px)!important;line-height:1.25!important;margin:20px 0 7px!important}
+html body.ffm-auth-page .sub,html body.ffm-auth-page .links,html body.ffm-auth-page .back,html body.ffm-auth-page .divider,html body.ffm-auth-page label,html body.ffm-auth-page .forgot{color:#000000!important;-webkit-text-fill-color:#000000!important}
+html body.ffm-auth-page .sub{margin:0 0 22px!important;opacity:1!important}
+html body.ffm-auth-page label{display:block!important;font-weight:750!important;font-size:14px!important;margin:15px 0 7px!important}
+html body.ffm-auth-page input{width:100%!important;min-height:48px!important;padding:13px 14px!important;border:1px solid #78E3FD!important;border-radius:12px!important;background:#EEF8FF!important;color:#000000!important;-webkit-text-fill-color:#000000!important;font:inherit!important;box-shadow:none!important}
+html body.ffm-auth-page input:focus{border-color:#34F6F2!important;outline:2px solid #34F6F2!important;outline-offset:2px!important;box-shadow:none!important}
+html body.ffm-auth-page input::placeholder{color:#000000!important;opacity:.62!important}
+html body.ffm-auth-page .password-wrap{position:relative!important}
+html body.ffm-auth-page .password-wrap input{padding-right:76px!important}
+html body.ffm-auth-page .toggle-password{position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;width:auto!important;min-width:58px!important;height:34px!important;min-height:34px!important;margin:0!important;padding:0 9px!important;border-radius:9px!important;font-size:12px!important;font-weight:750!important;box-shadow:none!important}
+html body.ffm-auth-page form > button,html body.ffm-auth-page #googleBtn{width:100%!important;min-height:48px!important;margin-top:17px!important;padding:12px 16px!important;border-radius:12px!important;font-size:15px!important;font-weight:800!important;cursor:pointer!important}
+html body.ffm-auth-page #googleBtn{background:#78E3FD!important;background-color:#78E3FD!important;margin-top:10px!important}
+html body.ffm-auth-page .divider{font-weight:700!important;margin:17px 0 8px!important}
+html body.ffm-auth-page .links{font-size:14px!important;margin-top:21px!important}
+html body.ffm-auth-page .links a,html body.ffm-auth-page .forgot,html body.ffm-auth-page .back{color:#000000!important;-webkit-text-fill-color:#000000!important;text-decoration:underline!important;text-decoration-color:#34F6F2!important;text-underline-offset:4px!important}
+html body.ffm-auth-page .forgot{display:block!important;text-align:right!important;margin-top:10px!important;font-size:13px!important}
+html body.ffm-auth-page .back{display:block!important;text-align:center!important;margin-top:19px!important;font-size:13px!important}
+html body.ffm-auth-page .message{display:none;margin-top:15px!important;padding:12px 14px!important;border:1px solid #78E3FD!important;border-radius:11px!important;background:#EEF8FF!important;color:#000000!important;-webkit-text-fill-color:#000000!important;font-size:13px!important;line-height:1.5!important}
+html body.ffm-auth-page .message.error{background:#D1F5FF!important;color:#000000!important;-webkit-text-fill-color:#000000!important}
+html body.ffm-auth-page button:disabled{opacity:.62!important}
+@media(max-width:480px){html body.ffm-auth-page{padding:14px!important}html body.ffm-auth-page .card{padding:22px 18px!important;border-radius:20px!important}}

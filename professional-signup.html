@@ -13,11 +13,11 @@ button{width:100%;padding:13px;border:0;border-radius:10px;background:#315efb;co
 </style>
 <link rel="stylesheet" href="/professional-ui.css?v=midnight-20261205-1">
 <link rel="stylesheet" href="/ffm-palette.css?v=coolors-34f6f2-20261206-3">
-</head><body><main class="card"><div class="logo">FormFill <span>Mitra</span></div><h1>Create your account</h1><p class="sub">Professional Account</p>
+</head><body class="ffm-auth-page"><main class="card"><div class="logo">FormFill <span>Mitra</span></div><h1>Create your account</h1><p class="sub">Professional Account</p>
 <form id="authForm"><label for="name">Full name</label><input id="name" type="text" autocomplete="name" placeholder="Enter your full name" required minlength="2">
 <label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="Enter your email" required>
-<label for="password">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="new-password" placeholder="Create a password (at least 8 characters)" required minlength="8"><button class="toggle-password" type="button" data-toggle="password" aria-label="Show password" title="Show password">👁</button></div>
-<label for="confirmPassword">Confirm password</label><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Confirm your password" required minlength="8"><button class="toggle-password" type="button" data-toggle="confirmPassword" aria-label="Show password" title="Show password">👁</button></div><button id="submitBtn" type="submit">Create Account</button></form>
+<label for="password">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="new-password" placeholder="Create a password (at least 8 characters)" required minlength="8"><button class="toggle-password" type="button" data-toggle="password" aria-label="Show password" title="Show password">Show</button></div>
+<label for="confirmPassword">Confirm password</label><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Confirm your password" required minlength="8"><button class="toggle-password" type="button" data-toggle="confirmPassword" aria-label="Show password" title="Show password">Show</button></div><button id="submitBtn" type="submit">Create Account</button></form>
 <div class="divider">OR</div><button class="google" id="googleBtn" type="button">Continue with Google</button>
 <div id="message" class="message" role="status" aria-live="polite"></div>
 <div class="links">Already have an account? <a href="professional-login.html">Sign in</a></div>
@@ -27,7 +27,7 @@ import { auth } from "./firebase-init.js";
 
 import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
-document.querySelectorAll("[data-toggle]").forEach((toggle)=>{toggle.addEventListener("click",()=>{const input=document.getElementById(toggle.dataset.toggle);const reveal=input.type==="password";input.type=reveal?"text":"password";toggle.textContent=reveal?"🙈":"👁";toggle.setAttribute("aria-label",reveal?"Hide password":"Show password");toggle.title=reveal?"Hide password":"Show password";});});
+document.querySelectorAll("[data-toggle]").forEach((toggle)=>{toggle.addEventListener("click",()=>{const input=document.getElementById(toggle.dataset.toggle);const reveal=input.type==="password";input.type=reveal?"text":"password";toggle.textContent=reveal?"Hide":"Show";toggle.setAttribute("aria-label",reveal?"Hide password":"Show password");toggle.title=reveal?"Hide password":"Show password";});});
 const form = document.getElementById("authForm");
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
