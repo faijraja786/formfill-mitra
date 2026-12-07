@@ -55,9 +55,9 @@ class MainActivity : Activity() {
             ComponentName.unflattenFromString(component.trim())?.packageName == packageName
         }
         autofillSetupStatus.text = if (enabled) {
-            "Android Autofill: Form Fill Mitra is selected. IMPORTANT: Chrome has a separate opt-in. Tap ‘Enable in Chrome’ and choose ‘Autofill using another service’. Then open the portal, tap an applicant field, and select Form Fill Mitra from the suggestion."
+            "Android Autofill fallback: Form Fill Mitra is selected. The in-app portal autofill works without this setting. For the optional Chrome fallback, also choose ‘Autofill using another service’ in Chrome."
         } else {
-            "Android Autofill: Not selected yet. First tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings. Then enable it separately in Chrome."
+            "Android Autofill fallback: Not enabled. This is optional for the in-app portal autofill. Enable it only if you want to use Chrome as a fallback."
         }
     }
 
@@ -119,16 +119,11 @@ class MainActivity : Activity() {
                 }
                 store.savePendingApplication(decoded)
                 runOnUiThread {
-                    if (isFormFillAutofillEnabled()) {
-                        val selectedFormName = payload.optString("formName", "selected service").ifBlank { "selected service" }.take(100)
-                        status.text = "Application received. Android Autofill is selected. Chrome must also be set to “Autofill using another service”. On the official form, tap an applicant field and select Form Fill Mitra from the suggestion. Review every filled value."
-                        Toast.makeText(this, "Application ready. Opening the citizen service page.", Toast.LENGTH_LONG).show()
-                        openExternalPortal(portal)
-                    } else {
-                        val selectedFormName = payload.optString("formName", "selected service").ifBlank { "selected service" }.take(100)
-                        status.text = "Application for $selectedFormName received and saved securely. First tap ‘Enable Form Fill Mitra Autofill’ and select Form Fill Mitra in Android settings. Return here, then tap ‘Open Last Official Portal’."
-                        Toast.makeText(this, "Enable Form Fill Mitra Autofill first.", Toast.LENGTH_LONG).show()
-                    }
+                    val selectedFormName = payload.optString("formName", "selected service")
+                        .ifBlank { "selected service" }.take(100)
+                    status.text = "Application for $selectedFormName received. Opening the approved portal inside Form Fill Mitra. Review the page and tap Fill supported fields once. Android Autofill setup is only needed for the optional Chrome fallback."
+                    Toast.makeText(this, "Application ready. Opening the official portal.", Toast.LENGTH_LONG).show()
+                    openExternalPortal(portal)
                     updateAutofillSetupStatus()
                 }
             } catch (error: Exception) {
@@ -208,7 +203,7 @@ class MainActivity : Activity() {
             }
         })
         root.addView(TextView(this).apply {
-            text = "How it works\n1. Upload documents and complete the review on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. Enable Form Fill Mitra in Android Autofill settings.\n4. In Chrome, open Settings > Autofill services and choose “Autofill using another service”.\n5. On the official form, tap an applicant field and select Form Fill Mitra from the Android Autofill suggestion. Review each filled value."
+            text = "How it works\n1. Upload documents and complete the review on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. Form Fill Mitra opens the administrator-approved HTTPS portal in its secure in-app browser.\n4. Review the page and tap “Fill supported fields” once. Matching empty fields are filled at a steady pace and verified.\n5. If the portal does not work in the in-app browser, open it in Chrome and use Android Autofill instead. CAPTCHA, OTP, payment, e-sign and final submission stay manual."
             textSize = 14f
             setTextColor(0xFF34495E.toInt())
             setPadding(0, dp(18), 0, dp(18))
@@ -224,9 +219,6 @@ class MainActivity : Activity() {
             val raw = store.pendingApplication()
             if (raw.isBlank()) {
                 Toast.makeText(this, "Complete an application on the website first.", Toast.LENGTH_SHORT).show()
-            } else if (!isFormFillAutofillEnabled()) {
-                status.text = "Autofill is not enabled yet. Tap ‘Enable Form Fill Mitra Autofill’, select Form Fill Mitra in Android settings, return here, then open the portal."
-                Toast.makeText(this, "Enable Form Fill Mitra Autofill first.", Toast.LENGTH_LONG).show()
             } else {
                 val payload = JSONObject(raw)
                 val savedAt = store.pendingApplicationSavedAt()
@@ -315,7 +307,7 @@ class MainActivity : Activity() {
             status.text = "Blocked an officer-only ServicePlus URL. Return to Final Review; Form Fill Mitra must open the citizen service page instead."
             return
         }
-        startActivity(Intent(Intent.ACTION_VIEW, parsed))
+        startActivity(Intent(this, PortalFillActivity::class.java).putExtra("portal_url", parsed.toString()))
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
