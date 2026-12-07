@@ -215,38 +215,46 @@ class PortalFillActivity : Activity() {
               controls = collect();
               const matches = controls.map(el => ({el,value:valueFor(el)}));
               const mapped = matches.filter(item => item.value !== undefined);
+              const setNativeValue = (el, value) => {
+                const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype :
+                  el.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+                const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+                if (setter) setter.call(el, String(value)); else el.value = String(value);
+                el.dispatchEvent(new Event("input", { bubbles: true }));
+                el.dispatchEvent(new Event("change", { bubbles: true }));
+              };
               let filled=0, skipped=0, unmatched=0, invalid=0, verified=0;
               for (const item of matches) {
-                const el=item.el, value=item.value;
-                if (value === undefined) { if (el.required || el.getAttribute("aria-required")==="true") unmatched++; continue; }
-                if (String(el.value || "").trim()) {
-                  if (norm(el.value) !== norm(value)) skipped++;
+                const el = item.el, value = item.value;
+                if (value === undefined) { if (el.required || el.getAttribute("aria-required") === "true") unmatched++; continue; }
+                const current = String(el.value ?? "").trim();
+                const selectedOption = el.tagName === "SELECT" ? el.options[el.selectedIndex] : null;
+                const placeholderSelect = el.tagName === "SELECT" && (!current || (el.selectedIndex === 0 && /select|choose|please|^--/i.test(selectedOption?.text || "")));
+                if (current && !placeholderSelect) {
+                  if (norm(current) !== norm(value)) skipped++;
                   continue;
                 }
+                let nextValue = String(value);
                 if (el.tagName === "SELECT") {
-                  const wanted=norm(value);
-                  let option=Array.from(el.options).find(o=>norm(o.value)===wanted && norm(o.value)) ||
-                    Array.from(el.options).find(o=>norm(o.text)===wanted && norm(o.text));
-                  for(let retry=0;!option && retry<5;retry++){
-                    await new Promise(resolve=>setTimeout(resolve,250));
-                    option=Array.from(el.options).find(o=>norm(o.value)===wanted && norm(o.value)) ||
-                      Array.from(el.options).find(o=>norm(o.text)===wanted && norm(o.text));
+                  const wanted = norm(value);
+                  const findOption = () => Array.from(el.options).find(o => norm(o.value) === wanted && norm(o.value)) ||
+                    Array.from(el.options).find(o => norm(o.text) === wanted && norm(o.text)) ||
+                    Array.from(el.options).find(o => norm(o.text).length > 1 && (norm(o.text).includes(wanted) || wanted.includes(norm(o.text))));
+                  let option = findOption();
+                  for (let retry = 0; !option && retry < 8; retry++) {
+                    await new Promise(resolve => setTimeout(resolve, 250));
+                    option = findOption();
                   }
-                  if(!option){if(el.required) unmatched++;continue;}
-                  el.value=option.value;
-                } else {
-                  let next=String(value);
-                  if(el.type==="date" && !/^\d{4}-\d{2}-\d{2}$/.test(next)){
-                    const m=next.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
-                    if(m) next=m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
-                  }
-                  el.value=next;
+                  if (!option) { if (el.required || el.getAttribute("aria-required") === "true") unmatched++; continue; }
+                  nextValue = option.value;
+                } else if (el.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(nextValue)) {
+                  const match = nextValue.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+                  if (match) nextValue = match[3] + "-" + match[2].padStart(2, "0") + "-" + match[1].padStart(2, "0");
                 }
-                el.dispatchEvent(new Event("input",{bubbles:true}));
-                el.dispatchEvent(new Event("change",{bubbles:true}));
-                if(el.checkValidity && !el.checkValidity()) invalid++;
+                setNativeValue(el, nextValue);
+                if (el.checkValidity && !el.checkValidity()) invalid++;
                 filled++;
-                await new Promise(resolve=>setTimeout(resolve,140));
+                await new Promise(resolve => setTimeout(resolve, 160));
               }
               for(const item of matches){
                 if(item.value===undefined) continue;
