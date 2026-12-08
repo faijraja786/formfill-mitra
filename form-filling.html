@@ -1164,7 +1164,9 @@ function loadForm(){
     const visibleFields = fields.filter(field => {
         const candidates = [field.key, field.autofill, field.autofillKey, field.label, field.name]
             .map(normalizeKey).filter(Boolean);
-        return candidates.some(candidate =>
+        const isRequired = field.required === true || field.required === "true";
+        const isExplicitlyImportant = field.important === true || field.review === true;
+        return isRequired || isExplicitlyImportant || candidates.some(candidate =>
             candidate === "name" || candidate === "address" ||
             essentialAliases.some(alias => candidate === alias || (alias.length > 3 && candidate.includes(alias)))
         );
