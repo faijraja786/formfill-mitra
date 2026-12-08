@@ -1438,6 +1438,9 @@ async function completeReview(){
         }
     } catch (error) {
         console.error("Application preparation failed:", error);
+        // Saving may have completed before the Android handoff failed. Keep the
+        // saved application resumable and re-enable Continue so the user can retry.
+        localStorage.setItem("finalReviewCompleted", "false");
         showStatus(error.message || "Application could not be saved. Your existing local details have been kept. Please retry.", "error");
     } finally {
         if (button && localStorage.getItem("finalReviewCompleted") !== "true") {
