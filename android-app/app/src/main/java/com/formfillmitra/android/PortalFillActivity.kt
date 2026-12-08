@@ -263,11 +263,11 @@ class PortalFillActivity : Activity() {
               return JSON.stringify({status:mapped.length===0?"NOT_SUPPORTED":(unmatched||document.querySelectorAll("iframe").length?"PARTIAL_SUPPORT":"SUPPORTED"),
                 visible:controls.length,mapped:mapped.length,filled:filled,verified:verified,unmatched:unmatched,skipped:skipped,invalid:invalid});
             })().then(function(report) {
-              document.documentElement.setAttribute("data-ffm-autofill-report", btoa(unescape(encodeURIComponent(report))));
+              document.documentElement.setAttribute("data-ffm-autofill-report", report);
             }).catch(function(error) {
-              document.documentElement.setAttribute("data-ffm-autofill-report", btoa(unescape(encodeURIComponent(JSON.stringify({
+              document.documentElement.setAttribute("data-ffm-autofill-report", JSON.stringify({
                 status: "ERROR", error: String(error && error.message || error)
-              })))));
+              }));
             });
             "FFM_STARTED";
         """.trimIndent()
@@ -283,10 +283,12 @@ class PortalFillActivity : Activity() {
             val encoded = runCatching {
                 org.json.JSONTokener(raw ?: "null").nextValue() as? String
             }.getOrNull()
-            val decoded = runCatching {
-                if (encoded.isNullOrBlank()) null
-                else String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT), Charsets.UTF_8)
-            }.getOrNull()
+            val decoded = encoded?.let { value ->
+                if (value.trimStart().startsWith("{")) value
+                else runCatching {
+                    String(android.util.Base64.decode(value, android.util.Base64.DEFAULT), Charsets.UTF_8)
+                }.getOrNull()
+            }
             if (!decoded.isNullOrBlank()) {
                 webView.evaluateJavascript("document.documentElement.removeAttribute('data-ffm-autofill-report');", null)
                 // Store JSON object text once; also accept the older double-encoded form.
