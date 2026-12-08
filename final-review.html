@@ -770,7 +770,7 @@ function resolveCitizenPortalRoute(){
     if (selectedForm && (selectedForm.id === "bihar-income-certificate" || /income certificate/i.test(selectedForm.name || ""))) {
         const level = normalizeKey(routeKey);
         const isRoLevel = !level || level.includes("ro") || level.includes("block") || level.includes("anchal") || level.includes("circle");
-        const serviceId = level.includes("sub") ? "8900005"
+        const serviceId = level.includes("sub") ? "8900006"
             : (level.includes("district") || level.includes("dm")) ? "8950005"
             : "4640013";
         // For the tested RO-level service, use the stable public application-form
