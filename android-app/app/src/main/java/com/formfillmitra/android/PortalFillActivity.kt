@@ -76,39 +76,6 @@ class PortalFillActivity : Activity() {
         root.addView(fillButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
-        root.addView(Button(this).apply {
-            text = "Open this portal in Chrome for Autofill"
-            setOnClickListener {
-                val target = Uri.parse(webView.url ?: initialUrl)
-                val chromeIntent = Intent(Intent.ACTION_VIEW, target).setPackage("com.android.chrome")
-                try {
-                    startActivity(chromeIntent)
-                } catch (_: Exception) {
-                    try {
-                        startActivity(Intent(Intent.ACTION_VIEW, target))
-                    } catch (_: Exception) {
-                        status.text = "No browser is available to open this portal."
-                    }
-                }
-            }
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        root.addView(Button(this).apply {
-            text = "Enable Form Fill Mitra in Android Autofill settings"
-            setOnClickListener {
-                try {
-                    startActivity(
-                        Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE)
-                            .setData(Uri.parse("package:$packageName"))
-                    )
-                } catch (_: Exception) {
-                    status.text = "Open Android Settings > Passwords & accounts > Autofill service and select Form Fill Mitra."
-                }
-            }
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
 
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
@@ -288,11 +255,11 @@ class PortalFillActivity : Activity() {
                 });
               };
               let previous = -1, stable = 0, controls = [];
-              for (let elapsed=0; elapsed<2500; elapsed+=250) {
+              for (let elapsed=0; elapsed<12000; elapsed+=250) {
                 controls = collect();
                 if (controls.length > 0 && controls.length === previous) stable++; else stable=0;
                 previous = controls.length;
-                if (stable >= 2) break;
+                if (stable >= 3) break;
                 await new Promise(resolve => setTimeout(resolve,250));
               }
               controls = collect();
@@ -408,10 +375,10 @@ class PortalFillActivity : Activity() {
                     val visibleFields = report.optInt("visible")
                     val inaccessibleFrames = report.optInt("inaccessibleFrames")
                     val noFieldsHint = if (visibleFields == 0) {
-                        "\nThis page has no editable application fields yet. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. Wait until the actual application form appears before trying again." +
-                            if (inaccessibleFrames > 0) "\nSome embedded fields are outside WebView access. Open this page in Chrome and use Form Fill Mitra from Android Autofill when you focus a field." else ""
+                        "\nNo editable fields were detected after waiting up to 12 seconds. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. If the actual form is visible but fields remain undetected, that portal needs a specific integration and cannot be claimed as supported." +
+                            if (inaccessibleFrames > 0) "\nSome embedded fields are in a protected or cross-origin frame and must be completed manually." else ""
                     } else if (inaccessibleFrames > 0) {
-                        "\nSome embedded fields cannot be read inside the app. Open this page in Chrome and use Form Fill Mitra from Android Autofill for those fields."
+                        "\nSome fields are inside a protected or cross-origin frame and cannot be read by the in-app filler. Complete those fields manually on the official portal; Chrome Autofill suggestions are not automatic filling."
                     } else ""
                     status.text = "Portal check: " + report.optString("status") +
                         "\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
