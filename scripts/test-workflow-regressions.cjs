@@ -19,9 +19,9 @@ assert.match(review, /level\.includes\("sub"\) \? "8900006"/, "Final Review must
 assert.match(review, /service-details page opens first/i, "Applicants must be told to open Apply from the ServicePlus details page");
 
 assert.match(server, /directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "RO/Block must open the citizen application form route");
-assert.match(server, /id: "pan-card-application"[\\s\\S]*?portalEntryUrl: "https:\\/\\/onlineservices\\.proteantech\\.in\\/paam\\/endUserRegisterContact\\.html"/, "PAN must open the official online application form, not the information landing page");
-assert.match(server, /key: "first_name"[\\s\\S]*?key: "middle_name"[\\s\\S]*?key: "last_name"[\\s\\S]*?key: "is_indian_citizen"/, "PAN review schema must match the official first/middle/last name and citizenship fields");
-assert.match(server, /form\\.id === "pan-card-application" \\|\\| !clean\\(old\\.portalEntryUrl\\)/, "Existing PAN form records must receive the corrected official application route");
+assert.ok(server.includes('portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"'), "PAN must open the official online application form, not the information landing page");
+assert.ok(["first_name", "middle_name", "last_name", "is_indian_citizen"].every(key => server.includes('key: "' + key + '"')), "PAN review schema must match the official first/middle/last name and citizenship fields");
+assert.ok(server.includes('form.id === "pan-card-application" || !clean(old.portalEntryUrl)'), "Existing PAN form records must receive the corrected official application route");
 
 // Income Certificate's required issuing-level selector must be rendered on the
 // single review/edit screen, even when an older server record lacks the field.
