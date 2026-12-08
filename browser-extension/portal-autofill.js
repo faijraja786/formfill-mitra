@@ -31,7 +31,7 @@
   const aliasGroups = {
     full_name: ["full_name", "fullname", "name", "applicant_name", "name_of_applicant", "candidate_name", "name_of_candidate", "आवेदक_का_नाम", "आवेदिका_का_नाम", "आवेदक_आवेदिका_का_नाम"],
     father_name: ["father_name", "fathername", "guardian_name", "name_of_father", "पिता_का_नाम"],
-    mother_name: ["mother_name", "mothername", "name_of_mother", "माता_का_नाम"],
+    mother_name: ["mother_name", "mothername", "mothers_name", "mother_s_name", "name_of_mother", "माता_का_नाम"],
     husband_name: ["husband_name", "husbandname", "पति_का_नाम"],
     mobile: ["mobile", "mobile_number", "phone", "phone_number", "contact_number", "मोबाइल_नंबर", "मोबाइल_संख्या"],
     email: ["email", "email_address", "ईमेल"],
@@ -79,8 +79,8 @@
   }
   const aliases = {
     name: ["applicant name", "name of applicant", "candidate name", "name of candidate", "full name", "applicant full name", "आवेदक का नाम", "आवेदिका का नाम", "आवेदक / आवेदिका का नाम"],
-    father: ["father name", "name of father", "father full name", "पिता का नाम", "पिता"],
-    mother: ["mother name", "name of mother", "mother full name", "माता का नाम", "माता"],
+    father_name: ["father name", "father's name", "name of father", "father full name", "पिता का नाम", "पिता"],
+    mother_name: ["mother name", "mother's name", "name of mother", "mother full name", "माता का नाम", "माता"],
     husband: ["husband name", "name of husband", "पति का नाम"],
     mobile: ["mobile", "mobile number", "phone", "contact number", "मोबाइल संख्या", "मोबाइल नंबर"],
     email: ["email", "email address", "ईमेल"],
