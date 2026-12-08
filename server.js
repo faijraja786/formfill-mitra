@@ -360,7 +360,7 @@ async function seedBiharRtpsForms() {
       officialLink: "https://serviceonline.bihar.gov.in/",
       portalRoutes: {
         "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013",
-        "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900005",
+        "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900006",
         "District Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8950005"
       },
       portalRouteField: "issuing_level",
