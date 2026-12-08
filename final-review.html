@@ -776,7 +776,7 @@ function resolveCitizenPortalRoute(){
         // For the tested RO-level service, use the stable public application-form
         // entry route. ServicePlus creates any live session state on its own page;
         // never cache or hard-code CSRF tokens or UUIDs in Form Fill Mitra.
-        selectedRoute = "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=" + serviceId;
+        selectedRoute = serviceId === "4640013"\n            ? "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013"\n            : "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=" + serviceId;
     }
 
     let candidate = selectedRoute || (selectedForm && (selectedForm.portalEntryUrl || selectedForm.officialLink || selectedForm.link)) || "";
@@ -785,7 +785,7 @@ function resolveCitizenPortalRoute(){
         if (parsed.protocol !== "https:" || !parsed.hostname) candidate = "";
         if (parsed.hostname === "serviceonline.bihar.gov.in" && (parsed.pathname === "/officials" || parsed.pathname === "/officials/")) {
             candidate = selectedForm && selectedForm.id === "bihar-income-certificate"
-                ? "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4640013"
+                ? "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013"
                 : "https://serviceonline.bihar.gov.in/";
         }
     } catch (_) { candidate = ""; }
