@@ -166,9 +166,18 @@ class FormFillAutofillService : AutofillService() {
             append(node.contentDescription ?: " "); append(" ")
             node.htmlInfo?.attributes?.forEach { append(it.first); append(" "); append(it.second); append(" ") }
         }.let(::normalize)
-        return listOf("password", "one_time_code", "otp", "captcha", "aadhaar", "aadhar",
-            "ekyc", "e_kyc", "credit_card_number", "cc_number", "cvv")
+        val hasNameClue = listOf("name", "first_name", "middle_name", "last_name", "full_name")
             .any { hasTokenPhrase(clues, it) }
+        val hasAadhaarNumberClue = listOf(
+            "aadhaar_number", "aadhaar_no", "aadhaar_id",
+            "aadhar_number", "aadhar_no", "aadhar_id",
+            "uid_number", "uidai_number"
+        ).any { hasTokenPhrase(clues, it) }
+        val aadhaarOnlyClue = (hasTokenPhrase(clues, "aadhaar") || hasTokenPhrase(clues, "aadhar")) && !hasNameClue
+        return hasAadhaarNumberClue || aadhaarOnlyClue ||
+            listOf("password", "one_time_code", "otp", "captcha",
+                "ekyc", "e_kyc", "credit_card_number", "cc_number", "cvv")
+                .any { hasTokenPhrase(clues, it) }
     }
 
     private fun collectHtmlLabels(node: AssistStructure.ViewNode, labels: MutableMap<String, String>) {
@@ -242,8 +251,16 @@ class FormFillAutofillService : AutofillService() {
             append(htmlLabels[node.idEntry ?: ""] ?: "")
         }
         val normalized = normalize(clues)
-        if (listOf("aadhaar", "aadhar", "captcha", "otp", "password", "ekyc", "e_kyc")
-                .any { hasTokenPhrase(normalized, it) }) return null
+        val hasNameClue = listOf("name", "first_name", "middle_name", "last_name", "full_name")
+            .any { hasTokenPhrase(normalized, it) }
+        val hasAadhaarNumberClue = listOf(
+            "aadhaar_number", "aadhaar_no", "aadhaar_id",
+            "aadhar_number", "aadhar_no", "aadhar_id",
+            "uid_number", "uidai_number"
+        ).any { hasTokenPhrase(normalized, it) }
+        val aadhaarOnlyClue = (hasTokenPhrase(normalized, "aadhaar") || hasTokenPhrase(normalized, "aadhar")) && !hasNameClue
+        if (hasAadhaarNumberClue || aadhaarOnlyClue ||
+            listOf("captcha", "otp", "password", "ekyc", "e_kyc").any { hasTokenPhrase(normalized, it) }) return null
         val values = linkedMapOf<String, String>()
         payload?.optJSONObject("applicant")?.let { addJsonValues(values, it) }
         payload?.optJSONObject("answers")?.let { addJsonValues(values, it) }
