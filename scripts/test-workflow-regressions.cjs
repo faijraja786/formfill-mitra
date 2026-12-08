@@ -63,7 +63,8 @@ assert.equal(shouldBlockSensitiveClue("Last Name / Surname as per Aadhaar"), fal
 assert.equal(shouldBlockSensitiveClue("Aadhaar Number"), true, "Aadhaar number must never be autofilled");
 assert.equal(shouldBlockSensitiveClue("OTP"), true, "OTP must never be autofilled");
 
-\n// A failed mobile handoff must not strand Final Review or permanently lock Continue.
+
+// A failed mobile handoff must not strand Final Review or permanently lock Continue.
 assert.match(review, /function launchAndroidHandoff\(token, fallbackUrl\)/);
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
