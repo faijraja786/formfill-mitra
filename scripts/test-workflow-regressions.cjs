@@ -32,7 +32,7 @@ assert.match(android, /private fun isServiceDescriptionPage/, "Android must iden
 assert.match(android, /fillButton\.isEnabled = pageReady && !serviceDetailsOnly/, "Android Fill must wait for the actual application page");
 assert.match(android, /Tap Apply \/ Apply Online/, "Android must explain how to reach the application form");
 assert.match(android, /ACTION_REQUEST_SET_AUTOFILL_SERVICE/, "Android must offer a system Autofill service setup action");
-assert.match(android, /setPackage\("com\\.android\\.chrome"\)/, "Android must provide an explicit Chrome handoff for embedded portal fields");
+assert.ok(android.includes('setPackage("com.android.chrome")'), "Android must provide an explicit Chrome handoff for embedded portal fields");
 assert.match(android, /new\/individual PAN application option/, "PAN landing pages must explain that the actual application form must be opened first");
 assert.match(android, /Some embedded fields are outside WebView access/, "Cross-origin embedded form limitations must have a usable fallback");
 
