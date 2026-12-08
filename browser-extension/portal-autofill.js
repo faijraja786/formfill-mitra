@@ -104,7 +104,11 @@
   }
   function isSensitive(el, labels) {
     const clues = norm([el.name, el.id, el.type, el.getAttribute("autocomplete"), el.getAttribute("placeholder"), el.getAttribute("aria-label"), labels].filter(Boolean).join(" "));
-    return /(^|_)(aadhaar|aadhar|captcha|otp|one_time_code|security_code|password|passcode|ekyc|e_kyc|cvv|credit_card|card_number|transaction_pin)(_|$)/.test(clues) ||
+    const hasNameClue = /(^|_)(name|first_name|middle_name|last_name|full_name)(_|$)/.test(clues);
+    const hasAadhaarNumberClue = /(^|_)(aadhaar|aadhar)_(number|no|id)(_|$)|(^|_)(uid|uidai)_(number|no|id)(_|$)/.test(clues);
+    const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
+    return hasAadhaarNumberClue || aadhaarOnlyClue ||
+      /(^|_)(captcha|otp|one_time_code|security_code|password|passcode|ekyc|e_kyc|cvv|credit_card|card_number|transaction_pin)(_|$)/.test(clues) ||
       el.type === "password" || el.type === "file" || el.type === "hidden" ||
       el.type === "submit" || el.type === "button" || el.type === "reset";
   }
