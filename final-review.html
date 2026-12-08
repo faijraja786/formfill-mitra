@@ -756,7 +756,13 @@ function resolveCitizenPortalRoute(){
     const routeField = selectedForm && selectedForm.portalRouteField ? String(selectedForm.portalRouteField) : "issuing_level";
     const routeKey = String(answers[routeField] ?? answers.issuing_level ?? "").trim();
     const routeMap = selectedForm && selectedForm.portalRoutes && typeof selectedForm.portalRoutes === "object" ? selectedForm.portalRoutes : {};
-    let selectedRoute = routeKey ? Object.entries(routeMap).find(([key]) => key.trim().toLowerCase() === routeKey.toLowerCase())?.[1] || "" : "";
+    const normalizeRoute = value => normalizeKey(value).replace(/^ro_+/, "");
+    const normalizedRouteKey = normalizeRoute(routeKey);
+    let selectedRoute = routeKey ? Object.entries(routeMap).find(([key]) => {
+        const normalizedKey = normalizeRoute(key);
+        return normalizedKey === normalizedRouteKey ||
+            normalizedKey.replace(/_level$/, "") === normalizedRouteKey.replace(/_level$/, "");
+    })?.[1] || "" : "";
 
     // Bihar ServicePlus URLs containing UUID/CSRF values are session-specific.
     // Always start citizens at the stable service description page; ServicePlus
@@ -772,7 +778,9 @@ function resolveCitizenPortalRoute(){
         // never cache or hard-code CSRF tokens or UUIDs in Form Fill Mitra.
         selectedRoute = isRoLevel
             ? "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013"
-            : "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=" + serviceId;
+            : level.includes("sub")
+                ? "https://serviceonline.bihar.gov.in/viewServiceApplicationForm.do?backButtonUrl=&serviceId=8900005&state=10&tempId=2946&templStatus=243"
+                : "https://serviceonline.bihar.gov.in/viewServiceApplicationForm.do?backButtonUrl=viewAllServiceList.html&serviceId=8950005&state=10&tempId=2965&templStatus=243";
     }
 
     let candidate = selectedRoute || (selectedForm && (selectedForm.portalEntryUrl || selectedForm.officialLink || selectedForm.link)) || "";
