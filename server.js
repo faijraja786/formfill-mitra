@@ -565,6 +565,10 @@ async function seedBiharRtpsForms() {
     if (form.portalEntryUrl && !clean(old.portalEntryUrl)) {
       migration.portalEntryUrl = form.portalEntryUrl;
     }
+    if (Array.isArray(form.approvedRedirectDomains) && form.approvedRedirectDomains.length &&
+        (!Array.isArray(old.approvedRedirectDomains) || !old.approvedRedirectDomains.length)) {
+      migration.approvedRedirectDomains = form.approvedRedirectDomains;
+    }
     if (form.portalRoutes && Object.keys(form.portalRoutes).length &&
         (!old.portalRoutes || !Object.keys(old.portalRoutes).length)) {
       migration.portalRoutes = form.portalRoutes;
