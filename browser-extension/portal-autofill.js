@@ -88,19 +88,30 @@
     if (el.labels) for (const label of el.labels) labels.push(label.innerText || label.textContent || "");
     const parentLabel = el.closest?.("label");
     if (parentLabel) labels.push(parentLabel.innerText || parentLabel.textContent || "");
-    for (const id of (el.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean)) {
-      const node = document.getElementById(id);
-      if (node) labels.push(node.innerText || node.textContent || "");
+    const id = el.getAttribute("id") || el.id;
+    if (id && typeof document.querySelector === "function") {
+      try {
+        const explicit = document.querySelector('label[for="' + CSS.escape(id) + '"]');
+        if (explicit) labels.push(explicit.innerText || explicit.textContent || "");
+      } catch (_) {}
+    }
+    for (const attribute of ["aria-labelledby", "aria-describedby"]) {
+      for (const ref of (el.getAttribute(attribute) || "").split(/\s+/).filter(Boolean)) {
+        const node = document.getElementById?.(ref);
+        if (node) labels.push(node.innerText || node.textContent || "");
+      }
+    }
+    const group = el.closest?.(".form-group,.form-field,.field,.form-row,.input-group,.mb-3,.row,tr,fieldset,.control-group");
+    if (group) {
+      const groupLabel = group.querySelector?.("label,.form-label,.control-label,[data-label],legend,th");
+      if (groupLabel && groupLabel !== el) labels.push(groupLabel.innerText || groupLabel.textContent || "");
+      const cell = el.closest?.("td");
+      if (cell && cell.previousElementSibling) labels.push(cell.previousElementSibling.innerText || cell.previousElementSibling.textContent || "");
+      else if (!groupLabel && group.children && group.children.length <= 3) labels.push(group.innerText || group.textContent || "");
     }
     const prev = el.previousElementSibling;
-    if (prev && /^(LABEL|SPAN|DIV|P)$/.test(prev.tagName)) labels.push(prev.innerText || prev.textContent || "");
-    const group = el.closest?.(".form-group,.form-field,.field,.form-row,.input-group,.mb-3,td");
-    if (group) {
-      const groupLabel = group.querySelector("label,.form-label,.control-label,[data-label]");
-      if (groupLabel) labels.push(groupLabel.innerText || groupLabel.textContent || "");
-      else if (group.children.length <= 3) labels.push(group.innerText || group.textContent || "");
-    }
-    return labels.join(" ");
+    if (prev && /^(LABEL|SPAN|DIV|P|B|STRONG|TH|TD)$/.test(prev.tagName)) labels.push(prev.innerText || prev.textContent || "");
+    return labels.filter(Boolean).join(" ");
   }
   function isSensitive(el, labels) {
     const clues = norm([el.name, el.id, el.type, el.getAttribute("autocomplete"), el.getAttribute("placeholder"), el.getAttribute("aria-label"), labels].filter(Boolean).join(" "));
@@ -160,8 +171,9 @@
       el.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
     const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
     if (setter) setter.call(el, String(value)); else el.value = String(value);
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
+    for (const type of ["input", "change", "blur"]) {
+      el.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+    }
   }
   const controls = await waitForFormReady();
   const preflight = controls.map(el => ({ el, value: findValue(el) }));
@@ -217,8 +229,9 @@
       const optionText = norm(el.value + " " + (el.labels?.[0]?.innerText || ""));
       if (["true", "yes", "1", "हाँ", "हां"].includes(desiredNorm) || desiredNorm === optionText || optionText.includes(desiredNorm)) {
         el.checked = true;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        for (const type of ["input", "change", "blur"]) {
+          el.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+        }
         filled++;
         matched.push({ el, expected: true });
       } else if (el.required) unmatched++;
