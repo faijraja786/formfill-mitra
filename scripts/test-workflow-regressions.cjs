@@ -18,6 +18,8 @@ for (const source of [server, admin]) {
 assert.match(review, /level\.includes\("sub"\) \? "8900006"/, "Final Review must resolve the SDO route consistently");
 assert.match(review, /service-details page opens first/i, "Applicants must be told to open Apply from the ServicePlus details page");
 
+assert.match(server, /directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "RO/Block must open the citizen application form route");
+
 // Income Certificate's required issuing-level selector must be rendered on the
 // single review/edit screen, even when an older server record lacks the field.
 assert.match(filling, /selectedForm\.id === "bihar-income-certificate"/, "Income Certificate compatibility fallback must be active");
