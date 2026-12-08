@@ -859,7 +859,7 @@ function loadPortal(){
         ? "For an individual PAN application, select the correct individual application option on the official Protean portal. Verify every value there; payment and final submission remain on the official provider website."
         : isBiharIncome && !selectedRoute
         ? "Only the general ServicePlus portal is configured. A direct route for the selected Income Certificate level has not yet been verified and configured; do not assume the service is preselected."
-        : "This link opens the official service entry point. Follow the selected service instructions and verify every field before submission.";
+        : "The official ServicePlus service-details page opens first. Tap Apply / Apply Online on that page; once the actual application form appears, use Form Fill Mitra Autofill. The service-details page itself has no applicant fields.";
     const support = selectedForm.portalSupport || "needs_testing";
     const supportText = support === "verified_extension"
         ? "This portal was tested with the desktop browser extension. Android Autofill has not been verified."
