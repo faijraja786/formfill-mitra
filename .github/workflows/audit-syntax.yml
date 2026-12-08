@@ -60,6 +60,8 @@ jobs:
           PY
       - name: Test portal autofill field mapping and verification
         run: node browser-extension/test-autofill.cjs
+      - name: Test workflow regression guards
+        run: node scripts/test-workflow-regressions.cjs
       - name: Check backend-backed workflow contracts
         run: |
           python3 - <<'PY'

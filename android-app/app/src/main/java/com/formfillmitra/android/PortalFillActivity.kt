@@ -106,11 +106,12 @@ class PortalFillActivity : Activity() {
             }
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = isAllowedHttps(url)
-                fillButton.isEnabled = pageReady
-                status.text = if (pageReady) {
-                    "Portal loaded. Review the page, then tap Fill supported fields once. Existing values are preserved."
-                } else {
-                    "Autofill is disabled because this page is not on the approved domain list."
+                val serviceDetailsOnly = isServiceDescriptionPage(url)
+                fillButton.isEnabled = pageReady && !serviceDetailsOnly
+                status.text = when {
+                    !pageReady -> "Autofill is disabled because this page is not on the approved domain list."
+                    serviceDetailsOnly -> "Service details page loaded. Tap Apply / Apply Online on the official page. When the actual application form opens, Autofill will become available."
+                    else -> "Application page loaded. Review the page, then tap Fill supported fields once. Existing values are preserved."
                 }
             }
         }
@@ -125,6 +126,12 @@ class PortalFillActivity : Activity() {
         if (uri.scheme != "https" || uri.host.isNullOrBlank() || !uri.userInfo.isNullOrBlank()) return false
         val host = uri.host!!.lowercase().trimEnd('.')
         return allowedDomains.any { host == it || host.endsWith(".$it") }
+    }
+
+    private fun isServiceDescriptionPage(raw: String): Boolean {
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return false
+        return uri.host.equals("serviceonline.bihar.gov.in", ignoreCase = true) &&
+            uri.path.equals("/getServiceDesc.html", ignoreCase = true)
     }
 
     private fun startPacedFill() {

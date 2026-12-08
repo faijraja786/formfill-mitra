@@ -360,7 +360,7 @@ async function seedBiharRtpsForms() {
       officialLink: "https://serviceonline.bihar.gov.in/",
       portalRoutes: {
         "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013",
-        "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900005",
+        "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900006",
         "District Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8950005"
       },
       portalRouteField: "issuing_level",
@@ -1066,7 +1066,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   const requirementsResearch = body.requirementsResearch ? sanitizeRequirementsResearch(body.requirementsResearch) : null;
   if (body.requirementsResearch && !requirementsResearch) return fail(res, 400, "Invalid official requirements research.");
   if (status === "published" && !/^https:\/\//i.test(clean(body.officialLink))) return fail(res, 400, "Add the official HTTPS service link before publishing this form.");
-  if (status === "published") {
+  if (status === "published" && clean(body.portalSupport) !== "manual_only") {
     const support = clean(body.portalSupport);
     const scan = body.portalScan;
     const targetUrl = clean(body.portalEntryUrl || body.officialLink);
@@ -1180,7 +1180,7 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
     }
   }
   if (updates.status !== undefined && !["draft", "published", "archived"].includes(updates.status)) return fail(res, 400, "Invalid form status.");
-  if (updates.status === "published") {
+  if (updates.status === "published" && clean({ ...existingFormData, ...updates }.portalSupport) !== "manual_only") {
     const nextData = { ...existingFormData, ...updates };
     let expectedHash = "";
     try { expectedHash = crypto.createHash("sha256").update(new URL(clean(nextData.portalEntryUrl || nextData.officialLink)).toString()).digest("hex"); } catch (_) {}
