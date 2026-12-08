@@ -59,11 +59,12 @@ async function run() {
   assert.equal(controls[1].value,"Asha Kumari","Hindi applicant label should map to fullName");
   assert.equal(controls[2].value,"Ramesh Kumar","fatherName alias should fill father field");
   assert.equal(controls[3].value,"Ramesh Kumar","admin autofill key should map profile value");
-  assert.equal(controls[4].value,"2000-01-31","DD/MM/YYYY should convert to HTML date value");
-  assert.equal(controls[5].value,"OBC","category select should match value");
-  assert.equal(controls[6].value,"BR","select should match visible option text and set option value");
+  assert.equal(controls[4].value,"Sita Devi","motherName should map to mother field");
+  assert.equal(controls[5].value,"2000-01-31","DD/MM/YYYY should convert to HTML date value");
+  assert.equal(controls[6].value,"OBC","category select should match value");
+  assert.equal(controls[7].value,"BR","select should match visible option text and set option value");
   assert.ok(controls[0].events.includes("blur"),"filled controls should receive blur events");
-  assert.match(panel.progress.textContent,/Verified: 7/,"all values should be re-read and verified");
+  assert.match(panel.progress.textContent,/Verified: 8/,"all values should be re-read and verified");
   assert.match(panel.progress.textContent,/Unmatched required: 0/,"all required test fields should match");
   console.log("PASS paced autofill mapping + Hindi labels + select + verification report");
 }
