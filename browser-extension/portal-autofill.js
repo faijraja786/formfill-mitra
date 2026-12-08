@@ -43,7 +43,6 @@
     pincode: ["pin", "pincode", "pin_code", "postal_code", "पिन_कोड"],
     gender: ["gender", "sex", "लिंग"], category: ["category", "caste_category", "श्रेणी"],
     address: ["address", "full_address", "complete_address", "permanent_address", "present_address", "पता"],
-    category: ["category", "caste_category", "reservation_category", "श्रेणी"],
     subdivision: ["subdivision", "sub_division", "sub_division_name", "अनुमंडल"],
     block: ["block", "anchal", "circle", "प्रखंड", "अंचल"],
     ward: ["ward", "ward_number", "ward_no", "वार्ड_संख्या"],
