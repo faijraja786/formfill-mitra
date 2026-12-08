@@ -756,7 +756,13 @@ function resolveCitizenPortalRoute(){
     const routeField = selectedForm && selectedForm.portalRouteField ? String(selectedForm.portalRouteField) : "issuing_level";
     const routeKey = String(answers[routeField] ?? answers.issuing_level ?? "").trim();
     const routeMap = selectedForm && selectedForm.portalRoutes && typeof selectedForm.portalRoutes === "object" ? selectedForm.portalRoutes : {};
-    let selectedRoute = routeKey ? Object.entries(routeMap).find(([key]) => key.trim().toLowerCase() === routeKey.toLowerCase())?.[1] || "" : "";
+    const normalizeRoute = value => normalizeKey(value).replace(/^ro_+/, "");
+    const normalizedRouteKey = normalizeRoute(routeKey);
+    let selectedRoute = routeKey ? Object.entries(routeMap).find(([key]) => {
+        const normalizedKey = normalizeRoute(key);
+        return normalizedKey === normalizedRouteKey ||
+            normalizedKey.replace(/_level$/, "") === normalizedRouteKey.replace(/_level$/, "");
+    })?.[1] || "" : "";
 
     // Bihar ServicePlus URLs containing UUID/CSRF values are session-specific.
     // Always start citizens at the stable service description page; ServicePlus
