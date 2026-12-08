@@ -9,14 +9,14 @@ The Android app is the mobile companion to the existing Form Fill Mitra website.
 3. On Final Review, tap **Open in Form Fill Mitra App & Autofill**. The website requests a short-lived, single-use handoff token.
 4. The Android app exchanges the token over HTTPS, stores the reviewed payload in encrypted local preferences, and opens the administrator-approved HTTPS portal in the in-app browser.
 5. If the opened page is only a service/landing page, choose the actual application option first (for PAN, select the official new/individual PAN application path; for ServicePlus, tap Apply / Apply Online). Wait for the editable application form to load.
-6. Tap **Fill supported fields** for ordinary visible fields in the in-app browser. If fields are embedded in a cross-origin frame or WebView cannot see them, open the same page in Chrome, enable Form Fill Mitra under Android Autofill settings, focus a form field and select Form Fill Mitra from the Android Autofill suggestion.
+6. The in-app browser automatically checks and fills supported empty fields after the actual application form loads. The **Fill supported fields now** button is only a retry if the page finishes loading later. Chrome is not the automatic-fill path: Android's Chrome Autofill UI may only show a user-selected suggestion and cannot silently fill an external page.
 7. Existing non-empty values are preserved. Review all filled values before continuing.
 
 ## Included
 
 - Native Android companion screen and Chrome Custom Tabs launch for the website workspace.
 - Administrator-approved HTTPS domain checks for the in-app portal browser.
-- User-triggered paced field filling in the in-app browser.
+- Automatic paced field filling in the in-app browser after the actual application form loads, with a manual retry button.
 - Dynamic form-control wait, Hindi/English alias matching, admin-defined field mapping and post-fill verification.
 - Encrypted local storage for the temporary reviewed application handoff.
 - Optional Android Autofill Service for the Chrome fallback.
@@ -25,7 +25,7 @@ The Android app is the mobile companion to the existing Form Fill Mitra website.
 ## Important limitations
 
 - In-app filling works only on approved HTTPS domains and standard visible form controls. Custom widgets, cross-origin iframes, unusual labels, dependent dropdowns and portal-specific scripts may need manual completion or portal-specific mapping.
-- Some government portals show only a landing page before the actual application route, or place fields in cross-origin frames that Android WebView cannot inspect. The app now explains this case and provides a Chrome handoff plus a button to open Android Autofill settings. The Android Autofill service must be enabled by the user and the browser must expose the portal fields to Android.
+- Some government portals show only a landing page before the actual application route, or place fields in cross-origin frames that Android WebView cannot inspect. The app waits up to 12 seconds for dynamic fields. Protected or cross-origin fields still require manual completion; Chrome's Android Autofill suggestion is not silent automatic filling.
 - The field-filling pause is for page stability and dependent controls. It is not intended to disguise automation or bypass portal restrictions.
 - CAPTCHA, OTP, passwords, e-signature, payment and final submission remain manual. The app never submits the application.
 - The app does not claim that a government application has been submitted or approved.
@@ -40,4 +40,4 @@ Open \`android-app\` in Android Studio, sync Gradle, and run on Android API 26 o
 
 ## Test safely
 
-Use a non-sensitive test application first. Verify the app opens the existing website, the Final Review handoff opens only the approved portal, the Fill supported fields action fills matching fields, and the verification report matches the page. Review every value manually; do not submit a real application during initial testing.
+Use dummy data only. Verify the Final Review handoff opens the portal inside the app, wait for the actual editable form, and check that the automatic report shows visible, matched, filled and verified counts. If the portal displays fields inside a protected/cross-origin frame or reports zero matched fields, mark that portal unsupported until its specific integration is implemented. Never submit a real government application during testing.
