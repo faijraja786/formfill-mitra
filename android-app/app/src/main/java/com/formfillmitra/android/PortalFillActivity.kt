@@ -166,7 +166,7 @@ class PortalFillActivity : Activity() {
                 if (el.labels) for (const label of el.labels) out.push(label.innerText || label.textContent || "");
                 const parent = el.closest("label");
                 if (parent) out.push(parent.innerText || parent.textContent || "");
-                for (const id of (el.getAttribute("aria-labelledby") || "").split(/\\s+/).filter(Boolean)) {
+                for (const id of (el.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean)) {
                   const node = doc.getElementById(id);
                   if (node) out.push(node.innerText || node.textContent || "");
                 }
@@ -352,22 +352,22 @@ class PortalFillActivity : Activity() {
                     status.text = "Autofill could not complete: " + report.optString("error", "portal script error") + ". Review the portal manually."
                 } else {
                     val frameSummary = if (report.optInt("iframeCount") > 0) {
-                        "\\nEmbedded frames: " + report.optInt("iframeCount") +
+                        "\nEmbedded frames: " + report.optInt("iframeCount") +
                             " · Same-origin scanned: " + report.optInt("accessibleFrames") +
                             " · Cross-origin/unavailable: " + report.optInt("inaccessibleFrames")
                     } else ""
                     val pageSummary = report.optString("pageTitle").takeIf { it.isNotBlank() }
-                        ?.let { "\\nPage: " + it }.orEmpty()
+                        ?.let { "\nPage: " + it }.orEmpty()
                     val noFieldsHint = if (report.optInt("visible") == 0) {
-                        "\\nNo editable fields detected. Open the actual application form, not only the service information page."
+                        "\nNo editable fields detected. Open the actual application form, not only the service information page."
                     } else ""
                     status.text = "Portal check: " + report.optString("status") +
-                        "\\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
-                        "\\nFilled: " + report.optInt("filled") + " · Verified: " + report.optInt("verified") +
-                        "\\nRequired unmatched: " + report.optInt("unmatched") + " · Existing values preserved: " + report.optInt("skipped") +
-                        "\\nValidation warnings: " + report.optInt("invalid") +
+                        "\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
+                        "\nFilled: " + report.optInt("filled") + " · Verified: " + report.optInt("verified") +
+                        "\nRequired unmatched: " + report.optInt("unmatched") + " · Existing values preserved: " + report.optInt("skipped") +
+                        "\nValidation warnings: " + report.optInt("invalid") +
                         frameSummary + pageSummary + noFieldsHint +
-                        "\\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
+                        "\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
                 }
                 fillButton.isEnabled = pageReady
             } else if (attempt < 90) {
