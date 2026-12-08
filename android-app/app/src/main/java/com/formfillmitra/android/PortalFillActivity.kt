@@ -213,7 +213,10 @@ class PortalFillActivity : Activity() {
               const valueFor = el => {
                 const label = getLabels(el);
                 const clues = norm([el.name,el.id,el.placeholder,el.getAttribute("aria-label"),el.getAttribute("autocomplete"),label].filter(Boolean).join(" "));
-                if (/(^|_)(aadhaar|aadhar|captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
+                const hasNameClue = /(^|_)(name|first_name|middle_name|last_name|full_name)(_|$)/.test(clues);
+                const hasAadhaarNumberClue = /(^|_)(aadhaar|aadhar)_(number|no|id)(_|$)|(^|_)(uid|uidai)_(number|no|id)(_|$)/.test(clues);
+                const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
+                if (hasAadhaarNumberClue || aadhaarOnlyClue || /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
                 const candidates = [norm([el.name,el.id,el.placeholder,el.getAttribute("aria-label")].join(" ")),norm(label)];
                 for (const key of Object.keys(data)) {
                   if (candidates.includes(norm(key)) && data[key] != null && String(data[key]).trim()) return data[key];
