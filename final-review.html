@@ -956,7 +956,7 @@ function loadPortal(){
                     throw new Error("The server did not return a valid handoff token.");
                 }
                 androidButton.textContent = "Opening Form Fill Mitra App…";
-                window.location.href = "formfillmitra://handoff?token=" + encodeURIComponent(handoff.token);
+                launchAndroidHandoff(handoff.token, validURL);
                 showStatus(isAndroidPortalVerified
                     ? "Your reviewed details were sent to the app. Choose Form Fill Mitra in the official portal's Autofill suggestion and verify every field."
                     : "Your reviewed details were sent to the app. This portal's Autofill mapping is not verified yet; the app may fill matching fields, but check every field and complete any missing details manually.", "success");
@@ -1056,6 +1056,28 @@ function showStatus(message,type){
         top:document.body.scrollHeight,
         behavior:"smooth"
     });
+}
+
+/*
+ * Android browsers can block a custom-scheme launch after asynchronous
+ * uploads/API calls. Detect whether the app actually took focus; if not,
+ * continue to the official HTTPS portal instead of leaving the applicant
+ * stuck on Final Review. The app still receives the one-time token first.
+ */
+function launchAndroidHandoff(token, fallbackUrl){
+    let appOpened = false;
+    const onVisibilityChange = () => {
+        if(document.visibilityState === "hidden") appOpened = true;
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.location.href = "formfillmitra://handoff?token=" + encodeURIComponent(token);
+    window.setTimeout(() => {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        if(!appOpened && document.visibilityState === "visible" && fallbackUrl){
+            showStatus("Form Fill Mitra app did not open. Opening the official portal in your browser; you can continue manually.", "success");
+            window.location.assign(fallbackUrl);
+        }
+    }, 1600);
 }
 
 
@@ -1380,7 +1402,7 @@ async function completeReview(){
                 showStatus(androidVerified
                     ? "Preparation saved. Opening Form Fill Mitra app with your reviewed details. Choose Form Fill Mitra Autofill when Android offers it. Verify every field; CAPTCHA, OTP, payment, e-sign and final submission stay manual."
                     : "Preparation saved. Opening Form Fill Mitra app with your reviewed details. This portal's Autofill mapping is not verified yet, so check every field and enter any missing details manually. CAPTCHA, OTP, payment, e-sign and final submission stay manual.", "success");
-                window.location.href = "formfillmitra://handoff?token=" + encodeURIComponent(mobileHandoff.token);
+                launchAndroidHandoff(mobileHandoff.token, portal);
                 return;
             }
 
