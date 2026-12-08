@@ -342,6 +342,8 @@ async function seedBiharRtpsForms() {
     { key: "post_office", label: "Post Office", type: "text", required: true, options: [] },
     { key: "police_station", label: "Police Station", type: "text", required: true, options: [] },
     { key: "pincode", label: "PIN Code", type: "text", required: false, options: [] },
+  ];
+  const incomeSpecificFields = [
     { key: "occupation", label: "Profession / Occupation", type: "text", required: true, options: [] },
     { key: "occupation_other", label: "Specify Profession (if Other)", type: "text", required: false, options: [] },
     { key: "application_purpose", label: "Purpose of Income Certificate", type: "textarea", required: false, options: [] },
@@ -372,7 +374,7 @@ async function seedBiharRtpsForms() {
         { key: "completed_application", label: "Completed Application Form with Enclosures (prepare on official portal)", required: false },
         { key: "other_records", label: "Other Supporting Records (if requested)", required: false }
       ],
-      fields: [...sharedFields, { key: "issuing_level", label: "Certificate Issuing Level", type: "select", required: true, options: ["RO / Block / Anchal Level", "Sub-Division Level", "District Level"] }, { key: "occupation", label: "Occupation", type: "text", required: true, options: [] }, { key: "annual_family_income", label: "Approximate Annual Family Income (INR)", type: "number", required: true, options: [] }, { key: "income_source", label: "Main Source of Income", type: "textarea", required: true, options: [] }]
+      fields: [...sharedFields, { key: "issuing_level", label: "Certificate Issuing Level", type: "select", required: true, options: ["RO / Block / Anchal Level", "Sub-Division Level", "District Level"] }, ...incomeSpecificFields, { key: "income_source", label: "Main Source of Income", type: "textarea", required: true, options: [] }]
     },
     {
       id: "bihar-residential-certificate",
@@ -544,61 +546,68 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.", status: "published", version: 1,
-        systemSeed: "bihar-rtps-v6", createdBy: "system",
+        systemSeed: "bihar-rtps-v7", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
     }
-    // Read the existing record before applying any incremental migration.
+    // Read existing records before applying a one-time, non-destructive schema migration.
     const old = existing.data() || {};
-    if (form.id === "bihar-income-certificate" && String(old.systemSeed || "").startsWith("bihar-rtps-") && !(old.fields || []).some(field => field.key === "issuing_level")) {
-      await ref.update({
-        fields: [...(Array.isArray(old.fields) ? old.fields : []), form.fields.find(field => field.key === "issuing_level")],
-        portalRouteField: "issuing_level",
-        updatedAt: now(),
-        updatedBy: "system"
-      });
-    }
-    // Versioned seed migration: add official entry URLs only when no
-    // administrator-configured route exists. Never overwrite an admin route.
+    const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
+      old.createdBy === "system" || old.updatedBy === "system";
     const migration = {};
-    if (form.portalEntryUrl && !clean(old.portalEntryUrl)) {
-      migration.portalEntryUrl = form.portalEntryUrl;
-    }
+    if (form.portalEntryUrl && !clean(old.portalEntryUrl)) migration.portalEntryUrl = form.portalEntryUrl;
     if (Array.isArray(form.approvedRedirectDomains) && form.approvedRedirectDomains.length &&
         (!Array.isArray(old.approvedRedirectDomains) || !old.approvedRedirectDomains.length)) {
       migration.approvedRedirectDomains = form.approvedRedirectDomains;
     }
     if (form.portalRoutes && Object.keys(form.portalRoutes).length &&
-        (!old.portalRoutes || !Object.keys(old.portalRoutes).length)) {
-      migration.portalRoutes = form.portalRoutes;
-    }
-    if (form.portalRouteField && !clean(old.portalRouteField)) {
-      migration.portalRouteField = form.portalRouteField;
-    }
-    const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
-      old.createdBy === "system" || old.updatedBy === "system";
-    // Existing system-seeded services were previously hidden from applicants
-    // because they had no explicit support state. Keep them published for
-    // manual preparation, but never imply Autofill is verified.
+        (!old.portalRoutes || !Object.keys(old.portalRoutes).length)) migration.portalRoutes = form.portalRoutes;
+    if (form.portalRouteField && !clean(old.portalRouteField)) migration.portalRouteField = form.portalRouteField;
     if (isSystemSeed && !clean(old.portalSupport)) {
       migration.portalSupport = form.portalSupport || "needs_testing";
       migration.portalSupportNote = form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.";
     }
-    if (old.systemSeed !== "bihar-rtps-v6" && isSystemSeed) {
-      migration.systemSeed = "bihar-rtps-v6";
-      // Refresh catalogue metadata only for records still owned by the system seed.
-      // Admin-edited records keep their custom fields and document checklist.
+    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v7") {
+      // Untouched system templates can be refreshed from the corrected source.
+      // Admin-customized templates keep their custom fields; only known seed defects
+      // (duplicate keys and misplaced default income fields) are repaired.
       if (old.updatedBy === "system") {
-        migration.documents = form.documents || [];
         migration.fields = form.fields || [];
+        migration.documents = form.documents || [];
         migration.description = form.description || old.description || "";
-        if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
+      } else {
+        const incomeOnlyKeys = new Set([
+          "occupation", "occupation_other", "application_purpose", "income_govt_service",
+          "income_agriculture", "income_business", "income_other_sources", "annual_family_income", "income_source"
+        ]);
+        let fields = Array.isArray(old.fields) ? old.fields : [];
+        if (form.id !== "bihar-income-certificate") {
+          const seedIncomeLabels = new Set([
+            "Profession / Occupation", "Specify Profession (if Other)", "Purpose of Income Certificate",
+            "Annual Income from Government Service", "Annual Income from Agriculture",
+            "Annual Income from Business", "Annual Income from Other Sources", "Total Annual Family Income"
+          ]);
+          fields = fields.filter(field => !(incomeOnlyKeys.has(clean(field.key)) && seedIncomeLabels.has(clean(field.label))));
+        }
+        const byKey = new Map();
+        for (const field of fields) {
+          const key = clean(field && field.key);
+          if (key) byKey.set(key, field);
+        }
+        fields = [...byKey.values()];
+        if (form.id === "bihar-income-certificate" && !fields.some(field => field.key === "issuing_level")) {
+          const levelField = (form.fields || []).find(field => field.key === "issuing_level");
+          if (levelField) fields.push(levelField);
+        }
+        migration.fields = fields;
       }
+      if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
+      migration.systemSeed = "bihar-rtps-v7";
       migration.updatedAt = now();
       if (old.updatedBy === "system") migration.updatedBy = "system";
-      await ref.update(migration);
-    } else if (Object.keys(migration).length) {
+    }
+    if (Object.keys(migration).length) {
       migration.updatedAt = now();
       await ref.update(migration);
     }
