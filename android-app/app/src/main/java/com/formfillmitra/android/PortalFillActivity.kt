@@ -77,25 +77,28 @@ class PortalFillActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         root.addView(Button(this).apply {
-            text = "Open this portal in Chrome for Autofill"
+            text = "Optional Chrome fallback — manual suggestions only"
             setOnClickListener {
-                val target = Uri.parse(webView.url ?: initialUrl)
-                val chromeIntent = Intent(Intent.ACTION_VIEW, target).setPackage("com.android.chrome")
-                try {
-                    startActivity(chromeIntent)
-                } catch (_: Exception) {
-                    try {
-                        startActivity(Intent(Intent.ACTION_VIEW, target))
-                    } catch (_: Exception) {
-                        status.text = "No browser is available to open this portal."
+                android.app.AlertDialog.Builder(this@PortalFillActivity)
+                    .setTitle("Chrome fallback")
+                    .setMessage("This leaves Form Fill Mitra. Chrome may show a Form Fill Mitra suggestion only after you tap a field; it will NOT automatically fill the page. Stay here for the in-app automatic filling.")
+                    .setNegativeButton("Stay in Form Fill Mitra", null)
+                    .setPositiveButton("Open Chrome") { _, _ ->
+                        val target = Uri.parse(webView.url ?: initialUrl)
+                        val chromeIntent = Intent(Intent.ACTION_VIEW, target).setPackage("com.android.chrome")
+                        try {
+                            startActivity(chromeIntent)
+                        } catch (_: Exception) {
+                            startActivity(Intent(Intent.ACTION_VIEW, target))
+                        }
                     }
-                }
+                    .show()
             }
         }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         root.addView(Button(this).apply {
-            text = "Enable Form Fill Mitra in Android Autofill settings"
+            text = "Optional Chrome fallback settings — suggestions only, not automatic filling"
             setOnClickListener {
                 try {
                     startActivity(
@@ -103,7 +106,7 @@ class PortalFillActivity : Activity() {
                             .setData(Uri.parse("package:$packageName"))
                     )
                 } catch (_: Exception) {
-                    status.text = "Open Android Settings > Passwords & accounts > Autofill service and select Form Fill Mitra."
+                    status.text = "Open Android Settings > Passwords & accounts > Autofill service and select Form Fill Mitra. This only enables optional Chrome suggestions; in-app automatic filling does not need it."
                 }
             }
         }, LinearLayout.LayoutParams(
@@ -288,11 +291,11 @@ class PortalFillActivity : Activity() {
                 });
               };
               let previous = -1, stable = 0, controls = [];
-              for (let elapsed=0; elapsed<2500; elapsed+=250) {
+              for (let elapsed=0; elapsed<12000; elapsed+=250) {
                 controls = collect();
                 if (controls.length > 0 && controls.length === previous) stable++; else stable=0;
                 previous = controls.length;
-                if (stable >= 2) break;
+                if (stable >= 3) break;
                 await new Promise(resolve => setTimeout(resolve,250));
               }
               controls = collect();
@@ -408,10 +411,10 @@ class PortalFillActivity : Activity() {
                     val visibleFields = report.optInt("visible")
                     val inaccessibleFrames = report.optInt("inaccessibleFrames")
                     val noFieldsHint = if (visibleFields == 0) {
-                        "\nThis page has no editable application fields yet. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. Wait until the actual application form appears before trying again." +
-                            if (inaccessibleFrames > 0) "\nSome embedded fields are outside WebView access. Open this page in Chrome and use Form Fill Mitra from Android Autofill when you focus a field." else ""
+                        "\nNo editable fields were detected after waiting up to 12 seconds. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. If the actual form is visible but fields remain undetected, that portal needs a specific integration and cannot be claimed as supported." +
+                            if (inaccessibleFrames > 0) "\nSome embedded fields are outside WebView access because they are in a protected or cross-origin frame. Complete those fields manually or use the clearly labelled optional Chrome suggestion fallback." else ""
                     } else if (inaccessibleFrames > 0) {
-                        "\nSome embedded fields cannot be read inside the app. Open this page in Chrome and use Form Fill Mitra from Android Autofill for those fields."
+                        "\nSome embedded fields are outside WebView access because they are in a protected or cross-origin frame. Complete those fields manually or use the clearly labelled optional Chrome suggestion fallback."
                     } else ""
                     status.text = "Portal check: " + report.optString("status") +
                         "\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +

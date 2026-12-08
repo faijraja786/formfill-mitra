@@ -121,7 +121,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     val selectedFormName = payload.optString("formName", "selected service")
                         .ifBlank { "selected service" }.take(100)
-                    status.text = "Application for $selectedFormName received. Opening the approved portal inside Form Fill Mitra. Review the page and tap Fill supported fields once. Android Autofill setup is only needed for the optional Chrome fallback."
+                    status.text = "Application for $selectedFormName received. Opening the portal inside Form Fill Mitra. The app automatically checks and fills supported empty fields after the actual application form loads. Review every field; unsupported fields must be completed manually."
                     Toast.makeText(this, "Application ready. Opening the official portal.", Toast.LENGTH_LONG).show()
                     openExternalPortal(portal)
                     updateAutofillSetupStatus()
@@ -154,7 +154,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, dp(8))
         })
         root.addView(TextView(this).apply {
-            text = "Your forms, documents and applications — all in the same Form Fill Mitra workspace."
+            text = "Your forms, documents and applications — with supported form fields filled inside the app."
             textSize = 15f
             setTextColor(0xFF526579.toInt())
             setPadding(0, 0, 0, dp(20))
@@ -203,7 +203,7 @@ class MainActivity : Activity() {
             }
         })
         root.addView(TextView(this).apply {
-            text = "How it works\n1. Upload documents and complete the review on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. Form Fill Mitra opens the administrator-approved HTTPS portal in its secure in-app browser.\n4. Review the page and tap “Fill supported fields” once. Matching empty fields are filled at a steady pace and verified.\n5. If the portal does not work in the in-app browser, open it in Chrome and use Android Autofill instead. CAPTCHA, OTP, payment, e-sign and final submission stay manual."
+            text = "How it works\n1. Upload documents and complete the single review screen on the website.\n2. Tap “Open in Form Fill Mitra App” on Final Review.\n3. The approved portal opens inside this app.\n4. When the actual editable form loads, supported empty fields are checked and filled automatically. Use “Fill supported fields now” only to retry.\n5. Fields inside protected or cross-origin frames may need manual entry. Chrome Autofill suggestions are optional and are not silent automatic filling. CAPTCHA, OTP, payment, e-sign and final submission stay manual."
             textSize = 14f
             setTextColor(0xFF34495E.toInt())
             setPadding(0, dp(18), 0, dp(18))
@@ -282,7 +282,7 @@ class MainActivity : Activity() {
         return try {
             val payload = JSONObject(raw)
             "Ready: " + payload.optString("formName", "Application") +
-                "\nTemporary handoff expires in 3 hours. Select Form Fill Mitra on the official portal to fill matching fields together."
+                "\nTemporary handoff expires in 3 hours. Open the portal inside this app; supported fields are checked and filled automatically."
         } catch (_: Exception) {
             "Saved application data could not be read. Clear it and prepare the application again."
         }
