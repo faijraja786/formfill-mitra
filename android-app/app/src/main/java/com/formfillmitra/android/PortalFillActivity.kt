@@ -201,10 +201,22 @@ class PortalFillActivity : Activity() {
                 email:["email","email_address","ईमेल"], dob:["dob","date_of_birth","birth_date","birthdate","जन्म_तिथि"],
                 state:["state","state_name","राज्य"], district:["district","district_name","जिला"],
                 subdivision:["subdivision","sub_division","अनुमंडल"], block:["block","प्रखंड","खंड"],
-                village:["village","village_name","ग्राम"], pincode:["pincode","pin_code","postal_code","पिन_कोड"],
+                village:["village","village_name","village_town","village_city","town","city","ग्राम"],
+                post_office:["post_office","postoffice","डाकघर"], police_station:["police_station","policestation","थाना"],
+                ward:["ward","ward_number","ward_no","वार्ड_संख्या"],
+                pincode:["pincode","pin_code","postal_code","पिन_कोड"],
                 gender:["gender","sex","लिंग"], category:["category","caste_category","श्रेणी"],
                 address:["address","full_address","permanent_address","present_address","पता"],
-                occupation:["occupation","profession","पेशा"], annual_family_income:["annual_family_income","total_annual_income","total_income","कुल_आय"]
+                occupation:["occupation","profession","पेशा"],
+                annual_family_income:["annual_family_income","annualfamilyincome","family_income","total_annual_income","total_income","कुल_आय"],
+                tenth_board:["tenth_board","tenthboard","10th_board","matric_board"],
+                tenth_roll_number:["tenth_roll_number","tenthrollnumber","10th_roll_number","matric_roll"],
+                tenth_passing_year:["tenth_passing_year","tenthpassingyear","10th_passing_year","matric_year"],
+                tenth_percentage:["tenth_percentage","tenthpercentage","10th_percentage","matric_percentage"],
+                twelfth_board:["twelfth_board","twelfthboard","12th_board","intermediate_board"],
+                twelfth_roll_number:["twelfth_roll_number","twelfthrollnumber","12th_roll_number","intermediate_roll"],
+                twelfth_passing_year:["twelfth_passing_year","twelfthpassingyear","12th_passing_year","intermediate_year"],
+                twelfth_percentage:["twelfth_percentage","twelfthpercentage","12th_percentage","intermediate_percentage"]
               };
               const defs = Array.isArray(payload.fields) ? payload.fields : [];
               const getLabels = el => {
@@ -298,7 +310,7 @@ class PortalFillActivity : Activity() {
                 frameStats.accessible = 0;
                 frameStats.inaccessible = 0;
                 collectDocuments(document, 0);
-                const selector = "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=password]):not([type=checkbox]):not([type=radio]),select,textarea";
+                const selector = "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=password]),select,textarea";
                 return documents.flatMap(doc => {
                   try {
                     return Array.from(doc.querySelectorAll(selector))
@@ -325,19 +337,39 @@ class PortalFillActivity : Activity() {
                   el.tagName === "SELECT" ? win.HTMLSelectElement.prototype : win.HTMLInputElement.prototype;
                 const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
                 if (setter) setter.call(el, String(value)); else el.value = String(value);
-                el.dispatchEvent(new win.Event("input", { bubbles: true }));
-                el.dispatchEvent(new win.Event("change", { bubbles: true }));
+                for (const type of ["input", "change", "blur"]) {
+                  el.dispatchEvent(new win.Event(type, { bubbles: true, composed: true }));
+                }
               };
               let filled=0, skipped=0, unmatched=0, invalid=0, verified=0;
               const expectedValues = new Map();
               for (const item of matches) {
                 const el = item.el, value = item.value;
                 if (value === undefined) { if (el.required || el.getAttribute("aria-required") === "true") unmatched++; continue; }
+                const isChoice = el.type === "checkbox" || el.type === "radio";
                 const current = String(el.value ?? "").trim();
                 const selectedOption = el.tagName === "SELECT" ? el.options[el.selectedIndex] : null;
                 const placeholderSelect = el.tagName === "SELECT" && (!current || (el.selectedIndex === 0 && /select|choose|please|^--/i.test(selectedOption?.text || "")));
-                if (current && !placeholderSelect) {
+                if (!isChoice && current && !placeholderSelect) {
                   if (norm(current) !== norm(value)) skipped++;
+                  continue;
+                }
+                if (isChoice) {
+                  const wanted = (Array.isArray(value) ? value : [value]).map(norm).filter(Boolean);
+                  const optionClues = norm([el.value, ...(el.labels ? Array.from(el.labels).map(label => label.innerText || label.textContent || "") : []), getLabels(el)].join(" "));
+                  const affirmative = [true, "true", "yes", "1", "हाँ", "हां"].includes(typeof value === "string" ? value.trim().toLowerCase() : value);
+                  const shouldCheck = el.type === "radio"
+                    ? wanted.some(item => optionClues.includes(item) || item === norm(el.value))
+                    : affirmative || wanted.some(item => optionClues.includes(item) || item === norm(el.value));
+                  if (!shouldCheck) continue;
+                  el.checked = true;
+                  const win = (el.ownerDocument && el.ownerDocument.defaultView) || window;
+                  for (const type of ["input", "change", "blur"]) {
+                    el.dispatchEvent(new win.Event(type, { bubbles: true, composed: true }));
+                  }
+                  expectedValues.set(el, true);
+                  filled++;
+                  await new Promise(resolve => setTimeout(resolve, 160));
                   continue;
                 }
                 let nextValue = String(value);
@@ -367,7 +399,7 @@ class PortalFillActivity : Activity() {
                 const actual = el.tagName === "SELECT"
                   ? String(el.value ?? "")
                   : String(el.value ?? "");
-                if (norm(actual) === norm(expected)) verified++;
+                if ((el.type === "checkbox" || el.type === "radio") ? el.checked === Boolean(expected) : norm(actual) === norm(expected)) verified++;
               }
               const blockedFrames = frameStats.inaccessible > 0;
               const resultStatus = mapped.length === 0
