@@ -394,10 +394,10 @@ class PortalFillActivity : Activity() {
                     val visibleFields = report.optInt("visible")
                     val inaccessibleFrames = report.optInt("inaccessibleFrames")
                     val noFieldsHint = if (visibleFields == 0) {
-                        "\\nThis page has no editable application fields yet. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. Wait until the actual application form appears before trying again." +
-                            if (inaccessibleFrames > 0) "\\nSome embedded fields are outside WebView access. Open this page in Chrome and use Form Fill Mitra from Android Autofill when you focus a field." else ""
+                        "\nThis page has no editable application fields yet. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. Wait until the actual application form appears before trying again." +
+                            if (inaccessibleFrames > 0) "\nSome embedded fields are outside WebView access. Open this page in Chrome and use Form Fill Mitra from Android Autofill when you focus a field." else ""
                     } else if (inaccessibleFrames > 0) {
-                        "\\nSome embedded fields cannot be read inside the app. Open this page in Chrome and use Form Fill Mitra from Android Autofill for those fields."
+                        "\nSome embedded fields cannot be read inside the app. Open this page in Chrome and use Form Fill Mitra from Android Autofill for those fields."
                     } else ""
                     status.text = "Portal check: " + report.optString("status") +
                         "\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
