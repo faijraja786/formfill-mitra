@@ -69,7 +69,7 @@ class PortalFillActivity : Activity() {
         }
         root.addView(status)
         fillButton = Button(this).apply {
-            text = "Fill supported fields"
+            text = "Fill supported fields now"
             isEnabled = false
             setOnClickListener { startPacedFill() }
         }
@@ -133,11 +133,22 @@ class PortalFillActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = isAllowedHttps(url)
                 val serviceDetailsOnly = isServiceDescriptionPage(url)
-                fillButton.isEnabled = pageReady && !isServiceDescriptionPage(webView.url.orEmpty()) && !serviceDetailsOnly
-                status.text = when {
-                    !pageReady -> "Autofill is disabled because this page is not on the approved domain list."
-                    serviceDetailsOnly -> "Service details page loaded. Tap Apply / Apply Online on the official page. When the actual application form opens, Autofill will become available."
-                    else -> "Application page loaded. Review the page, then tap Fill supported fields once. Existing values are preserved."
+                fillButton.isEnabled = pageReady && !serviceDetailsOnly
+                when {
+                    !pageReady -> status.text = "Autofill is disabled because this page is not on the approved domain list."
+                    serviceDetailsOnly -> status.text = "Service details page loaded. Tap Apply / Apply Online on the official page. The actual application form will be checked automatically when it opens."
+                    else -> {
+                        status.text = "Application page loaded. Form Fill Mitra is checking supported fields and will fill matching empty fields automatically. Existing values are preserved."
+                        // Automatically fill only on administrator-approved HTTPS portals.
+                        // The existing paced filler blocks passwords, CAPTCHA, OTP and payment fields.
+                        fillButton.postDelayed({
+                            if (pageReady && !isFinishing && !isDestroyed &&
+                                isAllowedHttps(webView.url.orEmpty()) &&
+                                !isServiceDescriptionPage(webView.url.orEmpty())) {
+                                startPacedFill()
+                            }
+                        }, 350L)
+                    }
                 }
             }
         }
