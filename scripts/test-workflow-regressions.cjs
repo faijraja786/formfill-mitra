@@ -7,6 +7,8 @@ const admin = read("form-management.html");
 const review = read("final-review.html");
 const filling = read("form-filling.html");
 const android = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
+const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
+const extension = read("browser-extension/portal-autofill.js");
 const professionalClients = read("professional-clients.js");
 
 // Keep the seeded catalogue and admin template on the same current ServicePlus IDs.
@@ -39,7 +41,29 @@ assert.ok(android.includes('setPackage("com.android.chrome")'), "Android must pr
 assert.match(android, /new\/individual PAN application option/, "PAN landing pages must explain that the actual application form must be opened first");
 assert.match(android, /Some embedded fields are outside WebView access/, "Cross-origin embedded form limitations must have a usable fallback");
 
-// A failed mobile handoff must not strand Final Review or permanently lock Continue.
+
+// Aadhaar-referenced name labels are ordinary name fields, not Aadhaar-number
+// credentials. Keep Aadhaar numbers, OTPs and other security fields blocked.
+for (const source of [androidService, android, extension]) {
+  assert.match(source, /hasNameClue/, "Autofill must recognize name labels that mention Aadhaar");
+  assert.match(source, /hasAadhaarNumberClue/, "Autofill must continue blocking Aadhaar-number identifiers");
+  assert.match(source, /aadhaarOnlyClue/, "Aadhaar-only labels must remain protected without blocking name fields");
+}
+const shouldBlockSensitiveClue = value => {
+  const clues = String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  const hasNameClue = /(^|_)(name|first_name|middle_name|last_name|full_name)(_|$)/.test(clues);
+  const hasAadhaarNumberClue = /(^|_)(aadhaar|aadhar)_(number|no|id)(_|$)|(^|_)(uid|uidai)_(number|no|id)(_|$)/.test(clues);
+  const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
+  return hasAadhaarNumberClue || aadhaarOnlyClue ||
+    /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc)(_|$)/.test(clues);
+};
+assert.equal(shouldBlockSensitiveClue("First Name as per Aadhaar"), false, "PAN first-name label must be eligible for Autofill");
+assert.equal(shouldBlockSensitiveClue("Middle Name as per Aadhaar"), false, "PAN middle-name label must be eligible for Autofill");
+assert.equal(shouldBlockSensitiveClue("Last Name / Surname as per Aadhaar"), false, "PAN surname label must be eligible for Autofill");
+assert.equal(shouldBlockSensitiveClue("Aadhaar Number"), true, "Aadhaar number must never be autofilled");
+assert.equal(shouldBlockSensitiveClue("OTP"), true, "OTP must never be autofilled");
+
+\n// A failed mobile handoff must not strand Final Review or permanently lock Continue.
 assert.match(review, /function launchAndroidHandoff\(token, fallbackUrl\)/);
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
