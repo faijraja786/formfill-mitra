@@ -359,7 +359,7 @@ async function seedBiharRtpsForms() {
       description: "Guided preparation for the Bihar Income Certificate service. Select the correct issuing level and verify current requirements on the official ServicePlus portal before applying.",
       officialLink: "https://serviceonline.bihar.gov.in/",
       portalRoutes: {
-        "Block / Anchal Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4640013",
+        "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013",
         "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900005",
         "District Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8950005"
       },
