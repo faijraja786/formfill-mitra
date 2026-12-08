@@ -31,7 +31,7 @@
   const aliasGroups = {
     full_name: ["full_name", "fullname", "name", "applicant_name", "name_of_applicant", "candidate_name", "name_of_candidate", "आवेदक_का_नाम", "आवेदिका_का_नाम", "आवेदक_आवेदिका_का_नाम"],
     father_name: ["father_name", "fathername", "guardian_name", "name_of_father", "पिता_का_नाम"],
-    mother_name: ["mother_name", "mothername", "name_of_mother", "माता_का_नाम"],
+    mother_name: ["mother_name", "mothername", "mothers_name", "mother_s_name", "name_of_mother", "माता_का_नाम"],
     husband_name: ["husband_name", "husbandname", "पति_का_नाम"],
     mobile: ["mobile", "mobile_number", "phone", "phone_number", "contact_number", "मोबाइल_नंबर", "मोबाइल_संख्या"],
     email: ["email", "email_address", "ईमेल"],
@@ -42,7 +42,22 @@
     post: ["post_office", "डाकघर"], police: ["police_station", "थाना"],
     pincode: ["pin", "pincode", "pin_code", "postal_code", "पिन_कोड"],
     gender: ["gender", "sex", "लिंग"], category: ["category", "caste_category", "श्रेणी"],
-    address: ["address", "full_address", "complete_address", "permanent_address", "present_address", "पता"]
+    address: ["address", "full_address", "complete_address", "permanent_address", "present_address", "पता"],
+    subdivision: ["subdivision", "sub_division", "sub_division_name", "अनुमंडल"],
+    block: ["block", "anchal", "circle", "प्रखंड", "अंचल"],
+    ward: ["ward", "ward_number", "ward_no", "वार्ड_संख्या"],
+    post_office: ["postoffice", "post_office", "पोस्ट_ऑफिस", "डाकघर"],
+    police_station: ["policestation", "police_station", "थाना"],
+    occupation: ["occupation", "profession", "व्यवसाय", "पेशा"],
+    annual_family_income: ["annualfamilyincome", "annual_family_income", "family_income", "वार्षिक_आय"],
+    tenth_board: ["tenthboard", "10thboard", "matric_board"],
+    tenth_roll_number: ["tenthrollnumber", "10throllnumber", "matric_roll"],
+    tenth_passing_year: ["tenthpassingyear", "10thpassingyear", "matric_year"],
+    tenth_percentage: ["tenthpercentage", "10thpercentage", "matric_percentage"],
+    twelfth_board: ["twelfthboard", "12thboard", "intermediate_board"],
+    twelfth_roll_number: ["twelfthrollnumber", "12throllnumber", "intermediate_roll"],
+    twelfth_passing_year: ["twelfthpassingyear", "12thpassingyear", "intermediate_year"],
+    twelfth_percentage: ["twelfthpercentage", "12thpercentage", "intermediate_percentage"]
   };
   function resolveProfileValue(key, label, autofill) {
     for (const candidate of [key, autofill, label]) {
@@ -63,8 +78,8 @@
   }
   const aliases = {
     name: ["applicant name", "name of applicant", "candidate name", "name of candidate", "full name", "applicant full name", "आवेदक का नाम", "आवेदिका का नाम", "आवेदक / आवेदिका का नाम"],
-    father: ["father name", "name of father", "father full name", "पिता का नाम", "पिता"],
-    mother: ["mother name", "name of mother", "mother full name", "माता का नाम", "माता"],
+    father_name: ["father name", "father's name", "name of father", "father full name", "पिता का नाम", "पिता"],
+    mother_name: ["mother name", "mother's name", "name of mother", "mother full name", "माता का नाम", "माता"],
     husband: ["husband name", "name of husband", "पति का नाम"],
     mobile: ["mobile", "mobile number", "phone", "contact number", "मोबाइल संख्या", "मोबाइल नंबर"],
     email: ["email", "email address", "ईमेल"],
@@ -79,7 +94,23 @@
     income_agriculture: ["income from agriculture", "income agriculture", "कृषि से आय"],
     income_business: ["income from business", "income business", "व्यवसायिक आय"],
     income_other_sources: ["income from other sources", "income other sources", "अन्य स्रोतों से आय"],
-    annual_family_income: ["total annual income", "annual family income", "total income", "कुल आय"]
+    annual_family_income: ["total annual income", "annual family income", "total income", "कुल आय"],
+    category: ["category", "caste category", "reservation category", "श्रेणी"],
+    subdivision: ["sub division", "subdivision", "अनुमंडल"],
+    block: ["block", "anchal", "circle", "प्रखंड", "अंचल"],
+    ward: ["ward", "ward number", "ward no", "वार्ड संख्या"],
+    post_office: ["post office", "डाकघर"],
+    police_station: ["police station", "थाना"],
+    occupation: ["occupation", "profession", "पेशा"],
+    annual_family_income: ["annual family income", "family income", "वार्षिक आय"],
+    tenth_board: ["10th board", "class 10 board", "matric board"],
+    tenth_roll_number: ["10th roll number", "matric roll number"],
+    tenth_passing_year: ["10th passing year", "matric passing year"],
+    tenth_percentage: ["10th percentage", "matric percentage"],
+    twelfth_board: ["12th board", "class 12 board", "intermediate board"],
+    twelfth_roll_number: ["12th roll number", "intermediate roll number"],
+    twelfth_passing_year: ["12th passing year", "intermediate passing year"],
+    twelfth_percentage: ["12th percentage", "intermediate percentage"]
   };
   const fieldDefs = Array.isArray(payload.fields) ? payload.fields : [];
 
@@ -88,19 +119,30 @@
     if (el.labels) for (const label of el.labels) labels.push(label.innerText || label.textContent || "");
     const parentLabel = el.closest?.("label");
     if (parentLabel) labels.push(parentLabel.innerText || parentLabel.textContent || "");
-    for (const id of (el.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean)) {
-      const node = document.getElementById(id);
-      if (node) labels.push(node.innerText || node.textContent || "");
+    const id = el.getAttribute("id") || el.id;
+    if (id && typeof document.querySelector === "function") {
+      try {
+        const explicit = document.querySelector('label[for="' + CSS.escape(id) + '"]');
+        if (explicit) labels.push(explicit.innerText || explicit.textContent || "");
+      } catch (_) {}
+    }
+    for (const attribute of ["aria-labelledby", "aria-describedby"]) {
+      for (const ref of (el.getAttribute(attribute) || "").split(/\s+/).filter(Boolean)) {
+        const node = document.getElementById?.(ref);
+        if (node) labels.push(node.innerText || node.textContent || "");
+      }
+    }
+    const group = el.closest?.(".form-group,.form-field,.field,.form-row,.input-group,.mb-3,.row,tr,fieldset,.control-group");
+    if (group) {
+      const groupLabel = group.querySelector?.("label,.form-label,.control-label,[data-label],legend,th");
+      if (groupLabel && groupLabel !== el) labels.push(groupLabel.innerText || groupLabel.textContent || "");
+      const cell = el.closest?.("td");
+      if (cell && cell.previousElementSibling) labels.push(cell.previousElementSibling.innerText || cell.previousElementSibling.textContent || "");
+      else if (!groupLabel && group.children && group.children.length <= 3) labels.push(group.innerText || group.textContent || "");
     }
     const prev = el.previousElementSibling;
-    if (prev && /^(LABEL|SPAN|DIV|P)$/.test(prev.tagName)) labels.push(prev.innerText || prev.textContent || "");
-    const group = el.closest?.(".form-group,.form-field,.field,.form-row,.input-group,.mb-3,td");
-    if (group) {
-      const groupLabel = group.querySelector("label,.form-label,.control-label,[data-label]");
-      if (groupLabel) labels.push(groupLabel.innerText || groupLabel.textContent || "");
-      else if (group.children.length <= 3) labels.push(group.innerText || group.textContent || "");
-    }
-    return labels.join(" ");
+    if (prev && /^(LABEL|SPAN|DIV|P|B|STRONG|TH|TD)$/.test(prev.tagName)) labels.push(prev.innerText || prev.textContent || "");
+    return labels.filter(Boolean).join(" ");
   }
   function isSensitive(el, labels) {
     const clues = norm([el.name, el.id, el.type, el.getAttribute("autocomplete"), el.getAttribute("placeholder"), el.getAttribute("aria-label"), labels].filter(Boolean).join(" "));
@@ -160,8 +202,9 @@
       el.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
     const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
     if (setter) setter.call(el, String(value)); else el.value = String(value);
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
+    for (const type of ["input", "change", "blur"]) {
+      el.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+    }
   }
   const controls = await waitForFormReady();
   const preflight = controls.map(el => ({ el, value: findValue(el) }));
@@ -217,8 +260,9 @@
       const optionText = norm(el.value + " " + (el.labels?.[0]?.innerText || ""));
       if (["true", "yes", "1", "हाँ", "हां"].includes(desiredNorm) || desiredNorm === optionText || optionText.includes(desiredNorm)) {
         el.checked = true;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        for (const type of ["input", "change", "blur"]) {
+          el.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+        }
         filled++;
         matched.push({ el, expected: true });
       } else if (el.required) unmatched++;

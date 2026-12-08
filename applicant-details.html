@@ -512,6 +512,36 @@ button:disabled{
         </div>
 
 
+
+        <!-- Additional reusable applicant profile details for desktop extension + Android handoff -->
+        <div class="row">
+            <div class="field-wrap" id="wrap-fatherName"><div class="field"><label>Father's / Guardian Name</label><input id="fatherName" type="text" placeholder="Father or guardian full name"><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+            <div class="field-wrap" id="wrap-motherName"><div class="field"><label>Mother's Name</label><input id="motherName" type="text" placeholder="Mother full name"><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+        </div>
+        <div class="row">
+            <div class="field-wrap" id="wrap-category"><div class="field"><label>Category</label><select id="category"><option value="">Select Category</option><option>General</option><option>OBC</option><option>SC</option><option>ST</option></select><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+            <div class="field-wrap" id="wrap-subdivision"><div class="field"><label>Sub-Division / Anumandal</label><input id="subdivision" type="text" placeholder="Sub-Division"><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+        </div>
+        <div class="row">
+            <div class="field-wrap" id="wrap-block"><div class="field"><label>Block / Anchal</label><input id="block" type="text" placeholder="Block / Anchal"><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+            <div class="field-wrap" id="wrap-ward"><div class="field"><label>Ward Number</label><input id="ward" type="text" placeholder="Ward number"><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+        </div>
+        <div class="row">
+            <div class="field-wrap" id="wrap-postOffice"><div class="field"><label>Post Office</label><input id="postOffice" type="text" placeholder="Post Office"><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+            <div class="field-wrap" id="wrap-policeStation"><div class="field"><label>Police Station</label><input id="policeStation" type="text" placeholder="Police Station"><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+        </div>
+        <div class="row">
+            <div class="field-wrap" id="wrap-occupation"><div class="field"><label>Occupation</label><input id="occupation" type="text" placeholder="Occupation / Profession"><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+            <div class="field-wrap" id="wrap-annualFamilyIncome"><div class="field"><label>Annual Family Income (₹)</label><input id="annualFamilyIncome" type="number" min="0" placeholder="Annual family income"><div class="auto-indicator">✓ AI suggested — please verify</div></div></div>
+        </div>
+        <div class="ocr-section">
+            <div class="ocr-head"><span class="ocr-name">Education details (optional)</span><span class="ocr-status">Reusable profile</span></div>
+            <div class="row"><div class="field-wrap" id="wrap-tenthBoard"><div class="field"><label>10th Board</label><input id="tenthBoard" type="text"></div></div><div class="field-wrap" id="wrap-tenthRollNumber"><div class="field"><label>10th Roll Number</label><input id="tenthRollNumber" type="text"></div></div></div>
+            <div class="row"><div class="field-wrap" id="wrap-tenthPassingYear"><div class="field"><label>10th Passing Year</label><input id="tenthPassingYear" type="text" inputmode="numeric"></div></div><div class="field-wrap" id="wrap-tenthPercentage"><div class="field"><label>10th Percentage</label><input id="tenthPercentage" type="text" inputmode="decimal"></div></div></div>
+            <div class="row"><div class="field-wrap" id="wrap-twelfthBoard"><div class="field"><label>12th Board</label><input id="twelfthBoard" type="text"></div></div><div class="field-wrap" id="wrap-twelfthRollNumber"><div class="field"><label>12th Roll Number</label><input id="twelfthRollNumber" type="text"></div></div></div>
+            <div class="row"><div class="field-wrap" id="wrap-twelfthPassingYear"><div class="field"><label>12th Passing Year</label><input id="twelfthPassingYear" type="text" inputmode="numeric"></div></div><div class="field-wrap" id="wrap-twelfthPercentage"><div class="field"><label>12th Percentage</label><input id="twelfthPercentage" type="text" inputmode="decimal"></div></div></div>
+        </div>
+
         <div class="row">
 
             <!-- DOB -->
@@ -867,16 +897,11 @@ let applicant = {};
 let ocrResults = {};
 
 const FIELD_KEYS = [
-    "fullName",
-    "dob",
-    "gender",
-    "mobile",
-    "email",
-    "state",
-    "district",
-    "villageCity",
-    "pin",
-    "address"
+    "fullName","fatherName","motherName","dob","gender","category","mobile","email",
+    "state","district","subdivision","block","ward","villageCity","postOffice",
+    "policeStation","pin","address","occupation","annualFamilyIncome",
+    "tenthBoard","tenthRollNumber","tenthPassingYear","tenthPercentage",
+    "twelfthBoard","twelfthRollNumber","twelfthPassingYear","twelfthPercentage"
 ];
 
 
@@ -1124,6 +1149,13 @@ function getField(id){
     return element
         ? element.value.trim()
         : "";
+}
+
+function collectApplicantData(){
+    const data = Object.fromEntries(FIELD_KEYS.map(key => [key, getField(key)]));
+    data.mobile = data.mobile.replace(/\D/g,"").slice(-10);
+    data.pin = data.pin.replace(/\D/g,"").slice(0,6);
+    return data;
 }
 
 
@@ -1949,12 +1981,7 @@ function validateApplicant(data){
 ===================================================== */
 
 function saveApplicantDraft(){
-    const data = {
-        fullName:getField("fullName"), dob:getField("dob"), gender:getField("gender"),
-        mobile:getField("mobile").replace(/\D/g,"").slice(-10), email:getField("email"),
-        state:getField("state"), district:getField("district"), villageCity:getField("villageCity"),
-        pin:getField("pin").replace(/\D/g,"").slice(0,6), address:getField("address")
-    };
+    const data = collectApplicantData();
     if(!writeJSON("currentApplicant",data)){
         alert("Draft could not be saved on this device. Please check available storage.");
         return;
@@ -1979,42 +2006,7 @@ function clearApplicantFields(){
 
 function saveApplicant(){
 
-    const data = {
-
-        fullName:
-            getField("fullName"),
-
-        dob:
-            getField("dob"),
-
-        gender:
-            getField("gender"),
-
-        mobile:
-            getField("mobile")
-                .replace(/\D/g,"")
-                .slice(-10),
-
-        email:
-            getField("email"),
-
-        state:
-            getField("state"),
-
-        district:
-            getField("district"),
-
-        villageCity:
-            getField("villageCity"),
-
-        pin:
-            getField("pin")
-                .replace(/\D/g,"")
-                .slice(0,6),
-
-        address:
-            getField("address")
-    };
+    const data = collectApplicantData();
 
 
     const errors =
