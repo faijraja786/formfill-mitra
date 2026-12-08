@@ -7,6 +7,7 @@ const admin = read("form-management.html");
 const review = read("final-review.html");
 const filling = read("form-filling.html");
 const android = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
+const professionalClients = read("professional-clients.js");
 
 // Keep the seeded catalogue and admin template on the same current ServicePlus IDs.
 for (const source of [server, admin]) {
@@ -37,4 +38,22 @@ assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/)
 // Manual-only forms may publish without pretending Autofill was tested.
 assert.match(server, /status === "published" && clean\(body\.portalSupport\) !== "manual_only"/);
 assert.match(server, /updates\.status === "published" && clean\(\{ \.\.\.existingFormData, \.\.\.updates \}\.portalSupport\) !== "manual_only"/);
-console.log("PASS: ServicePlus routes, Android page readiness, retry fallback, and manual-only publishing");
+// The shared Bihar template must not leak income-only fields into residence/caste
+// forms, and each form schema must avoid duplicate keys.
+assert.match(server, /const incomeSpecificFields = \[/, "Income-only fields must have their own schema");
+assert.match(server, /fields: \[\.\.\.sharedFields,[\s\S]*?\.\.\.incomeSpecificFields/, "Income Certificate must compose the income-specific schema");
+const sharedBlock = server.match(/const sharedFields = \[([\s\S]*?)\n  \];/);
+assert.ok(sharedBlock, "Shared Bihar applicant schema must exist");
+assert.doesNotMatch(sharedBlock[1], /occupation|annual_family_income|income_source|income_govt_service|income_agriculture|income_business/, "Shared schema must not contain income-only fields");
+assert.match(server, /systemSeed: "bihar-rtps-v7"/, "New Bihar seed records must use the corrected schema version");
+assert.match(server, /migration\.systemSeed = "bihar-rtps-v7"/, "Existing Bihar seed records must migrate to the corrected schema");
+
+// Required portal-specific fields must be editable in the single applicant review screen.
+assert.match(filling, /const isRequired = field\.required === true \|\| field\.required === "true"/, "All required form-specific fields must be visible");
+assert.match(filling, /return isRequired \|\| isExplicitlyImportant \|\| candidates\.some/, "Required and explicitly important fields must be included in the review UI");
+
+// A professional starting another client's application must not reuse previous draft data.
+assert.match(professionalClients, /A new client\/form pair must never inherit the previous application's answers/);
+assert.match(professionalClients, /"currentApplicationId","currentApplicationFormId","formData"/, "Professional application start must clear old draft IDs and answers");
+
+console.log("PASS: Bihar schema migration, required review fields, professional client isolation, ServicePlus routes, Android readiness, retry fallback, and manual-only publishing");
