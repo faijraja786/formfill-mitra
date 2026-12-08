@@ -77,6 +77,27 @@ class PortalFillActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         root.addView(Button(this).apply {
+            text = "Optional Chrome fallback — manual suggestions only"
+            setOnClickListener {
+                android.app.AlertDialog.Builder(this@PortalFillActivity)
+                    .setTitle("Chrome fallback")
+                    .setMessage("This leaves Form Fill Mitra. Chrome may show a Form Fill Mitra suggestion only after you tap a field; it will NOT automatically fill the page. Stay here for the in-app automatic filling.")
+                    .setNegativeButton("Stay in Form Fill Mitra", null)
+                    .setPositiveButton("Open Chrome") { _, _ ->
+                        val target = Uri.parse(webView.url ?: initialUrl)
+                        val chromeIntent = Intent(Intent.ACTION_VIEW, target).setPackage("com.android.chrome")
+                        try {
+                            startActivity(chromeIntent)
+                        } catch (_: Exception) {
+                            startActivity(Intent(Intent.ACTION_VIEW, target))
+                        }
+                    }
+                    .show()
+            }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        root.addView(Button(this).apply {
             text = "Optional Chrome fallback settings — suggestions only, not automatic filling"
             setOnClickListener {
                 try {
@@ -391,9 +412,9 @@ class PortalFillActivity : Activity() {
                     val inaccessibleFrames = report.optInt("inaccessibleFrames")
                     val noFieldsHint = if (visibleFields == 0) {
                         "\nNo editable fields were detected after waiting up to 12 seconds. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. If the actual form is visible but fields remain undetected, that portal needs a specific integration and cannot be claimed as supported." +
-                            if (inaccessibleFrames > 0) "\nSome embedded fields are in a protected or cross-origin frame and must be completed manually." else ""
+                            if (inaccessibleFrames > 0) "\nSome embedded fields are outside WebView access because they are in a protected or cross-origin frame. Complete those fields manually or use the clearly labelled optional Chrome suggestion fallback." else ""
                     } else if (inaccessibleFrames > 0) {
-                        "\nSome fields are inside a protected or cross-origin frame and cannot be read by the in-app filler. Complete those fields manually on the official portal; Chrome Autofill suggestions are not automatic filling."
+                        "\nSome embedded fields are outside WebView access because they are in a protected or cross-origin frame. Complete those fields manually or use the clearly labelled optional Chrome suggestion fallback."
                     } else ""
                     status.text = "Portal check: " + report.optString("status") +
                         "\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
