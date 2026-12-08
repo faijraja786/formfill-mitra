@@ -29,7 +29,7 @@ assert.match(filling, /fields\.unshift\(levelField\)/, "Issuing-level selector m
 
 // Never show an Autofill action on a ServicePlus description page with no applicant fields.
 assert.match(android, /private fun isServiceDescriptionPage/, "Android must identify ServicePlus service-description pages");
-assert.match(android, /fillButton\.isEnabled = pageReady && !serviceDetailsOnly/, "Android Fill must wait for the actual application page");
+assert.match(android, /fillButton\.isEnabled = pageReady && !isServiceDescriptionPage\(webView\.url\.orEmpty\(\)\)/, "Android Fill must stay disabled on ServicePlus description pages");
 assert.match(android, /Tap Apply \/ Apply Online/, "Android must explain how to reach the application form");
 assert.match(android, /ACTION_REQUEST_SET_AUTOFILL_SERVICE/, "Android must offer a system Autofill service setup action");
 assert.ok(android.includes('setPackage("com.android.chrome")'), "Android must provide an explicit Chrome handoff for embedded portal fields");
