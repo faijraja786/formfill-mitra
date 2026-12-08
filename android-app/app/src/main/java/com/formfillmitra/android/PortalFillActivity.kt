@@ -161,12 +161,13 @@ class PortalFillActivity : Activity() {
               };
               const defs = Array.isArray(payload.fields) ? payload.fields : [];
               const getLabels = el => {
+                const doc = el.ownerDocument || document;
                 const out = [];
                 if (el.labels) for (const label of el.labels) out.push(label.innerText || label.textContent || "");
                 const parent = el.closest("label");
                 if (parent) out.push(parent.innerText || parent.textContent || "");
-                for (const id of (el.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean)) {
-                  const node = document.getElementById(id);
+                for (const id of (el.getAttribute("aria-labelledby") || "").split(/\\s+/).filter(Boolean)) {
+                  const node = doc.getElementById(id);
                   if (node) out.push(node.innerText || node.textContent || "");
                 }
                 const group = el.closest(".form-group,.form-field,.field,.form-row,.input-group,.mb-3,td");
@@ -201,9 +202,44 @@ class PortalFillActivity : Activity() {
                 }
                 return undefined;
               };
-              const collect = () => Array.from(document.querySelectorAll(
-                "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=password]):not([type=checkbox]):not([type=radio]),select,textarea"
-              )).filter(el => !el.disabled && el.getClientRects().length);
+              const documents = [];
+              const frameStats = { total: 0, accessible: 0, inaccessible: 0 };
+              const collectDocuments = (doc, depth) => {
+                if (!doc || depth > 5 || documents.includes(doc)) return;
+                documents.push(doc);
+                let frames = [];
+                try { frames = Array.from(doc.querySelectorAll("iframe,frame")); } catch (_) {}
+                frameStats.total += frames.length;
+                for (const frame of frames) {
+                  try {
+                    const child = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+                    if (child && child.documentElement) {
+                      frameStats.accessible++;
+                      collectDocuments(child, depth + 1);
+                    } else {
+                      frameStats.inaccessible++;
+                    }
+                  } catch (_) {
+                    frameStats.inaccessible++;
+                  }
+                }
+              };
+              const collect = () => {
+                documents.length = 0;
+                frameStats.total = 0;
+                frameStats.accessible = 0;
+                frameStats.inaccessible = 0;
+                collectDocuments(document, 0);
+                const selector = "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=password]):not([type=checkbox]):not([type=radio]),select,textarea";
+                return documents.flatMap(doc => {
+                  try {
+                    return Array.from(doc.querySelectorAll(selector))
+                      .filter(el => !el.disabled && el.getClientRects().length);
+                  } catch (_) {
+                    return [];
+                  }
+                });
+              };
               let previous = -1, stable = 0, controls = [];
               for (let elapsed=0; elapsed<2500; elapsed+=250) {
                 controls = collect();
@@ -216,12 +252,13 @@ class PortalFillActivity : Activity() {
               const matches = controls.map(el => ({el,value:valueFor(el)}));
               const mapped = matches.filter(item => item.value !== undefined);
               const setNativeValue = (el, value) => {
-                const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype :
-                  el.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+                const win = (el.ownerDocument && el.ownerDocument.defaultView) || window;
+                const proto = el.tagName === "TEXTAREA" ? win.HTMLTextAreaElement.prototype :
+                  el.tagName === "SELECT" ? win.HTMLSelectElement.prototype : win.HTMLInputElement.prototype;
                 const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
                 if (setter) setter.call(el, String(value)); else el.value = String(value);
-                el.dispatchEvent(new Event("input", { bubbles: true }));
-                el.dispatchEvent(new Event("change", { bubbles: true }));
+                el.dispatchEvent(new win.Event("input", { bubbles: true }));
+                el.dispatchEvent(new win.Event("change", { bubbles: true }));
               };
               let filled=0, skipped=0, unmatched=0, invalid=0, verified=0;
               for (const item of matches) {
@@ -260,8 +297,19 @@ class PortalFillActivity : Activity() {
                 if(item.value===undefined) continue;
                 if(norm(item.el.value)===norm(item.value)) verified++;
               }
-              return JSON.stringify({status:mapped.length===0?"NOT_SUPPORTED":(unmatched||document.querySelectorAll("iframe").length?"PARTIAL_SUPPORT":"SUPPORTED"),
-                visible:controls.length,mapped:mapped.length,filled:filled,verified:verified,unmatched:unmatched,skipped:skipped,invalid:invalid});
+              const blockedFrames = frameStats.inaccessible > 0;
+              const resultStatus = mapped.length === 0
+                ? (blockedFrames ? "PARTIAL_SUPPORT" : "NOT_SUPPORTED")
+                : (unmatched || blockedFrames ? "PARTIAL_SUPPORT" : "SUPPORTED");
+              return JSON.stringify({
+                status: resultStatus,
+                visible: controls.length, mapped: mapped.length, filled: filled, verified: verified,
+                unmatched: unmatched, skipped: skipped, invalid: invalid,
+                iframeCount: frameStats.total, accessibleFrames: frameStats.accessible,
+                inaccessibleFrames: frameStats.inaccessible,
+                pageTitle: String(document.title || "").slice(0, 120),
+                pageUrl: String(location.href || "").slice(0, 240)
+              });
             })().then(function(report) {
               document.documentElement.setAttribute("data-ffm-autofill-report", report);
             }).catch(function(error) {
@@ -303,12 +351,23 @@ class PortalFillActivity : Activity() {
                 } else if (report.optString("status") == "ERROR") {
                     status.text = "Autofill could not complete: " + report.optString("error", "portal script error") + ". Review the portal manually."
                 } else {
+                    val frameSummary = if (report.optInt("iframeCount") > 0) {
+                        "\\nEmbedded frames: " + report.optInt("iframeCount") +
+                            " · Same-origin scanned: " + report.optInt("accessibleFrames") +
+                            " · Cross-origin/unavailable: " + report.optInt("inaccessibleFrames")
+                    } else ""
+                    val pageSummary = report.optString("pageTitle").takeIf { it.isNotBlank() }
+                        ?.let { "\\nPage: " + it }.orEmpty()
+                    val noFieldsHint = if (report.optInt("visible") == 0) {
+                        "\\nNo editable fields detected. Open the actual application form, not only the service information page."
+                    } else ""
                     status.text = "Portal check: " + report.optString("status") +
-                        "\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
-                        "\nFilled: " + report.optInt("filled") + " · Verified: " + report.optInt("verified") +
-                        "\nRequired unmatched: " + report.optInt("unmatched") + " · Existing values preserved: " + report.optInt("skipped") +
-                        "\nValidation warnings: " + report.optInt("invalid") +
-                        "\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
+                        "\\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
+                        "\\nFilled: " + report.optInt("filled") + " · Verified: " + report.optInt("verified") +
+                        "\\nRequired unmatched: " + report.optInt("unmatched") + " · Existing values preserved: " + report.optInt("skipped") +
+                        "\\nValidation warnings: " + report.optInt("invalid") +
+                        frameSummary + pageSummary + noFieldsHint +
+                        "\\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
                 }
                 fillButton.isEnabled = pageReady
             } else if (attempt < 90) {
