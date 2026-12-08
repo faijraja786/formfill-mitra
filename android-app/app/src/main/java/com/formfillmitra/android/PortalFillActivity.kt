@@ -76,6 +76,21 @@ class PortalFillActivity : Activity() {
         root.addView(fillButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
+        root.addView(Button(this).apply {
+            text = "Optional Chrome fallback settings — suggestions only, not automatic filling"
+            setOnClickListener {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE)
+                            .setData(Uri.parse("package:$packageName"))
+                    )
+                } catch (_: Exception) {
+                    status.text = "Open Android Settings > Passwords & accounts > Autofill service and select Form Fill Mitra. This only enables optional Chrome suggestions; in-app automatic filling does not need it."
+                }
+            }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
 
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
