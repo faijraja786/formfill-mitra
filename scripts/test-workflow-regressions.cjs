@@ -19,6 +19,9 @@ assert.match(review, /level\.includes\("sub"\) \? "8900006"/, "Final Review must
 assert.match(review, /service-details page opens first/i, "Applicants must be told to open Apply from the ServicePlus details page");
 
 assert.match(server, /directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "RO/Block must open the citizen application form route");
+assert.ok(server.includes('portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"'), "PAN must open the official online application form, not the information landing page");
+assert.ok(["first_name", "middle_name", "last_name", "is_indian_citizen"].every(key => server.includes('key: "' + key + '"')), "PAN review schema must match the official first/middle/last name and citizenship fields");
+assert.ok(server.includes('form.id === "pan-card-application" || !clean(old.portalEntryUrl)'), "Existing PAN form records must receive the corrected official application route");
 
 // Income Certificate's required issuing-level selector must be rendered on the
 // single review/edit screen, even when an older server record lacks the field.
@@ -29,8 +32,12 @@ assert.match(filling, /fields\.unshift\(levelField\)/, "Issuing-level selector m
 
 // Never show an Autofill action on a ServicePlus description page with no applicant fields.
 assert.match(android, /private fun isServiceDescriptionPage/, "Android must identify ServicePlus service-description pages");
-assert.match(android, /fillButton\.isEnabled = pageReady && !serviceDetailsOnly/, "Android Fill must wait for the actual application page");
+assert.match(android, /fillButton\.isEnabled = pageReady && !isServiceDescriptionPage\(webView\.url\.orEmpty\(\)\)/, "Android Fill must stay disabled on ServicePlus description pages");
 assert.match(android, /Tap Apply \/ Apply Online/, "Android must explain how to reach the application form");
+assert.match(android, /ACTION_REQUEST_SET_AUTOFILL_SERVICE/, "Android must offer a system Autofill service setup action");
+assert.ok(android.includes('setPackage("com.android.chrome")'), "Android must provide an explicit Chrome handoff for embedded portal fields");
+assert.match(android, /new\/individual PAN application option/, "PAN landing pages must explain that the actual application form must be opened first");
+assert.match(android, /Some embedded fields are outside WebView access/, "Cross-origin embedded form limitations must have a usable fallback");
 
 // A failed mobile handoff must not strand Final Review or permanently lock Continue.
 assert.match(review, /function launchAndroidHandoff\(token, fallbackUrl\)/);
@@ -47,8 +54,8 @@ assert.match(server, /fields: \[\.\.\.sharedFields,[\s\S]*?\.\.\.incomeSpecificF
 const sharedBlock = server.match(/const sharedFields = \[([\s\S]*?)\n  \];/);
 assert.ok(sharedBlock, "Shared Bihar applicant schema must exist");
 assert.doesNotMatch(sharedBlock[1], /occupation|annual_family_income|income_source|income_govt_service|income_agriculture|income_business/, "Shared schema must not contain income-only fields");
-assert.match(server, /systemSeed: "bihar-rtps-v8"/, "New Bihar seed records must use the corrected schema version");
-assert.match(server, /migration\.systemSeed = "bihar-rtps-v8"/, "Existing Bihar seed records must migrate to the corrected schema");
+assert.match(server, /systemSeed: "bihar-rtps-v9"/, "New Bihar seed records must use the corrected schema version");
+assert.match(server, /migration\.systemSeed = "bihar-rtps-v9"/, "Existing Bihar seed records must migrate to the corrected schema");
 
 // Required portal-specific fields must be editable in the single applicant review screen.
 assert.match(filling, /const isRequired = field\.required === true \|\| field\.required === "true"/, "All required form-specific fields must be visible");

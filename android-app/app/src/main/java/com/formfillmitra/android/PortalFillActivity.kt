@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -76,9 +77,34 @@ class PortalFillActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         root.addView(Button(this).apply {
-            text = "Open this portal in Chrome instead"
+            text = "Open this portal in Chrome for Autofill"
             setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webView.url ?: initialUrl)))
+                val target = Uri.parse(webView.url ?: initialUrl)
+                val chromeIntent = Intent(Intent.ACTION_VIEW, target).setPackage("com.android.chrome")
+                try {
+                    startActivity(chromeIntent)
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, target))
+                    } catch (_: Exception) {
+                        status.text = "No browser is available to open this portal."
+                    }
+                }
+            }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        root.addView(Button(this).apply {
+            text = "Enable Form Fill Mitra in Android Autofill settings"
+            setOnClickListener {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE)
+                            .setData(Uri.parse("package:$packageName"))
+                    )
+                } catch (_: Exception) {
+                    status.text = "Open Android Settings > Passwords & accounts > Autofill service and select Form Fill Mitra."
+                }
             }
         }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -107,7 +133,7 @@ class PortalFillActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = isAllowedHttps(url)
                 val serviceDetailsOnly = isServiceDescriptionPage(url)
-                fillButton.isEnabled = pageReady && !serviceDetailsOnly
+                fillButton.isEnabled = pageReady && !isServiceDescriptionPage(webView.url.orEmpty()) && !serviceDetailsOnly
                 status.text = when {
                     !pageReady -> "Autofill is disabled because this page is not on the approved domain list."
                     serviceDetailsOnly -> "Service details page loaded. Tap Apply / Apply Online on the official page. When the actual application form opens, Autofill will become available."
@@ -365,8 +391,13 @@ class PortalFillActivity : Activity() {
                     } else ""
                     val pageSummary = report.optString("pageTitle").takeIf { it.isNotBlank() }
                         ?.let { "\nPage: " + it }.orEmpty()
-                    val noFieldsHint = if (report.optInt("visible") == 0) {
-                        "\nNo editable fields detected. Open the actual application form, not only the service information page."
+                    val visibleFields = report.optInt("visible")
+                    val inaccessibleFrames = report.optInt("inaccessibleFrames")
+                    val noFieldsHint = if (visibleFields == 0) {
+                        "\nThis page has no editable application fields yet. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. Wait until the actual application form appears before trying again." +
+                            if (inaccessibleFrames > 0) "\nSome embedded fields are outside WebView access. Open this page in Chrome and use Form Fill Mitra from Android Autofill when you focus a field." else ""
+                    } else if (inaccessibleFrames > 0) {
+                        "\nSome embedded fields cannot be read inside the app. Open this page in Chrome and use Form Fill Mitra from Android Autofill for those fields."
                     } else ""
                     status.text = "Portal check: " + report.optString("status") +
                         "\nVisible: " + report.optInt("visible") + " · Matched: " + report.optInt("mapped") +
@@ -376,12 +407,12 @@ class PortalFillActivity : Activity() {
                         frameSummary + pageSummary + noFieldsHint +
                         "\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
                 }
-                fillButton.isEnabled = pageReady
+                fillButton.isEnabled = pageReady && !isServiceDescriptionPage(webView.url.orEmpty())
             } else if (attempt < 90) {
                 reportHandler.postDelayed({ pollAutofillReport(attempt + 1) }, 400L)
             } else {
                 status.text = "The portal did not return an Autofill result in time. Some fields may not be supported; review the page manually."
-                fillButton.isEnabled = pageReady
+                fillButton.isEnabled = pageReady && !isServiceDescriptionPage(webView.url.orEmpty())
             }
         }
     }
