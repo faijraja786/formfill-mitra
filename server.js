@@ -411,6 +411,7 @@ async function seedBiharRtpsForms() {
       description: "Prepare common applicant details and a document checklist for PAN services. Verify the correct new PAN, correction or e-PAN process and current fee on the official Income Tax portal before continuing.",
       officialLink: "https://www.incometax.gov.in/iec/foportal/",
       portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index.html",
+      approvedRedirectDomains: ["onlineservices.proteantech.in"],
       documents: [
         { key: "identity_proof", label: "Identity Proof", required: false },
         { key: "address_proof", label: "Address Proof", required: false },
@@ -563,6 +564,10 @@ async function seedBiharRtpsForms() {
     const migration = {};
     if (form.portalEntryUrl && !clean(old.portalEntryUrl)) {
       migration.portalEntryUrl = form.portalEntryUrl;
+    }
+    if (Array.isArray(form.approvedRedirectDomains) && form.approvedRedirectDomains.length &&
+        (!Array.isArray(old.approvedRedirectDomains) || !old.approvedRedirectDomains.length)) {
+      migration.approvedRedirectDomains = form.approvedRedirectDomains;
     }
     if (form.portalRoutes && Object.keys(form.portalRoutes).length &&
         (!old.portalRoutes || !Object.keys(old.portalRoutes).length)) {
@@ -1079,6 +1084,8 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
   const portalEntryUrl = clean(body.portalEntryUrl);
   const portalRoutes = body.portalRoutes === undefined ? {} : body.portalRoutes;
   const portalRouteField = clean(body.portalRouteField);
+  const approvedRedirectDomains = Array.isArray(body.approvedRedirectDomains) ? [...new Set(body.approvedRedirectDomains.map(value => clean(value).toLowerCase().replace(/\.$/, "")))] : [];
+  if (approvedRedirectDomains.length > 30 || approvedRedirectDomains.some(host => !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host))) return fail(res, 400, "Approved redirect domains must be exact valid hostnames, without https:// or paths.");
   const routeUrls = [portalEntryUrl, ...(portalRoutes && !Array.isArray(portalRoutes) && typeof portalRoutes === "object" ? Object.values(portalRoutes) : [])].filter(Boolean);
   if (!portalRoutes || Array.isArray(portalRoutes) || typeof portalRoutes !== "object" || Object.keys(portalRoutes).length > 30) return fail(res, 400, "Service routes must be a valid object.");
   if (Object.keys(portalRoutes).length && !portalRouteField) return fail(res, 400, "Set the route selector field key.");
@@ -1088,6 +1095,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
     name, category, description: clean(body.description).slice(0, 2000),
     officialLink: clean(body.officialLink).slice(0, 1000),
     portalEntryUrl: portalEntryUrl.slice(0, 1000), portalRoutes, portalRouteField: portalRouteField.slice(0, 120),
+    approvedRedirectDomains,
     verificationInstructions: clean(body.verificationInstructions).slice(0, 3000),
     requirementsResearch,
     paymentInstructions: clean(body.paymentInstructions).slice(0, 2000),
@@ -1113,7 +1121,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
 app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), async (req, res) => {
   const body = req.body || {};
   const updates = {};
-  for (const key of ["name", "category", "description", "officialLink", "portalEntryUrl", "portalRoutes", "portalRouteField", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "portalVerification", "fields", "documents", "requirementsResearch", "status"]) {
+  for (const key of ["name", "category", "description", "officialLink", "portalEntryUrl", "portalRoutes", "portalRouteField", "approvedRedirectDomains", "verificationInstructions", "paymentInstructions", "portalSupport", "portalSupportNote", "portalVerification", "fields", "documents", "requirementsResearch", "status"]) {
     if (body[key] !== undefined) updates[key] = body[key];
   }
   if (updates.name !== undefined && (!clean(updates.name) || clean(updates.name).length > 180)) return fail(res, 400, "Invalid form name.");
@@ -1155,6 +1163,11 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.portalRoutes !== undefined) {
     if (!updates.portalRoutes || Array.isArray(updates.portalRoutes) || typeof updates.portalRoutes !== "object" || Object.keys(updates.portalRoutes).length > 30) return fail(res, 400, "Service routes must be a valid object.");
     for (const [key, value] of Object.entries(updates.portalRoutes)) { if (!clean(key) || clean(key).length > 120) return fail(res, 400, "Invalid route name."); try { const u = new URL(clean(value)); if (u.protocol !== "https:" || u.username || u.password) throw new Error("unsafe"); } catch (_) { return fail(res, 400, "Every application route must be a valid official HTTPS URL."); } }
+  }
+  if (updates.approvedRedirectDomains !== undefined) {
+    if (!Array.isArray(updates.approvedRedirectDomains) || updates.approvedRedirectDomains.length > 30) return fail(res, 400, "Approved redirect domains must be an array with at most 30 exact hostnames.");
+    updates.approvedRedirectDomains = [...new Set(updates.approvedRedirectDomains.map(value => clean(value).toLowerCase().replace(/\.$/, "")))];
+    if (updates.approvedRedirectDomains.some(host => !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host))) return fail(res, 400, "Approved redirect domains must be exact valid hostnames, without https:// or paths.");
   }
   if (updates.portalRouteField !== undefined) updates.portalRouteField = clean(updates.portalRouteField).slice(0, 120);
   if (updates.portalRoutes && Object.keys(updates.portalRoutes).length && !(updates.portalRouteField || clean(existingFormData.portalRouteField))) return fail(res, 400, "Set the route selector field key.");
@@ -2387,7 +2400,8 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
     const form = formSnapshot.data() || {};
     const trustedUrls = [
       form.officialLink, form.portalEntryUrl,
-      ...Object.values(form.portalRoutes && typeof form.portalRoutes === "object" ? form.portalRoutes : {})
+      ...Object.values(form.portalRoutes && typeof form.portalRoutes === "object" ? form.portalRoutes : {}),
+      ...(Array.isArray(form.approvedRedirectDomains) ? form.approvedRedirectDomains.map(host => "https://" + host) : [])
     ].filter(Boolean);
     const trustedHosts = [...new Set(trustedUrls.map(value => {
       try {

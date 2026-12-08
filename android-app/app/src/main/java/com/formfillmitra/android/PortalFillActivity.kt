@@ -263,7 +263,7 @@ class PortalFillActivity : Activity() {
               return JSON.stringify({status:mapped.length===0?"NOT_SUPPORTED":(unmatched||document.querySelectorAll("iframe").length?"PARTIAL_SUPPORT":"SUPPORTED"),
                 visible:controls.length,mapped:mapped.length,filled:filled,verified:verified,unmatched:unmatched,skipped:skipped,invalid:invalid});
             })().then(function(report) {
-              document.documentElement.setAttribute("data-ffm-autofill-report", JSON.stringify(report));
+              document.documentElement.setAttribute("data-ffm-autofill-report", report);
             }).catch(function(error) {
               document.documentElement.setAttribute("data-ffm-autofill-report", JSON.stringify({
                 status: "ERROR", error: String(error && error.message || error)
@@ -285,7 +285,13 @@ class PortalFillActivity : Activity() {
             }.getOrNull()
             if (!decoded.isNullOrBlank()) {
                 webView.evaluateJavascript("document.documentElement.removeAttribute('data-ffm-autofill-report');", null)
-                val report = runCatching { JSONObject(decoded) }.getOrNull()
+                // Store JSON object text once; also accept the older double-encoded form.
+                val report = runCatching { JSONObject(decoded) }.getOrElse {
+                    runCatching {
+                        val nested = org.json.JSONTokener(decoded).nextValue() as? String
+                        if (nested.isNullOrBlank()) null else JSONObject(nested)
+                    }.getOrNull()
+                }
                 if (report == null) {
                     status.text = "The portal returned an unreadable Autofill report. Review every field manually; nothing was submitted."
                 } else if (report.optString("status") == "ERROR") {
