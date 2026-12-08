@@ -19,6 +19,9 @@ assert.match(review, /level\.includes\("sub"\) \? "8900006"/, "Final Review must
 assert.match(review, /service-details page opens first/i, "Applicants must be told to open Apply from the ServicePlus details page");
 
 assert.match(server, /directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "RO/Block must open the citizen application form route");
+assert.match(server, /id: "pan-card-application"[\\s\\S]*?portalEntryUrl: "https:\\/\\/onlineservices\\.proteantech\\.in\\/paam\\/endUserRegisterContact\\.html"/, "PAN must open the official online application form, not the information landing page");
+assert.match(server, /key: "first_name"[\\s\\S]*?key: "middle_name"[\\s\\S]*?key: "last_name"[\\s\\S]*?key: "is_indian_citizen"/, "PAN review schema must match the official first/middle/last name and citizenship fields");
+assert.match(server, /form\\.id === "pan-card-application" \\|\\| !clean\\(old\\.portalEntryUrl\\)/, "Existing PAN form records must receive the corrected official application route");
 
 // Income Certificate's required issuing-level selector must be rendered on the
 // single review/edit screen, even when an older server record lacks the field.
@@ -51,8 +54,8 @@ assert.match(server, /fields: \[\.\.\.sharedFields,[\s\S]*?\.\.\.incomeSpecificF
 const sharedBlock = server.match(/const sharedFields = \[([\s\S]*?)\n  \];/);
 assert.ok(sharedBlock, "Shared Bihar applicant schema must exist");
 assert.doesNotMatch(sharedBlock[1], /occupation|annual_family_income|income_source|income_govt_service|income_agriculture|income_business/, "Shared schema must not contain income-only fields");
-assert.match(server, /systemSeed: "bihar-rtps-v8"/, "New Bihar seed records must use the corrected schema version");
-assert.match(server, /migration\.systemSeed = "bihar-rtps-v8"/, "Existing Bihar seed records must migrate to the corrected schema");
+assert.match(server, /systemSeed: "bihar-rtps-v9"/, "New Bihar seed records must use the corrected schema version");
+assert.match(server, /migration\.systemSeed = "bihar-rtps-v9"/, "Existing Bihar seed records must migrate to the corrected schema");
 
 // Required portal-specific fields must be editable in the single applicant review screen.
 assert.match(filling, /const isRequired = field\.required === true \|\| field\.required === "true"/, "All required form-specific fields must be visible");
