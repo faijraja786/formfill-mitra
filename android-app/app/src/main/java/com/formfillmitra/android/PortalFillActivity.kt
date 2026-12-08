@@ -217,12 +217,30 @@ class PortalFillActivity : Activity() {
                   const node = doc.getElementById(id);
                   if (node) out.push(node.innerText || node.textContent || "");
                 }
-                const group = el.closest(".form-group,.form-field,.field,.form-row,.input-group,.mb-3,td");
-                if (group) {
-                  const label = group.querySelector("label,.form-label,.control-label,[data-label]");
-                  if (label) out.push(label.innerText || label.textContent || "");
+                for (const id of (el.getAttribute("aria-describedby") || "").split(/\\s+/).filter(Boolean)) {
+                  const node = doc.getElementById(id);
+                  if (node) out.push(node.innerText || node.textContent || "");
                 }
-                return out.join(" ");
+                if (el.id) {
+                  const explicit = doc.querySelector('label[for="' + CSS.escape(el.id) + '"]');
+                  if (explicit) out.push(explicit.innerText || explicit.textContent || "");
+                }
+                const group = el.closest(".form-group,.form-field,.field,.form-row,.input-group,.mb-3,.row,tr,td,fieldset");
+                if (group) {
+                  const label = group.querySelector("label,.form-label,.control-label,[data-label],legend,th");
+                  if (label && label !== el) out.push(label.innerText || label.textContent || "");
+                  const cells = group.querySelectorAll("td,th");
+                  if (cells.length > 1) {
+                    const cell = el.closest("td");
+                    const index = cell ? Array.from(cells).indexOf(cell) : -1;
+                    if (index > 0) out.push(cells[index - 1].innerText || cells[index - 1].textContent || "");
+                  }
+                }
+                const previous = el.previousElementSibling;
+                if (previous && /^(LABEL|SPAN|B|STRONG)$/i.test(previous.tagName)) {
+                  out.push(previous.innerText || previous.textContent || "");
+                }
+                return out.filter(Boolean).join(" ");
               };
               const valueFor = el => {
                 const label = getLabels(el);
@@ -311,6 +329,7 @@ class PortalFillActivity : Activity() {
                 el.dispatchEvent(new win.Event("change", { bubbles: true }));
               };
               let filled=0, skipped=0, unmatched=0, invalid=0, verified=0;
+              const expectedValues = new Map();
               for (const item of matches) {
                 const el = item.el, value = item.value;
                 if (value === undefined) { if (el.required || el.getAttribute("aria-required") === "true") unmatched++; continue; }
@@ -339,13 +358,16 @@ class PortalFillActivity : Activity() {
                   if (match) nextValue = match[3] + "-" + match[2].padStart(2, "0") + "-" + match[1].padStart(2, "0");
                 }
                 setNativeValue(el, nextValue);
+                expectedValues.set(el, nextValue);
                 if (el.checkValidity && !el.checkValidity()) invalid++;
                 filled++;
                 await new Promise(resolve => setTimeout(resolve, 160));
               }
-              for(const item of matches){
-                if(item.value===undefined) continue;
-                if(norm(item.el.value)===norm(item.value)) verified++;
+              for (const [el, expected] of expectedValues) {
+                const actual = el.tagName === "SELECT"
+                  ? String(el.value ?? "")
+                  : String(el.value ?? "");
+                if (norm(actual) === norm(expected)) verified++;
               }
               const blockedFrames = frameStats.inaccessible > 0;
               const resultStatus = mapped.length === 0
