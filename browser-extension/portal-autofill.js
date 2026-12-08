@@ -42,7 +42,23 @@
     post: ["post_office", "डाकघर"], police: ["police_station", "थाना"],
     pincode: ["pin", "pincode", "pin_code", "postal_code", "पिन_कोड"],
     gender: ["gender", "sex", "लिंग"], category: ["category", "caste_category", "श्रेणी"],
-    address: ["address", "full_address", "complete_address", "permanent_address", "present_address", "पता"]
+    address: ["address", "full_address", "complete_address", "permanent_address", "present_address", "पता"],
+    category: ["category", "caste_category", "reservation_category", "श्रेणी"],
+    subdivision: ["subdivision", "sub_division", "sub_division_name", "अनुमंडल"],
+    block: ["block", "anchal", "circle", "प्रखंड", "अंचल"],
+    ward: ["ward", "ward_number", "ward_no", "वार्ड_संख्या"],
+    post_office: ["postoffice", "post_office", "पोस्ट_ऑफिस", "डाकघर"],
+    police_station: ["policestation", "police_station", "थाना"],
+    occupation: ["occupation", "profession", "व्यवसाय", "पेशा"],
+    annual_family_income: ["annualfamilyincome", "annual_family_income", "family_income", "वार्षिक_आय"],
+    tenth_board: ["tenthboard", "10thboard", "matric_board"],
+    tenth_roll_number: ["tenthrollnumber", "10throllnumber", "matric_roll"],
+    tenth_passing_year: ["tenthpassingyear", "10thpassingyear", "matric_year"],
+    tenth_percentage: ["tenthpercentage", "10thpercentage", "matric_percentage"],
+    twelfth_board: ["twelfthboard", "12thboard", "intermediate_board"],
+    twelfth_roll_number: ["twelfthrollnumber", "12throllnumber", "intermediate_roll"],
+    twelfth_passing_year: ["twelfthpassingyear", "12thpassingyear", "intermediate_year"],
+    twelfth_percentage: ["twelfthpercentage", "12thpercentage", "intermediate_percentage"]
   };
   function resolveProfileValue(key, label, autofill) {
     for (const candidate of [key, autofill, label]) {
@@ -79,7 +95,23 @@
     income_agriculture: ["income from agriculture", "income agriculture", "कृषि से आय"],
     income_business: ["income from business", "income business", "व्यवसायिक आय"],
     income_other_sources: ["income from other sources", "income other sources", "अन्य स्रोतों से आय"],
-    annual_family_income: ["total annual income", "annual family income", "total income", "कुल आय"]
+    annual_family_income: ["total annual income", "annual family income", "total income", "कुल आय"],
+    category: ["category", "caste category", "reservation category", "श्रेणी"],
+    subdivision: ["sub division", "subdivision", "अनुमंडल"],
+    block: ["block", "anchal", "circle", "प्रखंड", "अंचल"],
+    ward: ["ward", "ward number", "ward no", "वार्ड संख्या"],
+    post_office: ["post office", "डाकघर"],
+    police_station: ["police station", "थाना"],
+    occupation: ["occupation", "profession", "पेशा"],
+    annual_family_income: ["annual family income", "family income", "वार्षिक आय"],
+    tenth_board: ["10th board", "class 10 board", "matric board"],
+    tenth_roll_number: ["10th roll number", "matric roll number"],
+    tenth_passing_year: ["10th passing year", "matric passing year"],
+    tenth_percentage: ["10th percentage", "matric percentage"],
+    twelfth_board: ["12th board", "class 12 board", "intermediate board"],
+    twelfth_roll_number: ["12th roll number", "intermediate roll number"],
+    twelfth_passing_year: ["12th passing year", "intermediate passing year"],
+    twelfth_percentage: ["12th percentage", "intermediate percentage"]
   };
   const fieldDefs = Array.isArray(payload.fields) ? payload.fields : [];
 
