@@ -260,7 +260,7 @@ async function loadAccountSummary(account, user, isAdmin) {
     style.textContent = `
       .ffm-shell-header{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;align-items:center!important;gap:16px!important;min-height:68px!important;padding:10px clamp(14px,4vw,36px)!important;background:#EEF8FF!important;border-bottom:1px solid #78E3FD!important;box-shadow:none!important}
       .ffm-shell-toggle{grid-column:1;grid-row:1;width:42px;height:42px;border:1px solid #000;border-radius:50%;background:#000;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
-      .ffm-menu-bars{display:flex;flex-direction:column;gap:6px;width:19px}.ffm-menu-bars i{display:block;width:19px;height:2px;border-radius:2px;background:#000}
+      .ffm-menu-bars{display:flex;flex-direction:column;gap:6px;width:19px}.ffm-menu-bars i{display:block;width:19px;height:2px;border-radius:2px;background:#fff}
       .ffm-shell-page-title{grid-column:2;grid-row:1;min-width:0}.ffm-shell-page-title h1,.ffm-shell-page-title h2{margin:0;color:#000!important}.ffm-shell-page-title p{margin:0;color:#000!important;font-size:13px}
       .ffm-shell-brand,.ffm-header-logout{display:none!important}
       .ffm-shell-backdrop{position:fixed;z-index:90;inset:0;background:rgba(209,245,255,.92);opacity:0;visibility:hidden;transition:opacity .18s ease}
