@@ -18,6 +18,7 @@ for (const source of [server, admin]) {
   assert.match(source, /serviceId=8950005/, "DM income service ID must remain configured");
 }
 assert.match(review, /level\.includes\("sub"\) \? "8900006"/, "Final Review must resolve the SDO route consistently");
+assert.match(review, /directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "Final Review must use the verified direct RO/Block citizen application route");
 assert.match(review, /service-details page opens first/i, "Applicants must be told to open Apply from the ServicePlus details page");
 
 assert.match(server, /directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "RO/Block must open the citizen application form route");
