@@ -803,25 +803,28 @@ app.patch("/api/me", requireUser, requireProfile, async (req, res) => {
   }
 });
 
-// Forms: published forms are visible to signed-in applicants; only admins can manage the catalogue.
+// Applicants only see forms with a recorded Autofill verification for their device.
+// Manual-only and untested forms remain available to administrators for maintenance,
+// but are intentionally excluded from every applicant catalogue.
+function isAutofillVerifiedForDevice(form, device) {
+  const support = clean(form && form.portalSupport).toLowerCase();
+  if (device === "android") return ["verified_android", "verified_both"].includes(support);
+  if (device === "desktop") return ["verified_extension", "verified_both"].includes(support);
+  if (device === "any") return ["verified_android", "verified_extension", "verified_both"].includes(support);
+  return false;
+}
+
 app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
   try {
     const allForms = await getCachedForms();
+    const device = clean(req.query.device).toLowerCase() || "any";
     const forms = allForms
-      // Applicants must see every published service. Autofill verification controls
-      // the support label and fill method, not catalogue visibility.
-      .filter(form => req.profile.role === "admin" || form.status === "published")
-      .map(form => {
-        if (req.profile.role === "admin") return form;
-        const device = clean(req.query.device).toLowerCase();
-        const verifiedPlatforms = ["verified_android", "verified_extension", "verified_both"].includes(form.portalSupport);
-        const verifiedForDevice = device === "android"
-          ? ["verified_android", "verified_both"].includes(form.portalSupport)
-          : device === "desktop"
-            ? ["verified_extension", "verified_both"].includes(form.portalSupport)
-            : verifiedPlatforms;
-        return { ...form, autofillVerifiedForDevice: verifiedForDevice, requestedDevice: device || "any-supported" };
-      })
+      .filter(form => req.profile.role === "admin" || (
+        form.status === "published" && isAutofillVerifiedForDevice(form, device)
+      ))
+      .map(form => req.profile.role === "admin"
+        ? form
+        : { ...form, autofillVerifiedForDevice: true, requestedDevice: device })
       .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
     return res.json({ forms });
   } catch (error) {
@@ -2410,6 +2413,9 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
       return fail(res, 404, "This form is no longer published. Refresh Browse Forms and try again.");
     }
     const form = formSnapshot.data() || {};
+    if (!isAutofillVerifiedForDevice(form, "android")) {
+      return fail(res, 403, "Android Autofill is not verified for this form. It has been removed from the applicant catalogue.");
+    }
     const trustedUrls = [
       form.officialLink, form.portalEntryUrl,
       ...Object.values(form.portalRoutes && typeof form.portalRoutes === "object" ? form.portalRoutes : {}),
@@ -2481,6 +2487,12 @@ app.post("/api/mobile-handoffs/exchange", async (req, res) => {
     });
     res.set("Cache-Control", "no-store, private");
     if (!payload) return fail(res, 410, "This handoff has expired or has already been used. Return to Final Review and try again.");
+    const formId = clean(payload.formId);
+    const formSnapshot = formId ? await db.collection("forms").doc(formId).get() : null;
+    if (!formSnapshot || !formSnapshot.exists || formSnapshot.data()?.status !== "published" ||
+        !isAutofillVerifiedForDevice(formSnapshot.data() || {}, "android")) {
+      return fail(res, 403, "Android Autofill verification for this form is no longer active. Return to Browse Forms.");
+    }
     return res.json({ payload });
   } catch (error) {
     console.error("Mobile handoff exchange failed:", error.message);
