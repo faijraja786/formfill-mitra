@@ -229,7 +229,7 @@ class PortalFillActivity : Activity() {
                   const node = doc.getElementById(id);
                   if (node) out.push(node.innerText || node.textContent || "");
                 }
-                for (const id of (el.getAttribute("aria-describedby") || "").split(/\\s+/).filter(Boolean)) {
+                for (const id of (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean)) {
                   const node = doc.getElementById(id);
                   if (node) out.push(node.innerText || node.textContent || "");
                 }
