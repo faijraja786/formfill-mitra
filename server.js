@@ -808,9 +808,29 @@ app.patch("/api/me", requireUser, requireProfile, async (req, res) => {
 // but are intentionally excluded from every applicant catalogue.
 function isAutofillVerifiedForDevice(form, device) {
   const support = clean(form && form.portalSupport).toLowerCase();
-  if (device === "android") return ["verified_android", "verified_both"].includes(support);
-  if (device === "desktop") return ["verified_extension", "verified_both"].includes(support);
-  if (device === "any") return ["verified_android", "verified_extension", "verified_both"].includes(support);
+  const verification = form && form.portalVerification || {};
+  const scan = form && form.portalScan || {};
+  const targetUrl = clean(form && (form.portalEntryUrl || form.officialLink));
+  let expectedHash = "";
+  try {
+    const parsed = new URL(targetUrl);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
+    expectedHash = crypto.createHash("sha256").update(parsed.toString()).digest("hex");
+  } catch (_) { return false; }
+  if (scan.status !== "scanned" || scan.urlHash !== expectedHash ||
+      !Number.isInteger(Number(verification.testedFields)) ||
+      Number(verification.testedFields) < 1) return false;
+  const testedOn = clean(verification.device).toLowerCase();
+  if (device === "android") {
+    return ["verified_android", "verified_both"].includes(support) && ["android", "both"].includes(testedOn);
+  }
+  if (device === "desktop") {
+    return ["verified_extension", "verified_both"].includes(support) && ["desktop", "both"].includes(testedOn);
+  }
+  if (device === "any") {
+    return ["verified_android", "verified_extension", "verified_both"].includes(support) &&
+      ["android", "desktop", "both"].includes(testedOn);
+  }
   return false;
 }
 
