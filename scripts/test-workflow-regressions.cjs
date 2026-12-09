@@ -82,6 +82,7 @@ assert.ok(adminPanel.includes("scannedPortalData||((editingIndex>=0)"), "A verif
 assert.match(adminPanel, /Not tested — keep hidden from applicants/, "Untested forms must remain hidden by default");
 
 assert.match(server, /scan\.status !== "scanned" \|\| scan\.urlHash !== expectedHash/);
+assert.doesNotMatch(server, /Number\(scan\.fieldCount\) > 0|Number\(nextData\.portalScan\.fieldCount\) > 0/, "Static HTML field counts must not block a form after a successful real device Autofill test");
 assert.match(server, /verification\.testedFields\) < 1/);
 assert.match(server, /form\.status === "published" && isAutofillVerifiedForDevice\(form, device\)/);
 assert.match(server, /isAutofillVerifiedForDevice\(form, "android"\)/, "Android handoffs must require a verified Android portal");
