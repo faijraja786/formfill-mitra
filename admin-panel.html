@@ -1210,6 +1210,7 @@ async function scanPortalForAutofill(){
     const url=document.getElementById("portalEntryUrl").value.trim()||officialLink;
     if(!url){alert("Enter the exact official application URL first.");return;}
     if(!officialLink||!/^https:\/\//i.test(officialLink)){alert("Enter the official HTTPS portal link first.");return;}
+    if(!document.getElementById("portalEntryUrl").value.trim())document.getElementById("portalEntryUrl").value=url;
     if(typeof window.ffmApiRequest!=="function"){alert("Admin backend is still loading. Refresh and try again.");return;}
     button.disabled=true;status.textContent="Scanning the official page…";
     try{
@@ -1769,7 +1770,7 @@ async function saveForm(){
     const testedFields=Number(document.getElementById("portalTestedFields").value);
     const testDevice=portalSupport==="verified_android"?"android":portalSupport==="verified_extension"?"desktop":portalSupport==="verified_both"?"both":"";
     const targetStatus=aiDraftNeedsReview||portalSupport==="needs_testing"?"draft":"published";
-    if(testDevice&&(!scannedDraftFormId&&!((editingIndex>=0)&&(getForms()[editingIndex]||{}).portalScan))){alert("Scan the exact application URL before recording a successful Autofill test.");return;}
+    if(testDevice&&!(scannedPortalData||((editingIndex>=0)&&(getForms()[editingIndex]||{}).portalScan))){alert("Scan the exact application URL before recording a successful Autofill test.");return;}
     if(testDevice&&(!Number.isInteger(testedFields)||testedFields<1||testedFields>150||!portalSupportNote)){alert("Enter the number of fields actually filled and detailed test notes before marking this portal verified.");return;}
     if(!name||!category||(targetStatus==="published"&&!officialLink)){alert(targetStatus==="draft"?"Enter the form name and category before saving the AI draft.":"Enter form name, category and official HTTPS link.");return;}
     const finalFields=builderFields.map(field=>normalizeField(field));
