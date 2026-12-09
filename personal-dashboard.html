@@ -1179,8 +1179,8 @@ onAuthStateChanged(auth, async user => {
     const identityName=document.getElementById("accountIdentityName");
     if(identityName) identityName.textContent=accountName;
     localStorage.setItem("userName", accountName);
-    const [data, formData] = await Promise.all([apiRequest("/api/applications"), apiRequest("/api/forms")]);
-    const publishedForms = (formData.forms || []).filter(form => form.status === "published");
+    const [data, formData] = await Promise.all([apiRequest("/api/applications"), apiRequest("/api/forms?device=" + (/Android/i.test(navigator.userAgent) ? "android" : (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ? "unsupported" : "desktop"))]);
+    const publishedForms = (formData.forms || []).filter(form => form.status === "published" && (/Android/i.test(navigator.userAgent) ? ["verified_android", "verified_both"].includes(form.portalSupport) : (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ? false : ["verified_extension", "verified_both"].includes(form.portalSupport)));
     const formsCount=document.getElementById("formsCount");
     if(formsCount) formsCount.textContent=String(publishedForms.length);
     allForms = publishedForms;
