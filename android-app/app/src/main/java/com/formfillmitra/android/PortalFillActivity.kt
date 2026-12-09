@@ -283,10 +283,23 @@ class PortalFillActivity : Activity() {
                 return undefined;
               };
               const documents = [];
+              const roots = [];
+              const seenRoots = new Set();
               const frameStats = { total: 0, accessible: 0, inaccessible: 0 };
+              const collectShadowRoots = root => {
+                if (!root || seenRoots.has(root)) return;
+                seenRoots.add(root);
+                roots.push(root);
+                let nodes = [];
+                try { nodes = Array.from(root.querySelectorAll("*")); } catch (_) {}
+                for (const node of nodes) {
+                  try { if (node.shadowRoot) collectShadowRoots(node.shadowRoot); } catch (_) {}
+                }
+              };
               const collectDocuments = (doc, depth) => {
                 if (!doc || depth > 5 || documents.includes(doc)) return;
                 documents.push(doc);
+                collectShadowRoots(doc);
                 let frames = [];
                 try { frames = Array.from(doc.querySelectorAll("iframe,frame")); } catch (_) {}
                 frameStats.total += frames.length;
@@ -306,14 +319,16 @@ class PortalFillActivity : Activity() {
               };
               const collect = () => {
                 documents.length = 0;
+                roots.length = 0;
+                seenRoots.clear();
                 frameStats.total = 0;
                 frameStats.accessible = 0;
                 frameStats.inaccessible = 0;
                 collectDocuments(document, 0);
                 const selector = "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=password]),select,textarea";
-                return documents.flatMap(doc => {
+                return roots.flatMap(root => {
                   try {
-                    return Array.from(doc.querySelectorAll(selector))
+                    return Array.from(root.querySelectorAll(selector))
                       .filter(el => !el.disabled && el.getClientRects().length);
                   } catch (_) {
                     return [];
@@ -321,7 +336,7 @@ class PortalFillActivity : Activity() {
                 });
               };
               let previous = -1, stable = 0, controls = [];
-              for (let elapsed=0; elapsed<12000; elapsed+=250) {
+              for (let elapsed=0; elapsed<30000; elapsed+=250) {
                 controls = collect();
                 if (controls.length > 0 && controls.length === previous) stable++; else stable=0;
                 previous = controls.length;
