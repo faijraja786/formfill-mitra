@@ -73,7 +73,14 @@ assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
 
 // Unsupported or unverified forms must never appear in applicant catalogues or launch a handoff.
-assert.match(server, /function isAutofillVerifiedForDevice\(form, device\)/);
+assert.match(server, /function isAutofillVerifiedForDevice\\(form, device\\)/);
+const adminPanel = fs.readFileSync(path.join(root, "admin-panel.html"), "utf8");
+assert.match(adminPanel, /async function scanPortalForAutofill\\(\\)/, "Admin must be able to scan the exact official application URL");
+assert.match(adminPanel, /\/api\/admin\/forms\/scan-url/, "Admin portal scan must use the secured backend scanner");
+assert.match(adminPanel, /portalVerification:testDevice\\?\\{device:testDevice,testedFields,testNotes:portalSupportNote\\}:undefined/, "Admin must submit device-specific test evidence");
+assert.match(adminPanel, /scannedPortalData\\|\\|\\(\\(editingIndex>=0\\)/, "A verified status must require a stored portal scan");
+assert.match(adminPanel, /Not tested — keep hidden from applicants/, "Untested forms must remain hidden by default");
+
 assert.match(server, /scan\.status !== "scanned" \|\| scan\.urlHash !== expectedHash/);
 assert.match(server, /verification\.testedFields\) < 1/);
 assert.match(server, /form\.status === "published" && isAutofillVerifiedForDevice\(form, device\)/);
