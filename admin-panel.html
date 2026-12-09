@@ -1222,7 +1222,7 @@ async function scanPortalForAutofill(){
       scannedPortalData=result.scan||null;
       if(result.formId)scannedDraftFormId=result.formId;
       const scan=result.scan||{};
-      status.textContent="Scan complete: "+(scan.fieldCount||0)+" visible field(s), "+(scan.formCount||0)+" form(s), "+(scan.iframeCount||0)+" iframe(s). This is not an Autofill pass. Test the actual portal with dummy data before selecting a verified status.";
+      status.textContent="Static HTML scan: "+(scan.fieldCount||0)+" visible field(s), "+(scan.formCount||0)+" form(s), "+(scan.iframeCount||0)+" iframe(s). JavaScript/iframe portals may show 0 here. This is not an Autofill pass: verify real fields on the selected device with dummy data before marking supported.";
       document.getElementById("portalSupport").value="needs_testing";
       document.getElementById("portalTestedFields").value="";
       document.getElementById("portalSupportNote").value="";
