@@ -1186,7 +1186,8 @@ async function completeReview(){
             ? false
             : ["verified_extension", "verified_both"].includes(selectedPortalSupport);
     if(!verifiedForThisDevice){
-        showStatus("Autofill is not verified for this device. You can still continue to the official portal and enter any remaining details manually.", "success");
+        showStatus("This form is not available because Autofill has not been verified for this device. Return to Browse Forms and choose a verified service.", "error");
+        return;
     }
 
     // Process only files that the applicant actually selected and that still
@@ -1223,6 +1224,16 @@ async function completeReview(){
         if (!user) throw new Error("Please sign in again.");
         const role = localStorage.getItem("loginType") === "professional" ? "professional" : "personal";
         await bootstrapProfile(role, applicant.fullName || "");
+        const device = /Android/i.test(navigator.userAgent)
+            ? "android"
+            : (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ? "unsupported" : "desktop";
+        const supportedForms = await apiRequest("/api/forms?device=" + device);
+        const verifiedForm = (supportedForms.forms || []).find(form => String(form.id) === String(selectedForm && selectedForm.id));
+        if (!verifiedForm || verifiedForm.autofillVerifiedForDevice !== true) {
+            throw new Error("This form's Autofill is not verified for your device. It has been removed from Browse Forms; please choose a verified service.");
+        }
+        selectedForm = verifiedForm;
+        localStorage.setItem("selectedForm", JSON.stringify(verifiedForm));
         const formId = selectedForm && selectedForm.id;
         if (!formId) throw new Error("This form is not linked to the published catalogue. Please reopen it from Browse Forms.");
 
