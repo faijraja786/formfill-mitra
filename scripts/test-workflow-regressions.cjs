@@ -12,6 +12,8 @@ const android = read("android-app/app/src/main/java/com/formfillmitra/android/Po
 const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
 const extension = read("browser-extension/portal-autofill.js");
 const professionalClients = read("professional-clients.js");
+const shell = read("app-shell.js");
+assert.match(shell, /\.ffm-menu-bars i\{[^}]*background:#fff\}/, "Hamburger bars must contrast against the black menu button");
 
 // Keep the seeded catalogue and admin template on the same current ServicePlus IDs.
 for (const source of [server, admin]) {
