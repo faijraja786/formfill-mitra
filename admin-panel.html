@@ -676,7 +676,26 @@ textarea{
             </div>
 
 
-            <div class="field full"><label for="portalEntryUrl">Direct Application Entry URL (optional)</label><input id="portalEntryUrl" type="url" placeholder="https://official.gov.in/service/application"><small>Use a verified service application page, not just the portal homepage.</small></div>
+            <div class="field full"><label for="portalEntryUrl">Direct Application Entry URL</label><input id="portalEntryUrl" type="url" placeholder="https://official.gov.in/service/application"><small>Use the exact official application page that the applicant will open.</small></div>
+            <div class="field full" style="border:1px solid #d8e2ef;border-radius:12px;padding:16px;margin:8px 0">
+              <h3 style="margin:0 0 8px">Portal Autofill verification</h3>
+              <p style="margin:0 0 12px;color:#52657b">Scan the exact application URL first. Then perform a real test on the selected device using dummy data only. Do not mark a portal verified from an HTML scan alone.</p>
+              <button type="button" id="scanPortalButton" onclick="scanPortalForAutofill()">Scan official application URL</button>
+              <p id="portalScanResult" role="status" style="margin:10px 0"></p>
+              <label for="portalSupport">Autofill status</label>
+              <select id="portalSupport">
+                <option value="needs_testing">Not tested — keep hidden from applicants</option>
+                <option value="verified_android">Android test passed</option>
+                <option value="verified_extension">Desktop extension test passed</option>
+                <option value="verified_both">Android and desktop tests passed</option>
+                <option value="manual_only">Autofill unavailable — manual-only (hide from applicants)</option>
+              </select>
+              <label for="portalTestedFields" style="display:block;margin-top:10px">Successfully filled fields (test count)</label>
+              <input id="portalTestedFields" type="number" min="1" max="150" placeholder="Example: 6">
+              <label for="portalSupportNote" style="display:block;margin-top:10px">Actual test notes</label>
+              <textarea id="portalSupportNote" rows="3" maxlength="500" placeholder="Record the device, portal page and what was actually verified."></textarea>
+              <small>Only select a verified status after confirming fields were filled on the official portal. CAPTCHA, OTP, payment, e-sign and final submission must remain manual.</small>
+            </div>
             <div class="field full"><label for="portalRoutes">Service-specific routes (JSON, optional)</label><textarea id="portalRoutes" rows="4" placeholder='{"Block / Anchal":"https://official.gov.in/..."}'></textarea><small>Keys must exactly match a form choice. Only enter verified official HTTPS URLs.</small></div>
             <div class="field full"><label for="portalRouteField">Route selector field key (optional)</label><input id="portalRouteField" type="text" placeholder="Example: issuing_level"></div>
             <div class="field full">
@@ -1179,6 +1198,36 @@ let aiRequirementsResearch = null;
 let aiDraftNeedsReview = false;
 
 let editingIndex = -1;
+let scannedDraftFormId = "";
+let scannedPortalData = null;
+
+async function scanPortalForAutofill(){
+    const button=document.getElementById("scanPortalButton");
+    const status=document.getElementById("portalScanResult");
+    const name=document.getElementById("formName").value.trim();
+    const category=document.getElementById("category").value.trim();
+    const officialLink=document.getElementById("formLink").value.trim();
+    const url=document.getElementById("portalEntryUrl").value.trim()||officialLink;
+    if(!url){alert("Enter the exact official application URL first.");return;}
+    if(!officialLink||!/^https:\/\//i.test(officialLink)){alert("Enter the official HTTPS portal link first.");return;}
+    if(typeof window.ffmApiRequest!=="function"){alert("Admin backend is still loading. Refresh and try again.");return;}
+    button.disabled=true;status.textContent="Scanning the official page…";
+    try{
+      const result=await window.ffmApiRequest("/api/admin/forms/scan-url",{method:"POST",body:JSON.stringify({
+        formId:scannedDraftFormId||(editingIndex>=0?(getForms()[editingIndex]||{}).id:""),
+        url,name,category,officialLink,
+        description:document.getElementById("description").value.trim()
+      })});
+      scannedPortalData=result.scan||null;
+      if(result.formId)scannedDraftFormId=result.formId;
+      const scan=result.scan||{};
+      status.textContent="Scan complete: "+(scan.fieldCount||0)+" visible field(s), "+(scan.formCount||0)+" form(s), "+(scan.iframeCount||0)+" iframe(s). This is not an Autofill pass. Test the actual portal with dummy data before selecting a verified status.";
+      document.getElementById("portalSupport").value="needs_testing";
+      document.getElementById("portalTestedFields").value="";
+      document.getElementById("portalSupportNote").value="";
+    }catch(error){scannedPortalData=null;status.textContent="Scan failed: "+(error.message||"Could not scan portal.");}
+    finally{button.disabled=false;}
+}
 
 
 
@@ -1715,7 +1764,13 @@ async function saveForm(){
     if(!portalRoutes||Array.isArray(portalRoutes)||typeof portalRoutes!=="object"){alert("Service routes must be a JSON object.");return;}
     if([portalEntryUrl,...Object.values(portalRoutes)].filter(Boolean).some(url=>{try{const u=new URL(url);return u.protocol!=="https:"||u.username||u.password;}catch(_){return true;}})){alert("Use valid official HTTPS URLs for all routes.");return;}
     if(Object.keys(portalRoutes).length&&!portalRouteField){alert("Enter the field key used to select a route.");return;}
-    const targetStatus=aiDraftNeedsReview?"draft":"published";
+    const portalSupport=document.getElementById("portalSupport").value;
+    const portalSupportNote=document.getElementById("portalSupportNote").value.trim();
+    const testedFields=Number(document.getElementById("portalTestedFields").value);
+    const testDevice=portalSupport==="verified_android"?"android":portalSupport==="verified_extension"?"desktop":portalSupport==="verified_both"?"both":"";
+    const targetStatus=aiDraftNeedsReview||portalSupport==="needs_testing"?"draft":"published";
+    if(testDevice&&(!scannedDraftFormId&&!((editingIndex>=0)&&(getForms()[editingIndex]||{}).portalScan))){alert("Scan the exact application URL before recording a successful Autofill test.");return;}
+    if(testDevice&&(!Number.isInteger(testedFields)||testedFields<1||testedFields>150||!portalSupportNote)){alert("Enter the number of fields actually filled and detailed test notes before marking this portal verified.");return;}
     if(!name||!category||(targetStatus==="published"&&!officialLink)){alert(targetStatus==="draft"?"Enter the form name and category before saving the AI draft.":"Enter form name, category and official HTTPS link.");return;}
     const finalFields=builderFields.map(field=>normalizeField(field));
     if(!finalFields.length){alert("Add at least one form field before saving.");return;}
@@ -1725,13 +1780,14 @@ async function saveForm(){
     document.querySelectorAll("[data-ai-doc-index]:checked").forEach(input=>{const doc=aiExtractedDocuments[Number(input.dataset.aiDocIndex)];if(doc)documents.push(doc);});
     const forms=getForms();
     const oldForm=editingIndex>=0?forms[editingIndex]:null;
-    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,requirementsResearch:aiRequirementsResearch,status:targetStatus};
+    const payload={name,category,officialLink,portalEntryUrl,portalRoutes,portalRouteField,description,documents,fields:finalFields,requirementsResearch:aiRequirementsResearch,status:targetStatus,portalSupport,portalSupportNote,portalVerification:testDevice?{device:testDevice,testedFields,testNotes:portalSupportNote}:undefined};
     const button=document.getElementById("saveButton");
     button.disabled=true;
     try{
         if(typeof window.ffmApiRequest!=="function")throw new Error("Secure form service is not ready. Refresh and try again.");
-        if(oldForm&&oldForm.id){
-            await window.ffmApiRequest("/api/forms/"+encodeURIComponent(oldForm.id),{method:"PATCH",body:JSON.stringify(payload)});
+        const existingId=(oldForm&&oldForm.id)||scannedDraftFormId;
+        if(existingId){
+            await window.ffmApiRequest("/api/forms/"+encodeURIComponent(existingId),{method:"PATCH",body:JSON.stringify(payload)});
         }else{
             await window.ffmApiRequest("/api/forms",{method:"POST",body:JSON.stringify(payload)});
         }
@@ -1793,6 +1849,12 @@ function editForm(index){
     document.getElementById("portalEntryUrl").value=form.portalEntryUrl||"";
     document.getElementById("portalRoutes").value=JSON.stringify(form.portalRoutes||{},null,2);
     document.getElementById("portalRouteField").value=form.portalRouteField||"";
+    scannedDraftFormId=form.id||"";
+    scannedPortalData=form.portalScan||null;
+    document.getElementById("portalSupport").value=form.portalSupport||"needs_testing";
+    document.getElementById("portalTestedFields").value=form.portalVerification?.testedFields||"";
+    document.getElementById("portalSupportNote").value=form.portalSupportNote||form.portalVerification?.testNotes||"";
+    const scanStatus=document.getElementById("portalScanResult");if(scanStatus)scanStatus.textContent=form.portalScan?.status==="scanned"?"Previously scanned URL hash is stored. Re-scan after changing the entry URL.":"Portal has not been scanned yet.";
 
 
     /*
@@ -2101,6 +2163,12 @@ function clearForm(){
     aiExtractedDocuments=[];
     aiRequirementsResearch=null;
     aiDraftNeedsReview=false;
+    scannedDraftFormId="";
+    scannedPortalData=null;
+    const scanStatus=document.getElementById("portalScanResult");if(scanStatus)scanStatus.textContent="";
+    document.getElementById("portalSupport").value="needs_testing";
+    document.getElementById("portalTestedFields").value="";
+    document.getElementById("portalSupportNote").value="";
     renderAiRequirementsResearch(null);
     const docsPreview=document.getElementById("aiExtractedDocsPreview");if(docsPreview)docsPreview.innerHTML="";
 
