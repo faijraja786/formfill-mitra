@@ -777,7 +777,7 @@ function resolveCitizenPortalRoute(){
         // entry route. ServicePlus creates any live session state on its own page;
         // never cache or hard-code CSRF tokens or UUIDs in Form Fill Mitra.
         selectedRoute = serviceId === "4640013"
-            ? "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013"
+            ? "https://serviceonline.bihar.gov.in/renderApplicationForm.do?directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N"
             : "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=" + serviceId;
     }
 
