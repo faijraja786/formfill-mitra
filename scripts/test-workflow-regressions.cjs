@@ -74,7 +74,7 @@ assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/)
 
 // Unsupported or unverified forms must never appear in applicant catalogues or launch a handoff.
 assert.match(server, /function isAutofillVerifiedForDevice\\(form, device\\)/);
-const adminPanel = fs.readFileSync(path.join(root, "admin-panel.html"), "utf8");
+const adminPanel = read("admin-panel.html");
 assert.match(adminPanel, /async function scanPortalForAutofill\\(\\)/, "Admin must be able to scan the exact official application URL");
 assert.match(adminPanel, /\/api\/admin\/forms\/scan-url/, "Admin portal scan must use the secured backend scanner");
 assert.match(adminPanel, /portalVerification:testDevice\\?\\{device:testDevice,testedFields,testNotes:portalSupportNote\\}:undefined/, "Admin must submit device-specific test evidence");
