@@ -1108,7 +1108,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
     const expectedHash = crypto.createHash("sha256").update(new URL(targetUrl).toString()).digest("hex");
     if (!["verified_extension", "verified_android", "verified_both"].includes(support) ||
         !clean(body.portalSupportNote) || !scan || scan.status !== "scanned" ||
-        scan.urlHash !== expectedHash || !(Number(scan.fieldCount) > 0) ||
+        scan.urlHash !== expectedHash ||
         !body.portalVerification || !Number.isInteger(Number(body.portalVerification.testedFields)) ||
         Number(body.portalVerification.testedFields) < 1 ||
         !["desktop", "android", "both"].includes(clean(body.portalVerification.device))) {
@@ -1224,7 +1224,7 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
         !["verified_extension", "verified_android", "verified_both"].includes(clean(nextData.portalSupport)) ||
         !clean(nextData.portalSupportNote) ||
         !nextData.portalScan || nextData.portalScan.status !== "scanned" ||
-        nextData.portalScan.urlHash !== expectedHash || !(Number(nextData.portalScan.fieldCount) > 0) ||
+        nextData.portalScan.urlHash !== expectedHash ||
         !Number.isInteger(Number(verification.testedFields)) || Number(verification.testedFields) < 1 ||
         !["desktop", "android", "both"].includes(clean(verification.device))) {
       return fail(res, 400, "Before publishing, scan the exact application URL and record a successful dummy-data Autofill test for the selected device.");
