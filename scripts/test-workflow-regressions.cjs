@@ -5,6 +5,8 @@ const read = path => fs.readFileSync(path, "utf8");
 const server = read("server.js");
 const admin = read("form-management.html");
 const review = read("final-review.html");
+const catalog = read("form-catalog.html");
+const details = read("form-details.html");
 const filling = read("form-filling.html");
 const android = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
 const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
@@ -70,7 +72,23 @@ assert.match(review, /function launchAndroidHandoff\(token, fallbackUrl\)/);
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
 
-// Manual-only forms may publish without pretending Autofill was tested.
+// Unsupported or unverified forms must never appear in applicant catalogues or launch a handoff.
+assert.match(server, /function isAutofillVerifiedForDevice\(form, device\)/);
+assert.match(server, /scan\.status !== "scanned" \|\| scan\.urlHash !== expectedHash/);
+assert.match(server, /verification\.testedFields\) < 1/);
+assert.match(server, /form\.status === "published" && isAutofillVerifiedForDevice\(form, device\)/);
+assert.match(server, /isAutofillVerifiedForDevice\(form, "android"\)/, "Android handoffs must require a verified Android portal");
+assert.match(server, /isAutofillVerifiedForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android"\)/, "One-time token exchange must recheck current Android verification");
+assert.match(catalog, /No verified Autofill forms are currently available/);
+assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"&&\(device==="android"/);
+assert.doesNotMatch(catalog, /Prepare & continue manually/, "Manual-only forms must not have a user-facing launch option");
+assert.match(details, /apiRequest\("\/api\/forms\?device=" \+ device\)/, "Document upload must revalidate support for the current device");
+assert.match(details, /autofill-unverified/, "Stale unsupported form selections must return to the filtered catalogue");
+assert.match(review, /supportedForms = await apiRequest\("\/api\/forms\?device=" \+ device\)/);
+assert.match(review, /This form's Autofill is not verified for your device/);
+
+// Manual-only forms may publish in admin records but remain hidden from applicants.
+
 assert.match(server, /status === "published" && clean\(body\.portalSupport\) !== "manual_only"/);
 assert.match(server, /updates\.status === "published" && clean\(\{ \.\.\.existingFormData, \.\.\.updates \}\.portalSupport\) !== "manual_only"/);
 // The shared Bihar template must not leak income-only fields into residence/caste
@@ -91,4 +109,4 @@ assert.match(filling, /return isRequired \|\| isExplicitlyImportant \|\| candida
 assert.match(professionalClients, /A new client\/form pair must never inherit the previous application's answers/);
 assert.match(professionalClients, /"currentApplicationId","currentApplicationFormId","formData"/, "Professional application start must clear old draft IDs and answers");
 
-console.log("PASS: Bihar schema migration, required review fields, professional client isolation, ServicePlus routes, Android readiness, retry fallback, and manual-only publishing");
+console.log("PASS: verified-only catalogue, device gates, Android handoff revalidation, Bihar schema migration, required review fields, professional client isolation, ServicePlus routes, and retry fallback");
