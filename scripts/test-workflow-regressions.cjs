@@ -44,6 +44,8 @@ assert.match(android, /Tap Apply \/ Apply Online/, "Android must explain how to 
 assert.match(android, /ACTION_REQUEST_SET_AUTOFILL_SERVICE/, "Android must offer a system Autofill service setup action");
 assert.ok(android.includes('setPackage("com.android.chrome")'), "Android must provide an explicit Chrome handoff for embedded portal fields");
 assert.match(android, /new\/individual PAN application option/, "PAN landing pages must explain that the actual application form must be opened first");
+assert.match(android, /connectTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
+assert.match(android, /readTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
 assert.match(android, /Some embedded fields are outside WebView access/, "Cross-origin embedded form limitations must have a usable fallback");
 
 
@@ -71,6 +73,9 @@ assert.equal(shouldBlockSensitiveClue("OTP"), true, "OTP must never be autofille
 
 // A failed mobile handoff must not strand Final Review or permanently lock Continue.
 assert.match(review, /function launchAndroidHandoff\(token, fallbackUrl\)/);
+assert.doesNotMatch(review, /Choose Form Fill Mitra in the official portal's Autofill suggestion|Choose Form Fill Mitra Autofill when Android offers it/, "In-app automatic filling must not be confused with Android suggestion selection");
+assert.match(review, /if \(!isAndroidPortalVerified\)[\s\S]*?Automatic filling will not be attempted/, "Unverified Android portals must stay on the manual route");
+assert.match(review, /if \(!androidVerified\)[\s\S]*?will not attempt automatic filling/, "Final Review must respect the backend's verified-only handoff gate");
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
 
