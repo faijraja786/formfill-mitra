@@ -802,8 +802,8 @@ loadForm();
 import { auth } from "./firebase-init.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { apiRequest } from "./api-client.js";
-// Revalidate the selected form for this exact device. Old localStorage entries
-// must not reopen a form that has since lost its Autofill verification.
+// Revalidate the selected form against the published catalogue. Autofill verification
+// controls the automatic handoff, not whether an applicant may prepare a manual application.
 onAuthStateChanged(auth, async user => {
     if (!user || !user.emailVerified || !selectedForm || !selectedForm.id) return;
     const coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
@@ -812,7 +812,7 @@ onAuthStateChanged(auth, async user => {
         const data = await apiRequest("/api/forms?device=" + device);
         const latest = (data.forms || []).find(form => String(form.id) === String(selectedForm.id));
         const sandboxAllowed = device === "android" && latest && latest.testOnly === true && String(latest.id) === "ffm-autofill-sandbox" && latest.portalSupport === "needs_testing";
-        if (!latest || (latest.autofillVerifiedForDevice !== true && !sandboxAllowed)) {
+        if (!latest || latest.status !== "published") {
             localStorage.removeItem("selectedForm");
             localStorage.removeItem("formName");
             location.replace("form-catalog.html?notice=autofill-unverified");
