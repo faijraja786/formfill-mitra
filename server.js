@@ -694,6 +694,10 @@ app.post("/api/profile/bootstrap", requireUser, async (req, res) => {
         const refreshed = await ref.get();
         return res.json({ profile: { id: req.user.uid, ...refreshed.data() } });
       }
+      // Ensure the public catalogue exists for regular users too. Seeding only
+      // during the administrator's login left newly deployed system forms absent
+      // until the admin happened to sign in again.
+      await seedBiharRtpsForms();
       return res.json({ profile: { id: req.user.uid, ...oldProfile } });
     }
     const requested = clean(req.body && req.body.role).toLowerCase();
@@ -705,7 +709,8 @@ app.post("/api/profile/bootstrap", requireUser, async (req, res) => {
     };
     await ref.create(profile);
     await writeAudit({ ...req.user, role }, "account.created", "profile", req.user.uid);
-    if (role === "admin") await seedBiharRtpsForms();
+    // Initialize system catalogue for the first applicant as well as the admin.
+    await seedBiharRtpsForms();
     return res.status(201).json({ profile: { id: req.user.uid, ...profile } });
   } catch (error) {
     console.error("Profile bootstrap failed:", error.message);
