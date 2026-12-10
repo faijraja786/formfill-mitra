@@ -393,3 +393,10 @@ html body .drawer-nav a:hover,html body .drawer-nav button:hover{background:#E8F
 html body .admin-drawer .drawer-close{background:#071B43!important;color:#fff!important}
 html body .admin-drawer .drawer-close *{color:#fff!important;-webkit-text-fill-color:#fff!important}
 @media(max-width:560px){html body .ffm-admin-brand img{width:150px!important;height:48px!important}html body .ffm-admin-header{gap:8px!important;padding:8px 10px!important}html body .ffm-admin-header .admin-name{font-size:11px!important}html body .ffm-admin-header .menu-toggle{width:40px!important;height:40px!important}}
+
+
+/* Dashboard and account-entry logo lockups */
+html body .ffm-app-header .ffm-dashboard-brand{display:flex!important;align-items:center!important;justify-content:flex-start!important;min-width:0!important;max-width:min(54vw,260px)!important}
+html body .ffm-app-header .ffm-dashboard-brand img{display:block!important;width:clamp(150px,22vw,225px)!important;height:58px!important;object-fit:contain!important;object-position:left center!important}
+html body.ffm-auth-page .auth-brand img{max-width:290px!important;max-height:78px!important}
+@media(max-width:560px){html body .ffm-app-header .ffm-dashboard-brand{max-width:48vw!important}html body .ffm-app-header .ffm-dashboard-brand img{width:clamp(130px,43vw,180px)!important;height:48px!important}}
