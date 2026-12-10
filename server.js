@@ -522,6 +522,33 @@ async function seedBiharRtpsForms() {
       ]
     },
     {
+      id: "ffm-autofill-sandbox",
+      name: "TEST ONLY — Autofill Demo",
+      category: "Autofill Test",
+      description: "A controlled Form Fill Mitra test page. Use fictional sample values only. This is not a government service and does not submit an application.",
+      officialLink: "https://form-fill-mitra.web.app/autofill-test.html",
+      portalEntryUrl: "https://form-fill-mitra.web.app/autofill-test.html",
+      approvedRedirectDomains: ["form-fill-mitra.web.app"],
+      portalSupport: "needs_testing",
+      compatibilityNotes: "Sandbox fixture only. Device verification must be recorded separately; this entry is never presented as a verified government portal.",
+      testOnly: true,
+      documents: [],
+      fields: [
+        { key: "full_name", label: "Applicant Full Name", type: "text", required: true },
+        { key: "father_name", label: "Father Name", type: "text", required: false },
+        { key: "mobile", label: "Mobile Number", type: "tel", required: false },
+        { key: "email", label: "Email Address", type: "email", required: false },
+        { key: "dob", label: "Date of Birth", type: "date", required: false },
+        { key: "gender", label: "Gender", type: "select", required: false },
+        { key: "state", label: "State", type: "select", required: false },
+        { key: "district", label: "District", type: "text", required: false },
+        { key: "occupation", label: "Occupation", type: "text", required: false },
+        { key: "pincode", label: "PIN Code", type: "text", required: false },
+        { key: "address", label: "Full Address", type: "textarea", required: false },
+        { key: "notes", label: "Additional Notes", type: "textarea", required: false }
+      ]
+    },
+    {
       id: "learner-driving-licence-preparation",
       name: "Learner / Driving Licence Preparation",
       category: "State Government",
@@ -834,17 +861,33 @@ function isAutofillVerifiedForDevice(form, device) {
   return false;
 }
 
+function isAutofillSandboxForm(form) {
+  return Boolean(form && form.testOnly === true &&
+    clean(form.id) === "ffm-autofill-sandbox" &&
+    clean(form.officialLink) === "https://form-fill-mitra.web.app/autofill-test.html" &&
+    clean(form.portalEntryUrl) === "https://form-fill-mitra.web.app/autofill-test.html" &&
+    clean(form.portalSupport).toLowerCase() === "needs_testing");
+}
+
 app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
   try {
     const allForms = await getCachedForms();
     const device = clean(req.query.device).toLowerCase() || "any";
     const forms = allForms
       .filter(form => req.profile.role === "admin" || (
-        form.status === "published" && isAutofillVerifiedForDevice(form, device)
+        form.status === "published" && (
+          isAutofillVerifiedForDevice(form, device) ||
+          (device === "android" && isAutofillSandboxForm(form))
+        )
       ))
       .map(form => req.profile.role === "admin"
         ? form
-        : { ...form, autofillVerifiedForDevice: true, requestedDevice: device })
+        : {
+            ...form,
+            autofillVerifiedForDevice: !isAutofillSandboxForm(form),
+            autofillTestOnly: isAutofillSandboxForm(form),
+            requestedDevice: device
+          })
       .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
     return res.json({ forms });
   } catch (error) {
@@ -2433,7 +2476,7 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
       return fail(res, 404, "This form is no longer published. Refresh Browse Forms and try again.");
     }
     const form = formSnapshot.data() || {};
-    if (!isAutofillVerifiedForDevice(form, "android")) {
+    if (!isAutofillVerifiedForDevice(form, "android") && !isAutofillSandboxForm(form)) {
       return fail(res, 403, "Android Autofill is not verified for this form. It has been removed from the applicant catalogue.");
     }
     const trustedUrls = [
