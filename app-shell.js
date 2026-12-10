@@ -164,7 +164,23 @@ async function loadAccountSummary(account, user, isAdmin) {
     pageTitle.querySelectorAll(".logo,.brand,button,a,.logout-btn,.profile-name,.user-name").forEach(node => node.remove());
     pageTitle.querySelectorAll("strong").forEach(node => { if (/formfill\s*mitra/i.test(node.textContent || "")) node.remove(); });
     pageTitle.querySelectorAll("h1,h2").forEach(node => { if (/formfill\s*mitra/i.test(node.textContent || "")) node.remove(); });
-    if (!pageTitle.textContent.trim()) pageTitle.textContent = document.title.replace(/formfill\s*mitra/ig, "").replace(/[|–—-]/g, " ").trim() || "Workspace";
+    const currentTitle = pageTitle.textContent.trim() || document.title.replace(/formfill\s*mitra/ig, "").replace(/[|–—-]/g, " ").trim() || "Workspace";
+    pageTitle.replaceChildren();
+    const brand = document.createElement("a");
+    brand.className = "ffm-shell-brand";
+    brand.href = "/";
+    brand.setAttribute("aria-label", "Form Fill Mitra home");
+    const brandImage = document.createElement("img");
+    brandImage.src = "/assets/form-fill-mitra-logo.svg";
+    brandImage.alt = "Form Fill Mitra";
+    brand.appendChild(brandImage);
+    const brandText = document.createElement("span");
+    brandText.textContent = "Form Fill Mitra";
+    brand.appendChild(brandText);
+    const titleNode = document.createElement("span");
+    titleNode.className = "ffm-shell-current-title";
+    titleNode.textContent = currentTitle;
+    pageTitle.append(brand, titleNode);
 
     const toggle = document.createElement("button");
     toggle.className = "ffm-shell-toggle";
@@ -259,10 +275,16 @@ async function loadAccountSummary(account, user, isAdmin) {
     const style = document.createElement("style");
     style.textContent = `
       .ffm-shell-header{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;align-items:center!important;gap:16px!important;min-height:68px!important;padding:10px clamp(14px,4vw,36px)!important;background:#EEF8FF!important;border-bottom:1px solid #78E3FD!important;box-shadow:none!important}
+      .ffm-shell-page-title{display:flex!important;align-items:center!important;gap:clamp(10px,2vw,22px)!important;min-width:0}
+      .ffm-shell-brand{display:flex!important;align-items:center!important;gap:9px!important;flex:0 0 auto!important;color:#071B43!important;text-decoration:none!important;font-weight:850!important;white-space:nowrap!important}
+      .ffm-shell-brand img{display:block!important;width:48px!important;height:48px!important;object-fit:contain!important}
+      .ffm-shell-brand span{font-size:14px!important;color:#071B43!important}
+      .ffm-shell-current-title{min-width:0!important;color:#071B43!important;font-size:14px!important;font-weight:700!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .ffm-shell-page-title h1,.ffm-shell-page-title h2{display:none!important}
       .ffm-shell-toggle{grid-column:1;grid-row:1;width:42px;height:42px;border:1px solid #000;border-radius:50%;background:#000;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
       .ffm-menu-bars{display:flex;flex-direction:column;gap:6px;width:19px}.ffm-menu-bars i{display:block;width:19px;height:2px;border-radius:2px;background:#fff}
       .ffm-shell-page-title{grid-column:2;grid-row:1;min-width:0}.ffm-shell-page-title h1,.ffm-shell-page-title h2{margin:0;color:#000!important}.ffm-shell-page-title p{margin:0;color:#000!important;font-size:13px}
-      .ffm-shell-brand,.ffm-header-logout{display:none!important}
+      .ffm-header-logout{display:none!important}
       .ffm-shell-backdrop{position:fixed;z-index:90;inset:0;background:rgba(209,245,255,.92);opacity:0;visibility:hidden;transition:opacity .18s ease}
       .ffm-shell-backdrop.open{opacity:1;visibility:visible}
       .ffm-shell-drawer{position:fixed;z-index:91;inset:0 auto 0 0;width:min(330px,90vw);padding:18px;background:#EEF8FF!important;color:#000!important;border-right:1px solid #78E3FD;box-shadow:none;transform:translateX(-105%);transition:transform .2s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
@@ -283,7 +305,7 @@ async function loadAccountSummary(account, user, isAdmin) {
       .ffm-shell-account-docs{display:block;margin-top:7px;padding:10px;border:0;border-radius:0;background:transparent;color:#000!important;text-decoration:underline;text-decoration-color:#34F6F2;text-underline-offset:4px;font-size:13px;font-weight:750}
       .ffm-shell-bottom{margin-top:auto;border-top:1px solid #78E3FD;padding-top:14px}
       .ffm-shell-bottom button{width:100%;padding:11px;border:1px solid #000;border-radius:10px;background:#000;color:#fff;font-weight:750;text-align:left;cursor:pointer}
-      @media(max-width:640px){.ffm-shell-header{grid-template-columns:42px minmax(0,1fr)!important;min-height:62px!important;padding:9px 13px!important}.ffm-shell-toggle{width:40px;height:40px}.ffm-shell-page-title h1{font-size:17px}}
+      @media(max-width:640px){.ffm-shell-header{grid-template-columns:42px minmax(0,1fr)!important;min-height:62px!important;padding:9px 13px!important}.ffm-shell-toggle{width:40px;height:40px}.ffm-shell-brand img{width:40px!important;height:40px!important}.ffm-shell-brand span{font-size:12px!important}.ffm-shell-current-title{font-size:12px!important}}
     `;
     document.head.appendChild(style);
     document.body.dataset.ffmShell = "ready";
