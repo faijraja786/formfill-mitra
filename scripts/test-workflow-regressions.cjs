@@ -87,7 +87,7 @@ assert.ok(adminPanel.includes("async function scanPortalForAutofill()"), "Admin 
 assert.match(adminPanel, /\/api\/admin\/forms\/scan-url/, "Admin portal scan must use the secured backend scanner");
 assert.ok(adminPanel.includes("portalVerification:testDevice?{device:testDevice,testedFields,testNotes:portalSupportNote}:undefined"), "Admin must submit device-specific test evidence");
 assert.ok(adminPanel.includes("scannedPortalData||((editingIndex>=0)"), "A verified status must require a stored portal scan");
-assert.match(adminPanel, /Not tested — keep hidden from applicants/, "Untested forms must remain hidden by default");
+assert.match(adminPanel, /Not tested — manual continuation only/, "Untested forms must be clearly labelled for manual continuation");
 
 assert.match(server, /scan\.status !== "scanned" \|\| scan\.urlHash !== expectedHash/);
 assert.doesNotMatch(server, /Number\(scan\.fieldCount\) > 0|Number\(nextData\.portalScan\.fieldCount\) > 0/, "Static HTML field counts must not block a form after a successful real device Autofill test");
