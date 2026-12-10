@@ -811,7 +811,8 @@ onAuthStateChanged(auth, async user => {
     try {
         const data = await apiRequest("/api/forms?device=" + device);
         const latest = (data.forms || []).find(form => String(form.id) === String(selectedForm.id));
-        if (!latest || latest.autofillVerifiedForDevice !== true) {
+        const sandboxAllowed = device === "android" && latest && latest.testOnly === true && String(latest.id) === "ffm-autofill-sandbox" && latest.portalSupport === "needs_testing";
+        if (!latest || (latest.autofillVerifiedForDevice !== true && !sandboxAllowed)) {
             localStorage.removeItem("selectedForm");
             localStorage.removeItem("formName");
             location.replace("form-catalog.html?notice=autofill-unverified");
