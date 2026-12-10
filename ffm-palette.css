@@ -374,3 +374,22 @@ html body.ffm-auth-page .message{display:none;margin-top:15px!important;padding:
 html body.ffm-auth-page .message.error{background:#D1F5FF!important;color:#000000!important;-webkit-text-fill-color:#000000!important}
 html body.ffm-auth-page button:disabled{opacity:.62!important}
 @media(max-width:480px){html body.ffm-auth-page{padding:14px!important}html body.ffm-auth-page .card{padding:22px 18px!important;border-radius:20px!important}}
+
+
+/* Form Fill Mitra logo and readable admin chrome */
+html body :is(.ffm-admin-header,.admin-drawer,.drawer-heading){background:#F7FAFF!important;color:#071B43!important}
+html body .ffm-admin-header{display:flex!important;align-items:center!important;gap:16px!important;min-height:76px!important;padding:10px clamp(12px,3vw,26px)!important;border-bottom:1px solid #D7E4F6!important;box-shadow:0 5px 20px rgba(7,27,67,.07)!important}
+html body .ffm-admin-header .admin-info{margin-left:auto!important;order:2!important}
+html body .ffm-admin-header .admin-name,html body .ffm-admin-header .admin-name strong{color:#071B43!important;-webkit-text-fill-color:#071B43!important;font-weight:700!important}
+html body .ffm-admin-header .ffm-admin-brand{order:3!important;display:flex!important;align-items:center!important;margin-left:8px!important}
+html body .ffm-admin-brand img{display:block!important;width:210px!important;height:58px!important;object-fit:contain!important}
+html body .ffm-admin-header .menu-toggle{order:1!important;background:#071B43!important;color:#fff!important;border-color:#071B43!important}
+html body .ffm-admin-header .menu-toggle *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .ffm-admin-drawer-brand{display:flex!important;align-items:center!important;max-width:230px!important}
+html body .ffm-admin-drawer-brand img{width:205px!important;height:58px!important;object-fit:contain!important}
+html body .drawer-heading{gap:12px!important;border-bottom:1px solid #D7E4F6!important}
+html body .drawer-nav a,html body .drawer-nav button,html body .drawer-nav a span{color:#071B43!important;-webkit-text-fill-color:#071B43!important;background:#F7FAFF!important}
+html body .drawer-nav a:hover,html body .drawer-nav button:hover{background:#E8F1FF!important;color:#071B43!important}
+html body .admin-drawer .drawer-close{background:#071B43!important;color:#fff!important}
+html body .admin-drawer .drawer-close *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+@media(max-width:560px){html body .ffm-admin-brand img{width:150px!important;height:48px!important}html body .ffm-admin-header{gap:8px!important;padding:8px 10px!important}html body .ffm-admin-header .admin-name{font-size:11px!important}html body .ffm-admin-header .menu-toggle{width:40px!important;height:40px!important}}
