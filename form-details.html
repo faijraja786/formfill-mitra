@@ -811,7 +811,6 @@ onAuthStateChanged(auth, async user => {
     try {
         const data = await apiRequest("/api/forms?device=" + device);
         const latest = (data.forms || []).find(form => String(form.id) === String(selectedForm.id));
-        const sandboxAllowed = device === "android" && latest && latest.testOnly === true && String(latest.id) === "ffm-autofill-sandbox" && latest.portalSupport === "needs_testing";
         if (!latest || latest.status !== "published") {
             localStorage.removeItem("selectedForm");
             localStorage.removeItem("formName");
