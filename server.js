@@ -570,6 +570,84 @@ async function seedBiharRtpsForms() {
       ]
     }
   ];
+
+  // Official Bihar RTPS lists these certificate services at Sub-Division / District level.
+  // The live portal uses session-bound pages, so these entries deliberately open the
+  // official ServicePlus portal and remain manual-only until each exact route + field map
+  // is tested on the real portal. Never infer a serviceId from an unrelated session URL.
+  const higherLevelServices = [
+    { id: "residence", title: "Residential Certificate", details: [
+      { key: "residence_since", label: "Since when have you lived at this address?", type: "text", required: true, options: [] },
+      { key: "residence_proof_type", label: "Available Residence Proof", type: "text", required: false, options: [] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "address_proof", label: "Residence / Address Supporting Record (if requested)", required: false },
+      { key: "photograph", label: "Recent Photograph (if requested)", required: false }
+    ]},
+    { id: "caste", title: "Caste Certificate", details: [
+      { key: "caste_community", label: "Caste / Community Name (as recorded)", type: "text", required: true, options: [] },
+      { key: "category", label: "Category", type: "select", required: true, options: ["BC", "EBC", "SC", "ST", "Other / As per official list"] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "caste_record", label: "Caste / Community Supporting Record (if requested)", required: false },
+      { key: "photograph", label: "Recent Photograph (if requested)", required: false }
+    ]},
+    { id: "income", title: "Income Certificate", details: incomeSpecificFields, documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "income_record", label: "Income Supporting Record (if requested)", required: false },
+      { key: "self_declaration", label: "Self-Declaration (if requested)", required: false }
+    ]},
+    { id: "bc-ebc-ncl", title: "BC / EBC (NCL) Certificate", details: [
+      { key: "caste_community", label: "Caste / Community Name (as recorded)", type: "text", required: true, options: [] },
+      { key: "category", label: "Category", type: "select", required: true, options: ["BC", "EBC"] },
+      { key: "annual_family_income", label: "Annual Family Income (if required)", type: "number", required: false, options: [] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "caste_record", label: "Caste / Community Supporting Record (if requested)", required: false },
+      { key: "income_record", label: "Income Supporting Record (if requested)", required: false }
+    ]},
+    { id: "obc-ncl", title: "OBC (NCL) Certificate", details: [
+      { key: "caste_community", label: "Caste / Community Name (as recorded)", type: "text", required: true, options: [] },
+      { key: "annual_family_income", label: "Annual Family Income (if required)", type: "number", required: false, options: [] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "caste_record", label: "Caste / Community Supporting Record (if requested)", required: false },
+      { key: "income_record", label: "Income Supporting Record (if requested)", required: false }
+    ]},
+    { id: "ews", title: "EWS Certificate", details: [
+      { key: "annual_family_income", label: "Annual Family Income", type: "number", required: true, options: [] },
+      { key: "property_details", label: "Family Property / Asset Details (as requested)", type: "textarea", required: false, options: [] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "income_record", label: "Income Supporting Record (if requested)", required: false },
+      { key: "asset_record", label: "Property / Asset Supporting Record (if requested)", required: false }
+    ]}
+  ];
+  for (const service of higherLevelServices) {
+    for (const level of ["Sub-Division", "District"]) {
+      const isDistrict = level === "District";
+      const id = "bihar-" + service.id + "-certificate-" + level.toLowerCase().replace(/[^a-z]+/g, "-");
+      definitions.push({
+        id,
+        name: "Bihar " + service.title + " — " + level + " Level",
+        category: "Bihar RTPS",
+        description: "Guided preparation for the " + service.title + " at " + level + " level. Bihar ServicePlus states that higher-level applications use the corresponding previous-level application reference and applicant details. Confirm the current portal route and document checklist before continuing.",
+        officialLink: "https://serviceonline.bihar.gov.in/",
+        portalSupport: "manual_only",
+        compatibilityNotes: "Official service family is listed by Bihar ServicePlus. Exact session-bound route and live field mapping are not verified; continue manually on the official portal. CAPTCHA, OTP, payment, Aadhaar authentication and final submission remain manual.",
+        documents: service.documents,
+        fields: [
+          ...sharedFields,
+          { key: "previous_application_reference", label: isDistrict ? "Previous Sub-Division / eligible application reference number" : "Previous Circle / Block application reference number", type: "text", required: true, options: [] },
+          { key: "previous_applicant_name", label: "Applicant Name on Previous Application", type: "text", required: true, options: [] },
+          { key: "previous_application_token", label: "Previous Application Token Number (if issued)", type: "text", required: false, options: [] },
+          ...service.details
+        ],
+        systemSeed: "bihar-rtps-higher-level-v1"
+      });
+    }
+  }
+
   for (const form of definitions) {
     const ref = db.collection("forms").doc(form.id);
     const existing = await ref.get();
