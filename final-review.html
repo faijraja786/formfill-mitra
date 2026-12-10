@@ -1388,7 +1388,8 @@ async function completeReview(){
             // incorrectly asked to connect an extension they cannot use here.
             const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
             if (touchDevice && /Android/i.test(navigator.userAgent)) {
-                const androidVerified = ["verified_android", "verified_both"].includes(selectedPortalSupport);
+                const androidVerified = selectedForm.autofillVerifiedForDevice === true &&
+                    ["verified_android", "verified_both"].includes(selectedPortalSupport);
                 const sandboxTest = Boolean(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox");
                 // The only unverified exception is the fixed same-origin sandbox test page.
                 // Real government and third-party portals still require an actual device verification.
@@ -1420,19 +1421,19 @@ async function completeReview(){
             }
 
             const support = selectedForm.portalSupport || "needs_testing";
-            if (support === "manual_only") {
-                const proceed = await askPortalContinue("This portal is configured for manual assistance. Form Fill Mitra cannot autofill it. Open the official portal and use the reviewed details?");
+            const desktopVerified = selectedForm.autofillVerifiedForDevice === true &&
+                ["verified_extension", "verified_both"].includes(support);
+            if (!desktopVerified) {
+                const proceed = await askPortalContinue(
+                    "Autofill is not verified for this device and portal. Form Fill Mitra will not send an automatic-fill request. Open the official portal and complete the remaining fields manually?"
+                );
                 if (!proceed) return;
             } else {
                 const handoff = await handoffToAutofillExtension(portal);
                 if (handoff !== "stored") {
-                    const reason = support === "verified_extension"
-                        ? "The Form Fill Mitra extension is not connected."
-                        : "This portal's autofill has not been verified yet, and the extension is not connected.";
-                    const proceed = await askPortalContinue(reason + " Open the official portal without automatic filling?");
-                    if (!proceed) return;
-                } else if (support !== "verified_extension") {
-                    const proceed = await askPortalContinue("Autofill will be attempted by the extension, but this portal has not been verified. Review every field carefully. Continue to the official portal?");
+                    const proceed = await askPortalContinue(
+                        "The Form Fill Mitra desktop extension is not connected. Open the official portal and continue manually?"
+                    );
                     if (!proceed) return;
                 }
             }
