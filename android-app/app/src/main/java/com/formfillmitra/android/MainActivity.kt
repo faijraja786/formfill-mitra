@@ -86,8 +86,8 @@ class MainActivity : Activity() {
                 connection = (endpoint.openConnection() as HttpsURLConnection).apply {
                     requestMethod = "POST"
                     doOutput = true
-                    connectTimeout = 12000
-                    readTimeout = 12000
+                    connectTimeout = 45000
+                    readTimeout = 45000
                     setRequestProperty("Accept", "application/json")
                     setRequestProperty("Content-Type", "application/json")
                     setRequestProperty("Cache-Control", "no-store")
