@@ -1192,10 +1192,8 @@ async function completeReview(){
         : isTouchDevice
             ? false
             : ["verified_extension", "verified_both"].includes(selectedPortalSupport);
-    if(!verifiedForThisDevice){
-        showStatus("This form is not available because Autofill has not been verified for this device. Return to Browse Forms and choose a verified service.", "error");
-        return;
-    }
+    // Unverified published forms may still be prepared and continued manually.
+    // The Android/extension automatic handoff remains gated by verifiedForThisDevice.
 
     // Process only files that the applicant actually selected and that still
     // exist as Blobs in local IndexedDB. Stale metadata is silently ignored.
@@ -1237,8 +1235,8 @@ async function completeReview(){
         const supportedForms = await apiRequest("/api/forms?device=" + device);
         const verifiedForm = (supportedForms.forms || []).find(form => String(form.id) === String(selectedForm && selectedForm.id));
         const sandboxTestAllowed = Boolean(device === "android" && verifiedForm && verifiedForm.autofillTestOnly === true && verifiedForm.testOnly === true && verifiedForm.id === "ffm-autofill-sandbox");
-        if (!verifiedForm || (verifiedForm.autofillVerifiedForDevice !== true && !sandboxTestAllowed)) {
-            throw new Error("This form's Autofill is not verified for your device. It has been removed from Browse Forms; please choose a verified service.");
+        if (!verifiedForm || verifiedForm.status !== "published") {
+            throw new Error("This form is no longer published. Refresh Browse Forms and try again.");
         }
         selectedForm = verifiedForm;
         localStorage.setItem("selectedForm", JSON.stringify(verifiedForm));
