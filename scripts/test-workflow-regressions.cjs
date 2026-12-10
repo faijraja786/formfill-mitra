@@ -80,7 +80,7 @@ assert.match(review, /if \(!androidVerified && !sandboxTest\)[\s\S]*?will not at
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
 
-// Unsupported or unverified forms must never appear in applicant catalogues or launch a handoff.
+// Unverified forms may appear for guided manual preparation, but must never launch automatic Autofill.
 assert.ok(server.includes("function isAutofillVerifiedForDevice(form, device)"));
 const adminPanel = read("admin-panel.html");
 assert.ok(adminPanel.includes("async function scanPortalForAutofill()"), "Admin must be able to scan the exact official application URL");
@@ -96,15 +96,15 @@ assert.match(server, /form\.status === "published" && \([\s\S]*?isAutofillVerifi
 assert.match(server, /function isAutofillSandboxForm\(form\)/, "Only the fixed test fixture may bypass portal verification");
 assert.match(server, /isAutofillVerifiedForDevice\(form, "android"\)/, "Android handoffs must require a verified Android portal");
 assert.match(server, /!isAutofillVerifiedForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android"\) && !isAutofillSandboxForm\(formSnapshot\.data\(\) \|\| \{\}\)/, "One-time token exchange must recheck Android verification or the fixed sandbox fixture");
-assert.match(catalog, /No verified Autofill forms are currently available/);
-assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"&&\(f\.testOnly===true&&device==="android"/);
-assert.doesNotMatch(catalog, /Prepare & continue manually/, "Manual-only forms must not have a user-facing launch option");
+assert.match(catalog, /No published forms are currently available/);
+assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"\)/, "All published forms, including manual-only forms, must be listed");
+assert.match(catalog, /Start guided application/, "Manual-only forms must have a guided preparation path");
 assert.match(details, /apiRequest\("\/api\/forms\?device=" \+ device\)/, "Document upload must revalidate support for the current device");
 assert.match(details, /autofill-unverified/, "Stale unsupported form selections must return to the filtered catalogue");
 assert.match(review, /supportedForms = await apiRequest\("\/api\/forms\?device=" \+ device\)/);
 assert.match(review, /This form's Autofill is not verified for your device/);
 
-// Manual-only forms may publish in admin records but remain hidden from applicants.
+// Manual-only forms may publish in admin records and appear with manual continuation status.
 
 assert.match(server, /status === "published" && clean\(body\.portalSupport\) !== "manual_only"/);
 assert.match(server, /updates\.status === "published" && clean\(\{ \.\.\.existingFormData, \.\.\.updates \}\.portalSupport\) !== "manual_only"/);
