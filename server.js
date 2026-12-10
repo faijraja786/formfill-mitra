@@ -2553,7 +2553,7 @@ app.post("/api/mobile-handoffs/exchange", async (req, res) => {
     const formId = clean(payload.formId);
     const formSnapshot = formId ? await db.collection("forms").doc(formId).get() : null;
     if (!formSnapshot || !formSnapshot.exists || formSnapshot.data()?.status !== "published" ||
-        !isAutofillVerifiedForDevice(formSnapshot.data() || {}, "android")) {
+        (!isAutofillVerifiedForDevice(formSnapshot.data() || {}, "android") && !isAutofillSandboxForm(formSnapshot.data() || {}))) {
       return fail(res, 403, "Android Autofill verification for this form is no longer active. Return to Browse Forms.");
     }
     return res.json({ payload });
