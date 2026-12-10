@@ -523,9 +523,29 @@ textarea{
 <style id="admin-dashboard-view">#formBuilderPanel,#configuredFormsPanel,#subscriptionPanel,#securityPanel{display:none!important}</style>
 <style>.ffm-admin-header{display:grid!important;grid-template-columns:48px 1fr auto!important;align-items:center!important}.ffm-admin-header>.menu-toggle{grid-column:1;grid-row:1}.ffm-admin-header>.admin-info{grid-column:2;justify-self:center}.ffm-admin-header>.logo{grid-column:3;justify-self:end}@media(max-width:700px){.ffm-admin-header{grid-template-columns:44px 1fr auto!important}.ffm-admin-header .admin-name{font-size:11px}}</style><link rel="stylesheet" href="/professional-ui.css?v=no-green-logout-20261206-2">
 <link rel="stylesheet" href="/ffm-palette.css?v=coolors-34f6f2-20261206-3">
+<style id="ffm-admin-light-override">
+/* Admin dashboard — accessible light theme; remove dark/black surfaces */
+body.ffm-admin-light-page{background:#F4F6FC!important;color:#24324B!important;color-scheme:light!important}
+body.ffm-admin-light-page :is(h1,h2,h3,h4,h5,h6,p,small,label,span,strong,td,th,.muted,.description,.admin-name,.stat-title,.nav-title,.form-name,.meta,.documents-list,.fields-list,.builder-title){color:#24324B!important;-webkit-text-fill-color:#24324B!important}
+body.ffm-admin-light-page :is(header,.topbar,.ffm-admin-header,.container,.panel,.stat,.nav-card,.form-card,.builder-item,.doc-item,.subscription,.admin-drawer,.drawer-heading,.drawer-bottom,.notice,.empty,.builder-empty){background-color:#FFFFFF!important;background-image:none!important;color:#24324B!important;border-color:#E0E6F0!important;box-shadow:0 5px 18px rgba(35,53,85,.06)!important}
+body.ffm-admin-light-page .ffm-admin-header{background:#FFFFFF!important}
+body.ffm-admin-light-page .admin-drawer{background:#FFFFFF!important}
+body.ffm-admin-light-page .drawer-nav a,body.ffm-admin-light-page .drawer-nav button{background:#F5F7FC!important;color:#34445E!important}
+body.ffm-admin-light-page .drawer-nav a:hover,body.ffm-admin-light-page .drawer-nav button:hover{background:#E9EDFF!important;color:#4338CA!important}
+body.ffm-admin-light-page :is(input,select,textarea){background:#FFFFFF!important;color:#24324B!important;border:1px solid #CBD5E1!important;box-shadow:none!important}
+body.ffm-admin-light-page :is(input,select,textarea)::placeholder{color:#8491A5!important}
+body.ffm-admin-light-page :is(button,.btn,.menu-toggle,.drawer-close){background:#4F46E5!important;color:#FFFFFF!important;border-color:#4F46E5!important}
+body.ffm-admin-light-page :is(.btn-secondary,.secondary,.back-arrow-btn){background:#EEF0FF!important;color:#3730A3!important;border-color:#D8D9FF!important}
+body.ffm-admin-light-page :is(.btn-danger,.btn-delete,.logout-btn,.drawer-logout){background:#FFF0F0!important;color:#B42318!important;border-color:#F5CACA!important}
+body.ffm-admin-light-page :is(.btn-success,.btn-open,.status-on){background:#E8F7EF!important;color:#176B45!important;border-color:#BFE8D0!important}
+body.ffm-admin-light-page :is(a,a:visited){color:#4338CA!important}
+body.ffm-admin-light-page .ffm-admin-brand img,body.ffm-admin-light-page .ffm-admin-drawer-brand img{background:transparent!important}
+body.ffm-admin-light-page .ffm-admin-header .admin-info{background:transparent!important;box-shadow:none!important}
+body.ffm-admin-light-page .ffm-admin-header .menu-toggle{background:#4F46E5!important;color:#fff!important}
+</style>
 </head>
 
-<body>
+<body class="ffm-admin-light-page">
 
 <header class="topbar ffm-admin-header"><button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false">☰</button><div class="admin-info"><div class="admin-name">Admin: <strong id="adminUser">Admin</strong></div></div><a class="ffm-admin-brand" href="/" aria-label="Form Fill Mitra home"><img src="/assets/form-fill-mitra-logo.svg" alt="Form Fill Mitra"></a></header>
 
