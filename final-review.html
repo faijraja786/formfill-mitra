@@ -928,7 +928,8 @@ function loadPortal(){
     `;
     const androidButton = document.getElementById("sendToAndroidApp");
     const isAndroidDevice = /Android/i.test(navigator.userAgent);
-    const isAndroidPortalVerified = ["verified_android", "verified_both"].includes(selectedForm && selectedForm.portalSupport);
+    const isAndroidSandboxTest = !!(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox" && selectedForm.portalSupport === "needs_testing");
+    const isAndroidPortalVerified = ["verified_android", "verified_both"].includes(selectedForm && selectedForm.portalSupport) || isAndroidSandboxTest;
     if (androidButton && isAndroidDevice) {
         androidButton.style.display = "inline-flex";
         androidButton.textContent = isAndroidPortalVerified
