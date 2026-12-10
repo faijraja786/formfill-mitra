@@ -882,6 +882,7 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
       .filter(form => req.profile.role === "admin" || (
         form.status === "published" && (
           isAutofillVerifiedForDevice(form, device) ||
+          ["manual_only", "needs_testing"].includes(clean(form.portalSupport).toLowerCase()) ||
           (device === "android" && isAutofillSandboxForm(form))
         )
       ))
@@ -889,7 +890,8 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
         ? form
         : {
             ...form,
-            autofillVerifiedForDevice: !isAutofillSandboxForm(form),
+            autofillVerifiedForDevice: isAutofillVerifiedForDevice(form, device),
+            manualContinuationAvailable: ["manual_only", "needs_testing"].includes(clean(form.portalSupport).toLowerCase()),
             autofillTestOnly: isAutofillSandboxForm(form),
             requestedDevice: device
           })
