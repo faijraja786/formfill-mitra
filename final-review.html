@@ -1183,17 +1183,9 @@ async function completeReview(){
         return;
     }
 
-    const isTouchDevice = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-    const isAndroidAutofillDevice = isTouchDevice && /Android/i.test(navigator.userAgent);
-    const selectedPortalSupport = selectedForm && selectedForm.portalSupport || "needs_testing";
-    const isSandboxAutofillTest = Boolean(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox");
-    const verifiedForThisDevice = isAndroidAutofillDevice
-        ? (isSandboxAutofillTest || ["verified_android", "verified_both"].includes(selectedPortalSupport))
-        : isTouchDevice
-            ? false
-            : ["verified_extension", "verified_both"].includes(selectedPortalSupport);
-    // Unverified published forms may still be prepared and continued manually.
-    // The Android/extension automatic handoff remains gated by verifiedForThisDevice.
+    // Unverified published forms may be prepared and continued manually.
+    // Automatic handoff remains gated by the per-device portal verification checks.
+
 
     // Process only files that the applicant actually selected and that still
     // exist as Blobs in local IndexedDB. Stale metadata is silently ignored.
@@ -1234,7 +1226,6 @@ async function completeReview(){
             : (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ? "unsupported" : "desktop";
         const supportedForms = await apiRequest("/api/forms?device=" + device);
         const verifiedForm = (supportedForms.forms || []).find(form => String(form.id) === String(selectedForm && selectedForm.id));
-        const sandboxTestAllowed = Boolean(device === "android" && verifiedForm && verifiedForm.autofillTestOnly === true && verifiedForm.testOnly === true && verifiedForm.id === "ffm-autofill-sandbox");
         if (!verifiedForm || verifiedForm.status !== "published") {
             throw new Error("This form is no longer published. Refresh Browse Forms and try again.");
         }
