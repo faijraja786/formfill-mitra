@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f4f6f8">
+<title>Form Fill Mitra — Autofill Test Page</title>
+<style>
+:root{color-scheme:light;--ink:#182230;--muted:#657184;--line:#d8dee7;--surface:#fff;--bg:#f4f6f8;--accent:#176b62}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(760px,calc(100% - 28px));margin:32px auto;padding:26px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px #1720330d}
+h1{font-size:24px;margin:0 0 8px}.intro{color:var(--muted);margin:0 0 18px}
+.notice{padding:12px 14px;background:#edf7f4;border:1px solid #c8e4dc;border-radius:10px;margin:18px 0;color:#174d45}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:6px}.wide{grid-column:1/-1}
+label{font-weight:650;font-size:13px}input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+textarea{min-height:90px;resize:vertical}.actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+button{border:1px solid var(--line);border-radius:8px;padding:10px 16px;background:#fff;color:var(--ink);font:650 14px system-ui;cursor:pointer}
+#result{color:var(--muted);font-size:13px;margin:14px 0 0}
+@media(max-width:560px){main{padding:18px;margin:14px auto}.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Autofill Compatibility Test</h1>
+  <p class="intro">A controlled, non-government test form for checking Form Fill Mitra on this device.</p>
+  <div class="notice"><strong>Test page only.</strong> Use fictional sample details. Nothing on this page is submitted, uploaded, or saved to a server. Do not enter Aadhaar, passwords, OTPs, payment details, or real personal information.</div>
+  <form id="autofill-test" autocomplete="on">
+    <div class="grid">
+      <div class="field"><label for="full_name">Applicant Full Name</label><input id="full_name" name="full_name" type="text" autocomplete="name"></div>
+      <div class="field"><label for="father_name">Father Name</label><input id="father_name" name="father_name" type="text"></div>
+      <div class="field"><label for="mobile">Mobile Number</label><input id="mobile" name="mobile" type="tel" autocomplete="tel"></div>
+      <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" autocomplete="email"></div>
+      <div class="field"><label for="dob">Date of Birth</label><input id="dob" name="dob" type="date" autocomplete="bday"></div>
+      <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+      <div class="field"><label for="state">State</label><select id="state" name="state"><option value="">Select</option><option>Bihar</option><option>Uttar Pradesh</option><option>Jharkhand</option><option>Delhi</option></select></div>
+      <div class="field"><label for="district">District</label><input id="district" name="district" type="text"></div>
+      <div class="field"><label for="occupation">Occupation</label><input id="occupation" name="occupation" type="text"></div>
+      <div class="field"><label for="pincode">PIN Code</label><input id="pincode" name="pincode" type="text" inputmode="numeric" autocomplete="postal-code"></div>
+      <div class="field wide"><label for="address">Full Address</label><textarea id="address" name="address" autocomplete="street-address"></textarea></div>
+      <div class="field wide"><label for="notes">Additional Notes</label><textarea id="notes" name="notes"></textarea></div>
+    </div>
+    <div class="actions">
+      <button type="button" id="clear-form">Clear test fields</button>
+      <button type="button" id="count-fields">Check visible fields</button>
+    </div>
+    <p id="result" role="status" aria-live="polite">No information is transmitted from this page.</p>
+  </form>
+</main>
+<script>
+(() => {
+  const form = document.getElementById("autofill-test");
+  const result = document.getElementById("result");
+  document.getElementById("clear-form").addEventListener("click", () => {
+    form.reset();
+    result.textContent = "Test fields cleared on this device.";
+  });
+  document.getElementById("count-fields").addEventListener("click", () => {
+    const count = [...form.querySelectorAll("input,select,textarea")].filter(el => !el.disabled && el.getClientRects().length).length;
+    result.textContent = count + " visible test fields detected. This page does not submit data.";
+  });
+  form.addEventListener("submit", event => event.preventDefault());
+})();
+</script>
+</body>
+</html>
