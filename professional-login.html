@@ -10,10 +10,11 @@ label{display:block;font-weight:600;font-size:14px;margin:16px 0 7px}input{width
 button{width:100%;padding:13px;border:0;border-radius:10px;background:#315efb;color:white;font-size:15px;font-weight:700;cursor:pointer;margin-top:18px}button:disabled{opacity:.6;cursor:wait}.google{background:#fff;color:#172033;border:1px solid #d0d5dd;margin-top:12px}
 .divider{text-align:center;color:#98a2b3;font-size:13px;margin:16px 0}.links{text-align:center;margin-top:20px;color:#667085;font-size:14px}.links a,.forgot{color:#315efb;text-decoration:none}.forgot{display:block;text-align:right;margin-top:10px;font-size:13px}
 .message{display:none;margin-top:16px;padding:12px;border-radius:9px;background:#eff6ff;color:#1d4ed8;font-size:13px;line-height:1.5}.message.error{background:#fff1f2;color:#be123c}.back{display:block;text-align:center;margin-top:20px;color:#667085;text-decoration:none;font-size:14px}
+ .auth-brand{display:flex;justify-content:center;align-items:center;margin:0 auto 12px;width:min(100%,300px)}.auth-brand img{display:block;width:100%;height:auto;max-height:78px;object-fit:contain}
 </style>
 <link rel="stylesheet" href="/professional-ui.css?v=midnight-20261205-1">
 <link rel="stylesheet" href="/ffm-palette.css?v=coolors-34f6f2-20261206-3">
-</head><body class="ffm-auth-page"><main class="card"><div class="logo">FormFill <span>Mitra</span></div><h1>Welcome back</h1><p class="sub">Professional Account</p>
+</head><body class="ffm-auth-page"><main class="card"><a class="auth-brand" href="/" aria-label="Form Fill Mitra home"><img src="/assets/form-fill-mitra-logo.svg" alt="Form Fill Mitra"></a><h1>Welcome back</h1><p class="sub">Professional Account</p>
 <form id="authForm"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="Enter your email" required>
 <label for="password">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="toggle-password" type="button" data-toggle="password" aria-label="Show password" title="Show password">Show</button></div>
 <a class="forgot" href="forgot-password.html">Forgot Password?</a><button id="submitBtn" type="submit">Professional Login</button></form>
