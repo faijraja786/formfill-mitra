@@ -9,6 +9,7 @@ const catalog = read("form-catalog.html");
 const details = read("form-details.html");
 const filling = read("form-filling.html");
 const android = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
+const mainActivity = read("android-app/app/src/main/java/com/formfillmitra/android/MainActivity.kt");
 const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
 const extension = read("browser-extension/portal-autofill.js");
 const professionalClients = read("professional-clients.js");
@@ -44,8 +45,8 @@ assert.match(android, /Tap Apply \/ Apply Online/, "Android must explain how to 
 assert.match(android, /ACTION_REQUEST_SET_AUTOFILL_SERVICE/, "Android must offer a system Autofill service setup action");
 assert.ok(android.includes('setPackage("com.android.chrome")'), "Android must provide an explicit Chrome handoff for embedded portal fields");
 assert.match(android, /new\/individual PAN application option/, "PAN landing pages must explain that the actual application form must be opened first");
-assert.match(android, /connectTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
-assert.match(android, /readTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
+assert.match(mainActivity, /connectTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
+assert.match(mainActivity, /readTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
 assert.match(android, /Some embedded fields are outside WebView access/, "Cross-origin embedded form limitations must have a usable fallback");
 
 
