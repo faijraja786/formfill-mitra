@@ -1185,8 +1185,9 @@ async function completeReview(){
     const isTouchDevice = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     const isAndroidAutofillDevice = isTouchDevice && /Android/i.test(navigator.userAgent);
     const selectedPortalSupport = selectedForm && selectedForm.portalSupport || "needs_testing";
+    const isSandboxAutofillTest = Boolean(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox");
     const verifiedForThisDevice = isAndroidAutofillDevice
-        ? ["verified_android", "verified_both"].includes(selectedPortalSupport)
+        ? (isSandboxAutofillTest || ["verified_android", "verified_both"].includes(selectedPortalSupport))
         : isTouchDevice
             ? false
             : ["verified_extension", "verified_both"].includes(selectedPortalSupport);
@@ -1234,7 +1235,8 @@ async function completeReview(){
             : (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ? "unsupported" : "desktop";
         const supportedForms = await apiRequest("/api/forms?device=" + device);
         const verifiedForm = (supportedForms.forms || []).find(form => String(form.id) === String(selectedForm && selectedForm.id));
-        if (!verifiedForm || verifiedForm.autofillVerifiedForDevice !== true) {
+        const sandboxTestAllowed = Boolean(device === "android" && verifiedForm && verifiedForm.autofillTestOnly === true && verifiedForm.testOnly === true && verifiedForm.id === "ffm-autofill-sandbox");
+        if (!verifiedForm || (verifiedForm.autofillVerifiedForDevice !== true && !sandboxTestAllowed)) {
             throw new Error("This form's Autofill is not verified for your device. It has been removed from Browse Forms; please choose a verified service.");
         }
         selectedForm = verifiedForm;
@@ -1397,10 +1399,10 @@ async function completeReview(){
             const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
             if (touchDevice && /Android/i.test(navigator.userAgent)) {
                 const androidVerified = ["verified_android", "verified_both"].includes(selectedPortalSupport);
-                // The backend deliberately rejects unverified forms. Do not send an
-                // unverified portal to the app; keep the applicant on the official
-                // manual route until an admin has completed a real device test.
-                if (!androidVerified) {
+                const sandboxTest = Boolean(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox");
+                // The only unverified exception is the fixed same-origin sandbox test page.
+                // Real government and third-party portals still require an actual device verification.
+                if (!androidVerified && !sandboxTest) {
                     const proceed = await askPortalContinue("This portal is not verified for Android Autofill. Form Fill Mitra will not attempt automatic filling. Open the official portal and complete the remaining fields manually?");
                     if (!proceed) return;
                     window.location.assign(portal);
