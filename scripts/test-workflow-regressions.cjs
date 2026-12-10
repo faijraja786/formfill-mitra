@@ -76,7 +76,7 @@ assert.equal(shouldBlockSensitiveClue("OTP"), true, "OTP must never be autofille
 assert.match(review, /function launchAndroidHandoff\(token, fallbackUrl\)/);
 assert.doesNotMatch(review, /Choose Form Fill Mitra in the official portal's Autofill suggestion|Choose Form Fill Mitra Autofill when Android offers it/, "In-app automatic filling must not be confused with Android suggestion selection");
 assert.match(review, /if \(!isAndroidPortalVerified\)[\s\S]*?Automatic filling will not be attempted/, "Unverified Android portals must stay on the manual route");
-assert.match(review, /if \(!androidVerified\)[\s\S]*?will not attempt automatic filling/, "Final Review must respect the backend's verified-only handoff gate");
+assert.match(review, /if \(!androidVerified && !sandboxTest\)[\s\S]*?will not attempt automatic filling/, "Final Review must keep real unverified portals blocked while allowing only the fixed sandbox test");
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
 
@@ -92,11 +92,12 @@ assert.match(adminPanel, /Not tested — keep hidden from applicants/, "Untested
 assert.match(server, /scan\.status !== "scanned" \|\| scan\.urlHash !== expectedHash/);
 assert.doesNotMatch(server, /Number\(scan\.fieldCount\) > 0|Number\(nextData\.portalScan\.fieldCount\) > 0/, "Static HTML field counts must not block a form after a successful real device Autofill test");
 assert.match(server, /verification\.testedFields\) < 1/);
-assert.match(server, /form\.status === "published" && isAutofillVerifiedForDevice\(form, device\)/);
+assert.match(server, /form\.status === "published" && \([\s\S]*?isAutofillVerifiedForDevice\(form, device\)[\s\S]*?isAutofillSandboxForm\(form\)/);
+assert.match(server, /function isAutofillSandboxForm\(form\)/, "Only the fixed test fixture may bypass portal verification");
 assert.match(server, /isAutofillVerifiedForDevice\(form, "android"\)/, "Android handoffs must require a verified Android portal");
-assert.match(server, /isAutofillVerifiedForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android"\)/, "One-time token exchange must recheck current Android verification");
+assert.match(server, /!isAutofillVerifiedForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android"\) && !isAutofillSandboxForm\(formSnapshot\.data\(\) \|\| \{\}\)/, "One-time token exchange must recheck Android verification or the fixed sandbox fixture");
 assert.match(catalog, /No verified Autofill forms are currently available/);
-assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"&&\(device==="android"/);
+assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"&&\(f\.testOnly===true&&device==="android"/);
 assert.doesNotMatch(catalog, /Prepare & continue manually/, "Manual-only forms must not have a user-facing launch option");
 assert.match(details, /apiRequest\("\/api\/forms\?device=" \+ device\)/, "Document upload must revalidate support for the current device");
 assert.match(details, /autofill-unverified/, "Stale unsupported form selections must return to the filtered catalogue");
