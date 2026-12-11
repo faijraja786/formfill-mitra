@@ -18,15 +18,15 @@ assert.match(shell, /\.ffm-menu-bars i\{[^}]*background:#fff\}/, "Hamburger bars
 
 // Keep the seeded catalogue and admin template on the same current ServicePlus IDs.
 for (const source of [server, admin]) {
-  assert.match(source, /serviceId=4640013/, "RO/Block income service ID must remain configured");
+  assert.match(source, /serviceId=4630012/, "RO/Block income service ID must remain configured");
   assert.match(source, /serviceId=8900006/, "SDO income service ID must use the current official service list");
   assert.match(source, /serviceId=8950005/, "DM income service ID must remain configured");
 }
 assert.match(review, /level\.includes\("sub"\) \? "8900006"/, "Final Review must resolve the SDO route consistently");
-assert.match(review, /directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "Final Review must use the verified direct RO/Block citizen application route");
+assert.match(review, /directService=true&grievDefined=0&serviceId=4630012&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "Final Review must use the verified direct RO/Block citizen application route");
 assert.match(review, /service-details page opens first/i, "Applicants must be told to open Apply from the ServicePlus details page");
 
-assert.match(server, /directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "RO/Block must open the citizen application form route");
+assert.match(server, /serviceId=4630012&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN/, "RO/Block must use the confirmed Anchal income service route without session-bound tokens");
 assert.ok(server.includes('portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"'), "PAN must open the official online application form, not the information landing page");
 assert.ok(["first_name", "middle_name", "last_name", "is_indian_citizen"].every(key => server.includes('key: "' + key + '"')), "PAN review schema must match the official first/middle/last name and citizenship fields");
 assert.ok(server.includes('form.id === "pan-card-application" || !clean(old.portalEntryUrl)'), "Existing PAN form records must receive the corrected official application route");
@@ -80,14 +80,14 @@ assert.match(review, /if \(!androidVerified && !sandboxTest\)[\s\S]*?will not at
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
 
-// Unsupported or unverified forms must never appear in applicant catalogues or launch a handoff.
+// Unverified forms may appear for guided manual preparation, but must never launch automatic Autofill.
 assert.ok(server.includes("function isAutofillVerifiedForDevice(form, device)"));
 const adminPanel = read("admin-panel.html");
 assert.ok(adminPanel.includes("async function scanPortalForAutofill()"), "Admin must be able to scan the exact official application URL");
 assert.match(adminPanel, /\/api\/admin\/forms\/scan-url/, "Admin portal scan must use the secured backend scanner");
 assert.ok(adminPanel.includes("portalVerification:testDevice?{device:testDevice,testedFields,testNotes:portalSupportNote}:undefined"), "Admin must submit device-specific test evidence");
 assert.ok(adminPanel.includes("scannedPortalData||((editingIndex>=0)"), "A verified status must require a stored portal scan");
-assert.match(adminPanel, /Not tested — keep hidden from applicants/, "Untested forms must remain hidden by default");
+assert.match(adminPanel, /Not tested — manual continuation only/, "Untested forms must be clearly labelled for manual continuation");
 
 assert.match(server, /scan\.status !== "scanned" \|\| scan\.urlHash !== expectedHash/);
 assert.doesNotMatch(server, /Number\(scan\.fieldCount\) > 0|Number\(nextData\.portalScan\.fieldCount\) > 0/, "Static HTML field counts must not block a form after a successful real device Autofill test");
@@ -96,15 +96,15 @@ assert.match(server, /form\.status === "published" && \([\s\S]*?isAutofillVerifi
 assert.match(server, /function isAutofillSandboxForm\(form\)/, "Only the fixed test fixture may bypass portal verification");
 assert.match(server, /isAutofillVerifiedForDevice\(form, "android"\)/, "Android handoffs must require a verified Android portal");
 assert.match(server, /!isAutofillVerifiedForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android"\) && !isAutofillSandboxForm\(formSnapshot\.data\(\) \|\| \{\}\)/, "One-time token exchange must recheck Android verification or the fixed sandbox fixture");
-assert.match(catalog, /No verified Autofill forms are currently available/);
-assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"&&\(f\.testOnly===true&&device==="android"/);
-assert.doesNotMatch(catalog, /Prepare & continue manually/, "Manual-only forms must not have a user-facing launch option");
+assert.match(catalog, /No published forms are currently available/);
+assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"\)/, "All published forms, including manual-only forms, must be listed");
+assert.match(catalog, /Start guided application/, "Manual-only forms must have a guided preparation path");
 assert.match(details, /apiRequest\("\/api\/forms\?device=" \+ device\)/, "Document upload must revalidate support for the current device");
 assert.match(details, /autofill-unverified/, "Stale unsupported form selections must return to the filtered catalogue");
 assert.match(review, /supportedForms = await apiRequest\("\/api\/forms\?device=" \+ device\)/);
-assert.match(review, /This form's Autofill is not verified for your device/);
+assert.match(review, /Autofill is not verified for this device and portal/);
 
-// Manual-only forms may publish in admin records but remain hidden from applicants.
+// Manual-only forms may publish in admin records and appear with manual continuation status.
 
 assert.match(server, /status === "published" && clean\(body\.portalSupport\) !== "manual_only"/);
 assert.match(server, /updates\.status === "published" && clean\(\{ \.\.\.existingFormData, \.\.\.updates \}\.portalSupport\) !== "manual_only"/);
@@ -115,8 +115,8 @@ assert.match(server, /fields: \[\.\.\.sharedFields,[\s\S]*?\.\.\.incomeSpecificF
 const sharedBlock = server.match(/const sharedFields = \[([\s\S]*?)\n  \];/);
 assert.ok(sharedBlock, "Shared Bihar applicant schema must exist");
 assert.doesNotMatch(sharedBlock[1], /occupation|annual_family_income|income_source|income_govt_service|income_agriculture|income_business/, "Shared schema must not contain income-only fields");
-assert.match(server, /systemSeed: "bihar-rtps-v9"/, "New Bihar seed records must use the corrected schema version");
-assert.match(server, /migration\.systemSeed = "bihar-rtps-v9"/, "Existing Bihar seed records must migrate to the corrected schema");
+assert.match(server, /systemSeed: "bihar-rtps-v10"/, "New Bihar seed records must use the corrected schema version");
+assert.match(server, /migration\.systemSeed = "bihar-rtps-v10"/, "Existing Bihar seed records must migrate to the corrected schema");
 
 // Required portal-specific fields must be editable in the single applicant review screen.
 assert.match(filling, /const isRequired = field\.required === true \|\| field\.required === "true"/, "All required form-specific fields must be visible");

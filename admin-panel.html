@@ -704,11 +704,11 @@ body.ffm-admin-light-page .ffm-admin-header .menu-toggle{background:#4F46E5!impo
               <p id="portalScanResult" role="status" style="margin:10px 0"></p>
               <label for="portalSupport">Autofill status</label>
               <select id="portalSupport">
-                <option value="needs_testing">Not tested — keep hidden from applicants</option>
+                <option value="needs_testing">Not tested — manual continuation only</option>
                 <option value="verified_android">Android test passed</option>
                 <option value="verified_extension">Desktop extension test passed</option>
                 <option value="verified_both">Android and desktop tests passed</option>
-                <option value="manual_only">Autofill unavailable — manual-only (hide from applicants)</option>
+                <option value="manual_only">Autofill unavailable — manual-only (show manual continuation)</option>
               </select>
               <label for="portalTestedFields" style="display:block;margin-top:10px">Successfully filled fields (test count)</label>
               <input id="portalTestedFields" type="number" min="1" max="150" placeholder="Example: 6">

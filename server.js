@@ -361,7 +361,7 @@ async function seedBiharRtpsForms() {
       description: "Guided preparation for the Bihar Income Certificate service. Select the correct issuing level and verify current requirements on the official ServicePlus portal before applying.",
       officialLink: "https://serviceonline.bihar.gov.in/",
       portalRoutes: {
-        "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N",
+        "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
         "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900006",
         "District Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8950005"
       },
@@ -378,9 +378,11 @@ async function seedBiharRtpsForms() {
     },
     {
       id: "bihar-residential-certificate",
-      name: "Bihar Residential Certificate",
+      name: "Bihar Residential Certificate — Circle / Block / Anchal Level",
       category: "Bihar RTPS",
-      description: "Guided preparation for the Bihar Residential Certificate service. Choose the appropriate Circle, Sub-Division or District level and confirm document requirements on the official portal.",
+      description: "Guided preparation for the Bihar Residential Certificate at Circle / Block / Anchal level. Confirm the current document requirements on the official ServicePlus portal before applying.",
+      portalSupport: "manual_only",
+      compatibilityNotes: "Circle / Block / Anchal service template. Exact live portal field mapping and device Autofill have not been verified; complete the application manually on ServicePlus.",
       officialLink: "https://serviceonline.bihar.gov.in/",
       documents: [
         { key: "identity_proof", label: "Identity Proof", required: false },
@@ -389,13 +391,15 @@ async function seedBiharRtpsForms() {
         { key: "residence_record", label: "Residence Supporting Record", required: false },
         { key: "self_declaration", label: "Self-declaration / Other Supporting Record", required: false }
       ],
-      fields: [...sharedFields, { key: "residence_since", label: "Since when have you lived at this address?", type: "text", required: true, options: [] }, { key: "residence_proof_type", label: "Available Residence Proof", type: "text", required: false, options: [] }]
+      fields: [...sharedFields, { key: "issuing_level", label: "Certificate Issuing Level", type: "select", required: true, options: ["RO / Block / Anchal Level"] }, { key: "residence_since", label: "Since when have you lived at this address?", type: "text", required: true, options: [] }, { key: "residence_proof_type", label: "Available Residence Proof", type: "text", required: false, options: [] }]
     },
     {
       id: "bihar-caste-certificate",
-      name: "Bihar Caste Certificate",
+      name: "Bihar Caste Certificate — Circle / Block / Anchal Level",
       category: "Bihar RTPS",
-      description: "Guided preparation for the Bihar Caste Certificate service. Confirm the eligible category, issuing level and current supporting-document list on the official portal.",
+      description: "Guided preparation for the Bihar Caste Certificate at Circle / Block / Anchal level. Confirm the eligible category and current supporting-document list on the official portal.",
+      portalSupport: "manual_only",
+      compatibilityNotes: "Circle / Block / Anchal service template. Exact live portal field mapping and device Autofill have not been verified; complete the application manually on ServicePlus.",
       officialLink: "https://serviceonline.bihar.gov.in/",
       documents: [
         { key: "identity_proof", label: "Identity Proof", required: false },
@@ -404,7 +408,7 @@ async function seedBiharRtpsForms() {
         { key: "caste_record", label: "Caste / Community Supporting Record", required: false },
         { key: "self_declaration", label: "Self-declaration / Other Supporting Record", required: false }
       ],
-      fields: [...sharedFields, { key: "caste_community", label: "Caste / Community Name (as recorded)", type: "text", required: true, options: [] }, { key: "category", label: "Category", type: "select", required: true, options: ["BC", "EBC", "SC", "ST", "Other / As per official list"] }, { key: "caste_proof_type", label: "Available Supporting Record", type: "text", required: false, options: [] }]
+      fields: [...sharedFields, { key: "issuing_level", label: "Certificate Issuing Level", type: "select", required: true, options: ["RO / Block / Anchal Level"] }, { key: "caste_community", label: "Caste / Community Name (as recorded)", type: "text", required: true, options: [] }, { key: "category", label: "Category", type: "select", required: true, options: ["BC", "EBC", "SC", "ST", "Other / As per official list"] }, { key: "caste_proof_type", label: "Available Supporting Record", type: "text", required: false, options: [] }]
     },
     {
       id: "pan-card-application",
@@ -570,13 +574,91 @@ async function seedBiharRtpsForms() {
       ]
     }
   ];
+
+  // Official Bihar RTPS lists these certificate services at Sub-Division / District level.
+  // The live portal uses session-bound pages, so these entries deliberately open the
+  // official ServicePlus portal and remain manual-only until each exact route + field map
+  // is tested on the real portal. Never infer a serviceId from an unrelated session URL.
+  const higherLevelServices = [
+    { id: "residence", title: "Residential Certificate", details: [
+      { key: "residence_since", label: "Since when have you lived at this address?", type: "text", required: true, options: [] },
+      { key: "residence_proof_type", label: "Available Residence Proof", type: "text", required: false, options: [] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "address_proof", label: "Residence / Address Supporting Record (if requested)", required: false },
+      { key: "photograph", label: "Recent Photograph (if requested)", required: false }
+    ]},
+    { id: "caste", title: "Caste Certificate", details: [
+      { key: "caste_community", label: "Caste / Community Name (as recorded)", type: "text", required: true, options: [] },
+      { key: "category", label: "Category", type: "select", required: true, options: ["BC", "EBC", "SC", "ST", "Other / As per official list"] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "caste_record", label: "Caste / Community Supporting Record (if requested)", required: false },
+      { key: "photograph", label: "Recent Photograph (if requested)", required: false }
+    ]},
+    { id: "income", title: "Income Certificate", details: incomeSpecificFields, documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "income_record", label: "Income Supporting Record (if requested)", required: false },
+      { key: "self_declaration", label: "Self-Declaration (if requested)", required: false }
+    ]},
+    { id: "bc-ebc-ncl", title: "BC / EBC (NCL) Certificate", details: [
+      { key: "caste_community", label: "Caste / Community Name (as recorded)", type: "text", required: true, options: [] },
+      { key: "category", label: "Category", type: "select", required: true, options: ["BC", "EBC"] },
+      { key: "annual_family_income", label: "Annual Family Income (if required)", type: "number", required: false, options: [] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "caste_record", label: "Caste / Community Supporting Record (if requested)", required: false },
+      { key: "income_record", label: "Income Supporting Record (if requested)", required: false }
+    ]},
+    { id: "obc-ncl", title: "OBC (NCL) Certificate", details: [
+      { key: "caste_community", label: "Caste / Community Name (as recorded)", type: "text", required: true, options: [] },
+      { key: "annual_family_income", label: "Annual Family Income (if required)", type: "number", required: false, options: [] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "caste_record", label: "Caste / Community Supporting Record (if requested)", required: false },
+      { key: "income_record", label: "Income Supporting Record (if requested)", required: false }
+    ]},
+    { id: "ews", title: "EWS Certificate", details: [
+      { key: "annual_family_income", label: "Annual Family Income", type: "number", required: true, options: [] },
+      { key: "property_details", label: "Family Property / Asset Details (as requested)", type: "textarea", required: false, options: [] }
+    ], documents: [
+      { key: "identity_proof", label: "Identity Proof (if requested)", required: false },
+      { key: "income_record", label: "Income Supporting Record (if requested)", required: false },
+      { key: "asset_record", label: "Property / Asset Supporting Record (if requested)", required: false }
+    ]}
+  ];
+  for (const service of higherLevelServices) {
+    for (const level of ["Sub-Division", "District"]) {
+      const isDistrict = level === "District";
+      const id = "bihar-" + service.id + "-certificate-" + level.toLowerCase().replace(/[^a-z]+/g, "-");
+      definitions.push({
+        id,
+        name: "Bihar " + service.title + " — " + level + " Level",
+        category: "Bihar RTPS",
+        description: "Guided preparation for the " + service.title + " at " + level + " level. Bihar ServicePlus states that higher-level applications use the corresponding previous-level application reference and applicant details. Confirm the current portal route and document checklist before continuing.",
+        officialLink: "https://serviceonline.bihar.gov.in/",
+        portalSupport: "manual_only",
+        compatibilityNotes: "Official service family is listed by Bihar ServicePlus. Exact session-bound route and live field mapping are not verified; continue manually on the official portal. CAPTCHA, OTP, payment, Aadhaar authentication and final submission remain manual.",
+        documents: service.documents,
+        fields: [
+          ...sharedFields,
+          { key: "previous_application_reference", label: isDistrict ? "Previous Sub-Division / eligible application reference number" : "Previous Circle / Block application reference number", type: "text", required: true, options: [] },
+          { key: "previous_applicant_name", label: "Applicant Name on Previous Application", type: "text", required: true, options: [] },
+          { key: "previous_application_token", label: "Previous Application Token Number (if issued)", type: "text", required: false, options: [] },
+          ...service.details
+        ],
+        systemSeed: "bihar-rtps-higher-level-v1"
+      });
+    }
+  }
+
   for (const form of definitions) {
     const ref = db.collection("forms").doc(form.id);
     const existing = await ref.get();
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.", status: "published", version: 1,
-        systemSeed: "bihar-rtps-v9", createdBy: "system",
+        systemSeed: "bihar-rtps-v10", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -598,7 +680,7 @@ async function seedBiharRtpsForms() {
       migration.portalSupport = form.portalSupport || "needs_testing";
       migration.portalSupportNote = form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.";
     }
-    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v9") {
+    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v10") {
       // Untouched system templates can be refreshed from the corrected source.
       // Admin-customized templates keep their custom fields; only known seed defects
       // (duplicate keys and misplaced default income fields) are repaired.
@@ -633,7 +715,7 @@ async function seedBiharRtpsForms() {
         migration.fields = fields;
       }
       if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
-      migration.systemSeed = "bihar-rtps-v9";
+      migration.systemSeed = "bihar-rtps-v10";
       migration.updatedAt = now();
       if (old.updatedBy === "system") migration.updatedBy = "system";
     }
@@ -882,6 +964,7 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
       .filter(form => req.profile.role === "admin" || (
         form.status === "published" && (
           isAutofillVerifiedForDevice(form, device) ||
+          ["manual_only", "needs_testing"].includes(clean(form.portalSupport).toLowerCase()) ||
           (device === "android" && isAutofillSandboxForm(form))
         )
       ))
@@ -889,7 +972,8 @@ app.get("/api/forms", requireUser, requireProfile, async (req, res) => {
         ? form
         : {
             ...form,
-            autofillVerifiedForDevice: !isAutofillSandboxForm(form),
+            autofillVerifiedForDevice: isAutofillVerifiedForDevice(form, device),
+            manualContinuationAvailable: ["manual_only", "needs_testing"].includes(clean(form.portalSupport).toLowerCase()),
             autofillTestOnly: isAutofillSandboxForm(form),
             requestedDevice: device
           })

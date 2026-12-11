@@ -77,7 +77,7 @@ jobs:
               "form-management.html": ["portalEntryUrl", "portalRoutes", "portalRouteField", "portalEntryUrl,portalRoutes,portalRouteField", "verified_android", "verified_both", "/api/admin/forms/scan-url", "portalTestedFields"],
               "personal-dashboard.html": ["apiRequest(\"/api/forms?device=\"", "allForms = publishedForms;", "renderCategories();", "renderForms();"],
               "professional-dashboard.html": ["apiRequest(\"/api/forms?device=\"", "allForms = publishedForms;", "renderCategories();", "renderForms();"],
-              "form-catalog.html": ['/api/forms?device=', "No verified Autofill forms are currently available", "verified_android", "verified_extension", "verified_both"],
+              "form-catalog.html": ['/api/forms?device=', "No published forms are currently available", "Start guided application", "verified_android", "verified_extension", "verified_both"],
               "subscription.html": ["apiRequest(\"/api/subscription-settings\")"],
               "subscription-management.html": ["apiRequest(\"/api/subscription-settings\")", "/api/admin/subscription-settings"],
               "api-client.js": ["onAuthStateChanged(auth", "getIdToken()"],
@@ -87,7 +87,7 @@ jobs:
               "form-details.html": ["localDocs(user.uid)", "selectedVaultDocumentIds", "transaction.oncomplete = () => finish(resolve)", "validPrevious", "additionalNumber", "autofill-unverified"],
               "professional-clients.html": ["professional-clients.js?v=privacy-local-1", "migrateClients"],
               "professional-clients.js": ["indexedDB.open(DB,1)", "/api/clients", "migrateClients"],
-              "final-review.html": ["Review and continue", "if(!verifiedForThisDevice)", "supportedForms = await apiRequest(\"/api/forms?device=\" + device)", "localRecord.file instanceof Blob", "selectedLocalDocs", "getOnlyAvailableUploadedDocuments", "Object.keys(available)", "alreadySaved.add(documentKey)", "Application preparation failed", 'button[onclick="completeReview()"]', "if (touchDevice && /Android/i.test(navigator.userAgent))", "/api/mobile-handoffs", "verifiedForThisDevice", "verified_android", "verified_both"],
+              "final-review.html": ["Review and continue", "const desktopVerified = selectedForm.autofillVerifiedForDevice === true", "supportedForms = await apiRequest(\"/api/forms?device=\" + device)", "localRecord.file instanceof Blob", "selectedLocalDocs", "getOnlyAvailableUploadedDocuments", "Object.keys(available)", "alreadySaved.add(documentKey)", "Application preparation failed", 'button[onclick="completeReview()"]', "if (touchDevice && /Android/i.test(navigator.userAgent))", "/api/mobile-handoffs", "autofillVerifiedForDevice", "verified_android", "verified_both"],
               "server.js": ['function isAutofillVerifiedForDevice(form, device)', 'isAutofillVerifiedForDevice(form, device)', "/api/admin/forms/scan-url", "/api/admin/ai/document-probe", "portalScan.urlHash", "portalVerification", "personalDataExpiresAt", "purgeExpiredApplicationData", "getAllApplicationDocumentSnapshots", "req.body.confirmed !== true", "return fail(res, 410", 'app.get("/api/tasks"', 'app.post("/api/tasks"', 'app.patch("/api/tasks/:id"', 'app.delete("/api/tasks/:id"', 'app.delete("/api/clients/:id"', "bihar-bcst-talent-search-admit-card", "BCST Exam Registration Slip / Registration Proof", "https://bcstpatna.bihar.gov.in/", "verified_android", "verified_both"]
           }
           failed = False
