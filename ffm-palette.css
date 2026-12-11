@@ -400,3 +400,64 @@ html body .ffm-app-header .ffm-dashboard-brand{display:flex!important;align-item
 html body .ffm-app-header .ffm-dashboard-brand img{display:block!important;width:clamp(150px,22vw,225px)!important;height:58px!important;object-fit:contain!important;object-position:left center!important}
 html body.ffm-auth-page .auth-brand img{max-width:290px!important;max-height:78px!important}
 @media(max-width:560px){html body .ffm-app-header .ffm-dashboard-brand{max-width:48vw!important}html body .ffm-app-header .ffm-dashboard-brand img{width:clamp(130px,43vw,180px)!important;height:48px!important}}
+
+
+/* MOBILE-FIRST RESPONSIVE SAFETY LAYER — loaded globally after legacy page styles.
+   Keep the approved Form Fill Mitra palette; this layer changes layout and usability only. */
+html{width:100%;max-width:100%;overflow-x:hidden;scroll-padding-top:84px}
+html body{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+html body *,html body *::before,html body *::after{box-sizing:border-box}
+html body :is(img,svg,video,canvas,iframe){max-width:100%}
+html body img{height:auto}
+html body :is(main,section,article,aside,header,footer,nav,form,fieldset,.container,.wrap,.page,.page-shell,.page-content,.main-content,.dashboard-content,.workspace-content){min-width:0}
+html body :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%;min-width:0;font-size:16px!important}
+html body :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],.btn,.text-link){min-height:44px;max-width:100%;touch-action:manipulation}
+html body :is(button,.btn,[role=button]){white-space:normal;overflow-wrap:anywhere}
+html body :is(table){max-width:100%}
+html body :is(.container,.wrap,.page-shell,.page-content,.main-content,.dashboard-content,.workspace-content){width:min(100% - 32px,1200px);margin-inline:auto}
+html body :is(.grid,.form-grid,.info-grid,.stats,.quick-grid,.workspace-grid,.steps,.feature-grid,.dashboard-grid,.cards-grid,.nav-grid,.documents-grid,.client-grid,.metrics-grid,.admin-grid){min-width:0}
+html body :is(.actions,.buttons,.form-actions,.header-inner,.topbar-inner,.section-title,.form-meta,.card-header,.toolbar,.filters,.footer-inner){min-width:0;flex-wrap:wrap}
+html body :is(.field,.form-group,.form-row,.form-card,.card,.panel,.stat,.quick-card,.workspace,.feature,.step){min-width:0;overflow-wrap:anywhere}
+html body :is(input[type=checkbox],input[type=radio]){width:20px;min-width:20px;min-height:20px;height:20px;flex:0 0 20px}
+html body :is(textarea){resize:vertical}
+html body :is(table){display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:normal}
+html body :is(th,td){overflow-wrap:anywhere}
+html body :is(.modal,.modal-content,.dialog,.ffm-dialog,.dropdown-menu){max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+html body :is(.sidebar,.drawer,.fm-drawer,.admin-drawer){max-width:min(88vw,360px);overscroll-behavior:contain}
+@media(max-width:760px){
+ html body :is(.container,.wrap,.page-shell,.page-content,.main-content,.dashboard-content,.workspace-content){width:calc(100% - 28px);padding-left:0;padding-right:0}
+ html body :is(.grid,.form-grid,.info-grid,.stats,.quick-grid,.workspace-grid,.steps,.feature-grid,.dashboard-grid,.cards-grid,.nav-grid,.documents-grid,.client-grid,.metrics-grid,.admin-grid){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html body :is(.form-meta,.top-card,.header-inner){align-items:flex-start}
+ html body :is(.actions,.buttons,.form-actions){gap:10px}
+ html body :is(.card,.panel,.progress-box){padding:clamp(14px,3vw,20px)}
+ html body :is(.admin-table,.data-table){display:block;max-width:100%;overflow-x:auto}
+}
+@media(max-width:560px){
+ html{scroll-padding-top:68px}
+ html body{font-size:15px;line-height:1.55}
+ html body :is(.container,.wrap,.page-shell,.page-content,.main-content,.dashboard-content,.workspace-content){width:calc(100% - 24px)}
+ html body :is(.grid,.form-grid,.info-grid,.stats,.quick-grid,.workspace-grid,.steps,.feature-grid,.dashboard-grid,.cards-grid,.nav-grid,.documents-grid,.client-grid,.metrics-grid,.admin-grid){grid-template-columns:minmax(0,1fr)!important}
+ html body :is(.actions,.buttons,.form-actions){flex-direction:column;align-items:stretch;width:100%}
+ html body :is(.actions button,.buttons button,.form-actions button,.actions .btn,.buttons .btn,.form-actions .btn){width:100%;max-width:100%}
+ html body :is(.form-meta,.top-card){flex-direction:column;align-items:stretch}
+ html body :is(.footer-inner,.footer-links){flex-wrap:wrap;gap:12px}
+ html body :is(.card,.panel,.progress-box){padding:14px!important;border-radius:14px}
+ html body :is(h1){font-size:clamp(24px,7vw,34px);line-height:1.2;overflow-wrap:anywhere}
+ html body :is(h2){font-size:clamp(19px,5.5vw,25px);line-height:1.25}
+ html body :is(.header,.topbar,.navbar,.app-header,.ffm-app-header,.ffm-admin-header){max-width:100%;gap:8px}
+ html body :is(.ffm-admin-header .admin-info){min-width:0;max-width:42vw}
+ html body :is(.ffm-admin-brand img,.ffm-dashboard-brand img){max-width:42vw;height:auto}
+ html body :is(.form-field,.field,.form-group){width:100%;min-width:0}
+ html body :is(input:not([type=checkbox]):not([type=radio]),select,textarea){width:100%;min-height:46px;padding:12px}
+ html body :is(.doc,.document-row,.application-row,.task-row){min-width:0;flex-wrap:wrap}
+ html body :is(.portal,.portal-actions,.button-row){display:flex;flex-direction:column;align-items:stretch}
+ html body :is(.portal a,.portal button,.portal-actions a,.portal-actions button){width:100%;text-align:center}
+}
+@media(max-width:360px){
+ html body :is(.container,.wrap,.page-shell,.page-content,.main-content){width:calc(100% - 20px)}
+ html body :is(.card,.panel){padding:12px!important}
+ html body :is(.brand-logo){max-width:42vw}
+}
+@media(orientation:landscape) and (max-height:520px){
+ html body :is(.modal,.modal-content,.dialog,.ffm-dialog){max-height:calc(100dvh - 16px);overflow-y:auto}
+}
