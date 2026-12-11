@@ -137,6 +137,33 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun startAutofillDemo() {
+        val demoUrl = "https://form-fill-mitra.web.app/autofill-test.html"
+        val applicant = JSONObject()
+            .put("full_name", "Demo Applicant")
+            .put("father_name", "Sample Father")
+            .put("mobile", "0000000000")
+            .put("email", "demo@example.invalid")
+            .put("dob", "2000-01-02")
+            .put("gender", "Other")
+            .put("state", "Bihar")
+            .put("district", "Demo District")
+            .put("occupation", "Student")
+            .put("pincode", "000000")
+            .put("address", "Demo Address, Bihar")
+        val demoPayload = JSONObject()
+            .put("formName", "Autofill Demo — fictional data")
+            .put("portalEntryUrl", demoUrl)
+            .put("officialLink", demoUrl)
+            .put("allowedDomains", org.json.JSONArray().put("form-fill-mitra.web.app"))
+            .put("applicant", applicant)
+            .put("answers", JSONObject())
+            .put("fields", org.json.JSONArray())
+        store.savePendingApplication(demoPayload.toString())
+        status.text = "Fictional demo data prepared. Opening the local compatibility test page inside Form Fill Mitra."
+        openExternalPortal(demoUrl)
+    }
+
     private fun render() {
         val scroll = ScrollView(this)
         val root = LinearLayout(this).apply {
@@ -162,6 +189,9 @@ class MainActivity : Activity() {
         root.addView(button("Open Form Fill Mitra Workspace") {
             CustomTabsIntent.Builder().setShowTitle(true).build()
                 .launchUrl(this, Uri.parse(WEBSITE_URL))
+        })
+        root.addView(button("Run Autofill Demo — fictional data only") {
+            startAutofillDemo()
         })
         root.addView(button("Enable Form Fill Mitra Autofill") {
             startActivity(Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE).apply {
