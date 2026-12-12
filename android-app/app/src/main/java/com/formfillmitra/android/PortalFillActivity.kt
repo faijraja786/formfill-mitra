@@ -202,6 +202,13 @@ class PortalFillActivity : Activity() {
                 .replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()
                 .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
                 .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
+              const matchesField = (candidate, key) => {
+                const normalizedKey = norm(key);
+                return !!normalizedKey && (candidate === normalizedKey ||
+                  candidate.startsWith(normalizedKey + "_") ||
+                  candidate.endsWith("_" + normalizedKey) ||
+                  candidate.includes("_" + normalizedKey + "_"));
+              };
               const aliases = {
                 full_name:["full_name","fullname","applicant_name","name_of_applicant","candidate_name","आवेदक_का_नाम","आवेदिका_का_नाम"],
                 father_name:["father_name","fathername","guardian_name","name_of_father","पिता_का_नाम"],
@@ -273,11 +280,11 @@ class PortalFillActivity : Activity() {
                 if (hasAadhaarNumberClue || aadhaarOnlyClue || /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
                 const candidates = [el.name,el.id,el.placeholder,el.getAttribute("aria-label"),label].map(norm).filter(Boolean);
                 for (const key of Object.keys(data)) {
-                  if (candidates.includes(norm(key)) && data[key] != null && String(data[key]).trim()) return data[key];
+                  if (candidates.some(candidate => matchesField(candidate, key)) && data[key] != null && String(data[key]).trim()) return data[key];
                 }
                 for (const def of defs) {
                   const keys = [def.key,def.name,def.label,def.autofill,def.autofillKey].filter(Boolean).map(norm);
-                  if (keys.some(key => candidates.includes(key))) {
+                  if (keys.some(key => candidates.some(candidate => matchesField(candidate, key)))) {
                     for (const key of [def.key,def.name,def.autofill,def.autofillKey,def.label]) {
                       const match = Object.keys(data).find(k => norm(k) === norm(key));
                       if (match && String(data[match]).trim()) return data[match];
@@ -285,7 +292,7 @@ class PortalFillActivity : Activity() {
                   }
                 }
                 for (const [group,names] of Object.entries(aliases)) {
-                  if (names.some(name => candidates.some(candidate => candidate === norm(name)))) {
+                  if (names.some(name => candidates.some(candidate => matchesField(candidate, name)))) {
                     const match = Object.keys(data).find(k => [group,...names].some(name => norm(k) === norm(name)));
                     if (match && String(data[match]).trim()) return data[match];
                   }
