@@ -204,10 +204,10 @@ class PortalFillActivity : Activity() {
                 .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
               const matchesField = (candidate, key) => {
                 const normalizedKey = norm(key);
-                return !!normalizedKey && (candidate === normalizedKey ||
-                  candidate.startsWith(normalizedKey + "_") ||
-                  candidate.endsWith("_" + normalizedKey) ||
-                  candidate.includes("_" + normalizedKey + "_"));
+                if (!normalizedKey) return false;
+                if (!normalizedKey.includes("_")) return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_");
+                return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_") ||
+                  candidate.endsWith("_" + normalizedKey) || candidate.includes("_" + normalizedKey + "_");
               };
               const aliases = {
                 full_name:["full_name","fullname","applicant_name","name_of_applicant","candidate_name","आवेदक_का_नाम","आवेदिका_का_नाम"],
