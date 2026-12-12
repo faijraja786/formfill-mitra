@@ -72,13 +72,16 @@ assert.equal(shouldBlockSensitiveClue("Aadhaar Number"), true, "Aadhaar number m
 assert.equal(shouldBlockSensitiveClue("OTP"), true, "OTP must never be autofilled");
 
 
-// A failed mobile handoff must not strand Final Review or permanently lock Continue.
-assert.match(review, /function launchAndroidHandoff\(token, fallbackUrl\)/);
-assert.doesNotMatch(review, /Choose Form Fill Mitra in the official portal's Autofill suggestion|Choose Form Fill Mitra Autofill when Android offers it/, "In-app automatic filling must not be confused with Android suggestion selection");
-assert.match(review, /if \(!isAndroidPortalVerified\)[\s\S]*?Automatic filling will not be attempted/, "Unverified Android portals must stay on the manual route");
-assert.match(review, /if \(!androidVerified && !sandboxTest\)[\s\S]*?will not attempt automatic filling/, "Final Review must keep real unverified portals blocked while allowing only the fixed sandbox test");
+// Android's portal CTA must use the single Confirm & Continue flow.
+// The user must review details and consent before any verified Android handoff.
+assert.match(review, /androidButton\.addEventListener\("click",\s*\(\)\s*=>\s*completeReview\(\)\)/, "Android CTA must use the common reviewed confirmation flow");
+assert.match(review, /if\(!checkbox\.checked\)[\s\S]*?Please confirm that you have reviewed all information/, "Final Review must require applicant confirmation");
+assert.match(review, /if \(device === "android" && \(androidVerified \|\| androidSandbox\) && !document\.getElementById\("androidHandoffConsent"\)\.checked\)/, "Verified Android handoff must require explicit consent");
+assert.match(review, /if \(!androidVerified && !sandboxTest\)[\s\S]*?will not attempt automatic filling/, "Real unverified Android portals must remain manual-only");
+assert.match(review, /reviewConfirmed: true,[\s\S]*?androidHandoffConsent: document\.getElementById\("androidHandoffConsent"\)\.checked === true/, "Android handoff payload must include the review and consent assertions");
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
+assert.match(server, /payload\.reviewConfirmed !== true \|\| payload\.androidHandoffConsent !== true/, "Backend must reject handoffs without explicit review and consent");
 
 // Unverified forms may appear for guided manual preparation, but must never launch automatic Autofill.
 assert.ok(server.includes("function isAutofillVerifiedForDevice(form, device)"));
