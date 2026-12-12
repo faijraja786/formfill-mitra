@@ -506,7 +506,7 @@ class PortalFillActivity : Activity() {
                 }
                 fillInProgress = false
                 fillButton.isEnabled = pageReady && !isServiceDescriptionPage(webView.url.orEmpty())
-            } else if (attempt < 30) {
+            } else if (attempt < 60) {
                 reportHandler.postDelayed({ pollAutofillReport(attempt + 1, runId) }, 400L)
             } else {
                 status.text = "The portal did not return an Autofill result in time. Some fields may not be supported; review the page manually."
