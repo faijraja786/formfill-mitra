@@ -23,10 +23,10 @@
     .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
   const matchesField = (candidate, key) => {
     const normalizedKey = norm(key);
-    return !!normalizedKey && (candidate === normalizedKey ||
-      candidate.startsWith(normalizedKey + "_") ||
-      candidate.endsWith("_" + normalizedKey) ||
-      candidate.includes("_" + normalizedKey + "_"));
+    if (!normalizedKey) return false;
+    if (!normalizedKey.includes("_")) return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_");
+    return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_") ||
+      candidate.endsWith("_" + normalizedKey) || candidate.includes("_" + normalizedKey + "_");
   };
   const data = { ...(payload.applicant || {}), ...(payload.answers || {}) };
   const dataEntries = Object.entries(data).map(([key, value]) => [norm(key), value]);
