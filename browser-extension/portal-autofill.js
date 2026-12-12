@@ -157,16 +157,15 @@
   function findValue(el) {
     const labels = fieldClues(el);
     if (isSensitive(el, labels)) return undefined;
-    const idname = norm([el.name, el.id, el.getAttribute("placeholder"), el.getAttribute("aria-label")].filter(Boolean).join(" "));
-    const text = norm(labels);
-    const candidates = [idname, text].filter(Boolean);
+    const candidates = [el.name, el.id, el.getAttribute("placeholder"),
+      el.getAttribute("aria-label"), labels].map(norm).filter(Boolean);
     for (const key of Object.keys(data)) {
       if (candidates.includes(norm(key)) && data[key] != null && String(data[key]).trim()) return data[key];
     }
     for (const def of fieldDefs) {
       const key = norm(def.key || def.name || "");
       const label = norm(def.label || def.name || "");
-      if (candidates.some(candidate => candidate === key || candidate === label || (key && candidate.includes(key)) || (label && candidate.includes(label)))) {
+      if (candidates.some(candidate => candidate === key || candidate === label)) {
         const value = resolveProfileValue(def.key || def.name, def.label || def.name, def.autofill || def.autofillKey || "");
         if (value != null && String(value).trim()) return value;
       }
