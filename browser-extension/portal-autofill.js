@@ -21,6 +21,13 @@
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
     .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
+  const matchesField = (candidate, key) => {
+    const normalizedKey = norm(key);
+    return !!normalizedKey && (candidate === normalizedKey ||
+      candidate.startsWith(normalizedKey + "_") ||
+      candidate.endsWith("_" + normalizedKey) ||
+      candidate.includes("_" + normalizedKey + "_"));
+  };
   const data = { ...(payload.applicant || {}), ...(payload.answers || {}) };
   const dataEntries = Object.entries(data).map(([key, value]) => [norm(key), value]);
   const lookupData = key => {
@@ -160,18 +167,18 @@
     const candidates = [el.name, el.id, el.getAttribute("placeholder"),
       el.getAttribute("aria-label"), labels].map(norm).filter(Boolean);
     for (const key of Object.keys(data)) {
-      if (candidates.includes(norm(key)) && data[key] != null && String(data[key]).trim()) return data[key];
+      if (candidates.some(candidate => matchesField(candidate, key)) && data[key] != null && String(data[key]).trim()) return data[key];
     }
     for (const def of fieldDefs) {
       const key = norm(def.key || def.name || "");
       const label = norm(def.label || def.name || "");
-      if (candidates.some(candidate => candidate === key || candidate === label)) {
+      if (candidates.some(candidate => matchesField(candidate, key) || matchesField(candidate, label))) {
         const value = resolveProfileValue(def.key || def.name, def.label || def.name, def.autofill || def.autofillKey || "");
         if (value != null && String(value).trim()) return value;
       }
     }
     for (const [group, names] of Object.entries(aliases)) {
-      if (names.some(alias => candidates.some(candidate => candidate === norm(alias) || candidate.includes(norm(alias))))) {
+      if (names.some(alias => candidates.some(candidate => matchesField(candidate, alias)))) {
         const value = resolveProfileValue(group, labels, "");
         if (value != null && String(value).trim()) return value;
       }
