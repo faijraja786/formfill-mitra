@@ -329,6 +329,7 @@ button:disabled{
     <div class="ffm-consent-list">
       <label class="confirm"><input type="checkbox" id="confirmCheckbox"><span>I checked the details and understand that I must finish the application on the official website.</span></label>
       <label class="confirm"><input type="checkbox" id="documentConsent"><span>I have permission to use these documents and agree to their secure temporary storage for this application.</span></label>
+      <label class="confirm"><input type="checkbox" id="androidHandoffConsent"><span>I agree to send the reviewed application details to the Form Fill Mitra Android app for filling supported empty fields. I will review every value; official verification and submission remain manual.</span></label>
     </div>
     <div id="verificationStatus" class="ffm-verification-status" aria-live="polite">Autofill status will be checked for this device.</div>
     <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -929,52 +930,14 @@ function loadPortal(){
     const androidButton = document.getElementById("sendToAndroidApp");
     const isAndroidDevice = /Android/i.test(navigator.userAgent);
     const isAndroidSandboxTest = !!(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox" && selectedForm.portalSupport === "needs_testing");
-    const isAndroidPortalVerified = ["verified_android", "verified_both"].includes(selectedForm && selectedForm.portalSupport) || isAndroidSandboxTest;
+    const isAndroidPortalVerified = !!(selectedForm && selectedForm.autofillVerifiedForDevice === true && ["verified_android", "verified_both"].includes(selectedForm.portalSupport)) || isAndroidSandboxTest;
     if (androidButton && isAndroidDevice) {
         androidButton.style.display = "inline-flex";
         androidButton.textContent = isAndroidPortalVerified
             ? "Open in Form Fill Mitra App & Autofill"
             : "Open official portal manually";
-        androidButton.addEventListener("click", async () => {
-            if (!isAndroidPortalVerified) {
-                showStatus("This portal is not verified for Android Autofill. Automatic filling will not be attempted; complete the form manually on the official portal.", "success");
-                window.location.assign(validURL);
-                return;
-            }
-            androidButton.disabled = true;
-            androidButton.textContent = "Preparing secure handoff…";
-            try {
-                const { apiRequest } = await import("./api-client.js");
-                const payload = {
-                    formName: selectedForm && selectedForm.name || "Application",
-                    officialLink: validURL,
-                    portalEntryUrl: selectedRoute || selectedForm.portalEntryUrl || validURL,
-                    formId: selectedForm.id || "",
-                    applicant: applicantData,
-                    answers,
-                    fields: formFields
-                };
-                const handoff = await apiRequest("/api/mobile-handoffs", {
-                    method: "POST",
-                    body: JSON.stringify({ payload })
-                });
-                if (!handoff || !/^[a-f0-9]{64}$/.test(handoff.token || "")) {
-                    throw new Error("The server did not return a valid handoff token.");
-                }
-                androidButton.textContent = "Opening Form Fill Mitra App…";
-                launchAndroidHandoff(handoff.token, validURL);
-                showStatus("Your reviewed details were sent to the app. The approved portal opens inside Form Fill Mitra and matching empty fields are filled automatically. Review every field; CAPTCHA, OTP, payment, e-sign and final submission stay manual.", "success");
-            } catch (error) {
-                showStatus(error.message || "Could not prepare the Android Autofill handoff. Use the mobile copy assistant below.", "error");
-            } finally {
-                setTimeout(() => {
-                    androidButton.disabled = false;
-                    androidButton.textContent = isAndroidPortalVerified
-                        ? "Open in Form Fill Mitra App & Autofill"
-                        : "Open official portal manually";
-                }, 2500);
-            }
-        });
+        // Route through the same reviewed confirmation and consent checks.
+        androidButton.addEventListener("click", () => completeReview());
     }
     const copyButton = document.getElementById("copyPortalDetails");
     if(copyButton) copyButton.addEventListener("click", async () => {
@@ -1230,6 +1193,12 @@ async function completeReview(){
             throw new Error("This form is no longer published. Refresh Browse Forms and try again.");
         }
         selectedForm = verifiedForm;
+        const androidSupport = String(verifiedForm.portalSupport || "needs_testing");
+        const androidVerified = verifiedForm.autofillVerifiedForDevice === true && ["verified_android", "verified_both"].includes(androidSupport);
+        const androidSandbox = verifiedForm.testOnly === true && verifiedForm.id === "ffm-autofill-sandbox";
+        if (device === "android" && (androidVerified || androidSandbox) && !document.getElementById("androidHandoffConsent").checked) {
+            throw new Error("Please agree to send the reviewed details to the Form Fill Mitra Android app before continuing.");
+        }
         localStorage.setItem("selectedForm", JSON.stringify(verifiedForm));
         const formId = selectedForm && selectedForm.id;
         if (!formId) throw new Error("This form is not linked to the published catalogue. Please reopen it from Browse Forms.");
@@ -1389,7 +1358,7 @@ async function completeReview(){
             const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
             if (touchDevice && /Android/i.test(navigator.userAgent)) {
                 const androidVerified = selectedForm.autofillVerifiedForDevice === true &&
-                    ["verified_android", "verified_both"].includes(selectedPortalSupport);
+                    ["verified_android", "verified_both"].includes(selectedForm.portalSupport || "needs_testing");
                 const sandboxTest = Boolean(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox");
                 // The only unverified exception is the fixed same-origin sandbox test page.
                 // Real government and third-party portals still require an actual device verification.
@@ -1406,7 +1375,9 @@ async function completeReview(){
                     formId: selectedForm.id || "",
                     applicant: applicant || {},
                     answers: getJSON("formData", {}),
-                    fields: Array.isArray(selectedForm && selectedForm.fields) ? selectedForm.fields : []
+                    fields: Array.isArray(selectedForm && selectedForm.fields) ? selectedForm.fields : [],
+                    reviewConfirmed: true,
+                    androidHandoffConsent: document.getElementById("androidHandoffConsent").checked === true
                 };
                 const mobileHandoff = await apiRequest("/api/mobile-handoffs", {
                     method: "POST",
