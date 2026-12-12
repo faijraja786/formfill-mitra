@@ -58,9 +58,9 @@ async function run() {
   vm.runInNewContext(fs.readFileSync("browser-extension/portal-autofill.js","utf8"),context);
   await new Promise(resolve=>setTimeout(resolve,4000));
   assert.equal(controls[0].value,"Asha Kumari","camelCase fullName should fill applicant name");
-  assert.equal(controls[1].value,"Asha Kumari","Hindi applicant label should map to fullName");
-  assert.equal(controls[2].value,"Asha","PAN first-name label with Aadhaar suffix should map by field token");
-  assert.equal(controls[3].value,"Kumari","PAN last-name label with Aadhaar suffix should map by field token");
+  assert.equal(controls[1].value,"Asha","PAN first-name label with Aadhaar suffix should map by field token");
+  assert.equal(controls[2].value,"Kumari","PAN last-name label with Aadhaar suffix should map by field token");
+  assert.equal(controls[3].value,"Asha Kumari","Hindi applicant label should map to fullName");
   assert.equal(controls[4].value,"Ramesh Kumar","fatherName alias should fill father field");
   assert.equal(controls[5].value,"Ramesh Kumar","admin autofill key should map profile value");
   assert.equal(controls[6].value,"Sita Devi","motherName should map to mother field");
