@@ -26,6 +26,8 @@ class PortalFillActivity : Activity() {
     private lateinit var payload: JSONObject
     private val allowedDomains = mutableSetOf<String>()
     private var pageReady = false
+    private var fillInProgress = false
+    private var fillRunId = 0
     private val reportHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -129,6 +131,8 @@ class PortalFillActivity : Activity() {
                 return true
             }
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                fillRunId += 1
+                fillInProgress = false
                 pageReady = false
                 fillButton.isEnabled = false
                 status.text = "Loading official portal…"
@@ -179,6 +183,12 @@ class PortalFillActivity : Activity() {
             status.text = "Autofill is available only on the approved HTTPS portal page."
             return
         }
+        if (fillInProgress) {
+            status.text = "The current Autofill check is already running. Please wait for its result."
+            return
+        }
+        fillInProgress = true
+        val runId = ++fillRunId
         fillButton.isEnabled = false
         status.text = "Checking visible form fields…"
         val quotedPayload = JSONObject.quote(payload.toString())
@@ -192,6 +202,13 @@ class PortalFillActivity : Activity() {
                 .replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()
                 .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
                 .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
+              const matchesField = (candidate, key) => {
+                const normalizedKey = norm(key);
+                if (!normalizedKey) return false;
+                if (!normalizedKey.includes("_")) return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_");
+                return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_") ||
+                  candidate.endsWith("_" + normalizedKey) || candidate.includes("_" + normalizedKey + "_");
+              };
               const aliases = {
                 full_name:["full_name","fullname","applicant_name","name_of_applicant","candidate_name","आवेदक_का_नाम","आवेदिका_का_नाम"],
                 father_name:["father_name","fathername","guardian_name","name_of_father","पिता_का_नाम"],
@@ -261,13 +278,13 @@ class PortalFillActivity : Activity() {
                 const hasAadhaarNumberClue = /(^|_)(aadhaar|aadhar)_(number|no|id)(_|$)|(^|_)(uid|uidai)_(number|no|id)(_|$)/.test(clues);
                 const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
                 if (hasAadhaarNumberClue || aadhaarOnlyClue || /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
-                const candidates = [norm([el.name,el.id,el.placeholder,el.getAttribute("aria-label")].join(" ")),norm(label)];
+                const candidates = [el.name,el.id,el.placeholder,el.getAttribute("aria-label"),label].map(norm).filter(Boolean);
                 for (const key of Object.keys(data)) {
-                  if (candidates.includes(norm(key)) && data[key] != null && String(data[key]).trim()) return data[key];
+                  if (candidates.some(candidate => matchesField(candidate, key)) && data[key] != null && String(data[key]).trim()) return data[key];
                 }
                 for (const def of defs) {
                   const keys = [def.key,def.name,def.label,def.autofill,def.autofillKey].filter(Boolean).map(norm);
-                  if (keys.some(key => candidates.some(candidate => candidate === key || (key && candidate.includes(key))))) {
+                  if (keys.some(key => candidates.some(candidate => matchesField(candidate, key)))) {
                     for (const key of [def.key,def.name,def.autofill,def.autofillKey,def.label]) {
                       const match = Object.keys(data).find(k => norm(k) === norm(key));
                       if (match && String(data[match]).trim()) return data[match];
@@ -275,7 +292,7 @@ class PortalFillActivity : Activity() {
                   }
                 }
                 for (const [group,names] of Object.entries(aliases)) {
-                  if (names.some(name => candidates.some(candidate => candidate === norm(name) || candidate.includes(norm(name))))) {
+                  if (names.some(name => candidates.some(candidate => matchesField(candidate, name)))) {
                     const match = Object.keys(data).find(k => [group,...names].some(name => norm(k) === norm(name)));
                     if (match && String(data[match]).trim()) return data[match];
                   }
@@ -336,7 +353,7 @@ class PortalFillActivity : Activity() {
                 });
               };
               let previous = -1, stable = 0, controls = [];
-              for (let elapsed=0; elapsed<30000; elapsed+=250) {
+              for (let elapsed=0; elapsed<12000; elapsed+=250) {
                 controls = collect();
                 if (controls.length > 0 && controls.length === previous) stable++; else stable=0;
                 previous = controls.length;
@@ -439,14 +456,15 @@ class PortalFillActivity : Activity() {
             "FFM_STARTED";
         """.trimIndent()
         webView.evaluateJavascript(script) {
-            pollAutofillReport(0)
+            if (runId == fillRunId) pollAutofillReport(0, runId)
         }
     }
 
-    private fun pollAutofillReport(attempt: Int) {
-        if (!::webView.isInitialized || isFinishing || isDestroyed) return
+    private fun pollAutofillReport(attempt: Int, runId: Int) {
+        if (runId != fillRunId || !::webView.isInitialized || isFinishing || isDestroyed) return
         val readReport = "(function(){return document.documentElement ? document.documentElement.getAttribute('data-ffm-autofill-report') : null;})()"
         webView.evaluateJavascript(readReport) { raw ->
+            if (runId != fillRunId) return@evaluateJavascript
             val encoded = runCatching {
                 org.json.JSONTokener(raw ?: "null").nextValue() as? String
             }.getOrNull()
@@ -493,11 +511,13 @@ class PortalFillActivity : Activity() {
                         frameSummary + pageSummary + noFieldsHint +
                         "\nReview every field. CAPTCHA, OTP, payment, e-sign and final submission remain manual."
                 }
+                fillInProgress = false
                 fillButton.isEnabled = pageReady && !isServiceDescriptionPage(webView.url.orEmpty())
-            } else if (attempt < 90) {
-                reportHandler.postDelayed({ pollAutofillReport(attempt + 1) }, 400L)
+            } else if (attempt < 60) {
+                reportHandler.postDelayed({ pollAutofillReport(attempt + 1, runId) }, 400L)
             } else {
                 status.text = "The portal did not return an Autofill result in time. Some fields may not be supported; review the page manually."
+                fillInProgress = false
                 fillButton.isEnabled = pageReady && !isServiceDescriptionPage(webView.url.orEmpty())
             }
         }
