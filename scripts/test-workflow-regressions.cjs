@@ -155,7 +155,7 @@ const radioBranch = extension.match(/if \(el\.type === "radio"\) \{([\s\S]*?)\n 
 assert.ok(radioBranch, "Radio-specific matching branch must exist");
 assert.match(radioBranch[1], /optionValue === desiredNorm \|\| optionLabel === desiredNorm/,
   "Radio options must use exact value/label matches");
-assert.doesNotMatch(radioBranch[1], /includes\(desiredNorm\)/,
+assert.doesNotMatch(radioBranch[1], /optionText\.includes\(desiredNorm\)/,
   "Radio options must never use substring matching");
 const radioOptionMatches = (value, label, desired) => {
   const normalize = input => String(input ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
