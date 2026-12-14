@@ -330,6 +330,7 @@ button:disabled{
       <label class="confirm"><input type="checkbox" id="confirmCheckbox"><span>I checked the details and understand that I must finish the application on the official website.</span></label>
       <label class="confirm"><input type="checkbox" id="documentConsent"><span>I have permission to use these documents and agree to their secure temporary storage for this application.</span></label>
       <label class="confirm"><input type="checkbox" id="androidHandoffConsent"><span>I agree to send the reviewed application details to the Form Fill Mitra Android app for filling supported empty fields. I will review every value; official verification and submission remain manual.</span></label>
+      <label class="confirm"><input type="checkbox" id="desktopTrialConsent"><span>I agree to try Autofill on this unverified portal using the desktop extension. This is a test, not a verified guarantee. I will check every field; CAPTCHA, OTP, payment, e-sign and submission stay manual.</span></label>
     </div>
     <div id="verificationStatus" class="ffm-verification-status" aria-live="polite">Autofill status will be checked for this device.</div>
     <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -990,10 +991,14 @@ function loadPortal(){
    Status
 --------------------------------------------------------- */
 
-async function handoffToAutofillExtension(portal){
+async function handoffToAutofillExtension(portal, options = {}){
     const payload = {
         formName: selectedForm && selectedForm.name || "Application",
         officialLink: portal || "",
+        portalEntryUrl: portal || "",
+        portalSupport: String(options.portalSupport || "needs_testing"),
+        autofillVerifiedForDevice: options.autofillVerifiedForDevice === true,
+        allowUnverifiedAttempt: options.allowUnverifiedAttempt === true,
         applicant: applicant || {},
         answers: getJSON("formData", {}),
         fields: Array.isArray(selectedForm && selectedForm.fields) ? selectedForm.fields : []
@@ -1417,13 +1422,21 @@ async function completeReview(){
             const support = selectedForm.portalSupport || "needs_testing";
             const desktopVerified = selectedForm.autofillVerifiedForDevice === true &&
                 ["verified_extension", "verified_both"].includes(support);
-            if (!desktopVerified) {
+            const desktopTrialConsent = document.getElementById("desktopTrialConsent")?.checked === true;
+            const canAttemptUnverified = support !== "manual_only" && desktopTrialConsent;
+            if (!desktopVerified && !canAttemptUnverified) {
                 const proceed = await askPortalContinue(
-                    "Autofill is not verified for this device and portal. Form Fill Mitra will not send an automatic-fill request. Open the official portal and complete the remaining fields manually?"
+                    support === "manual_only"
+                        ? "Autofill is unavailable on this website. Form Fill Mitra will not attempt to fill it. Open the official portal and complete the fields manually?"
+                        : "Autofill has not been verified for this portal. To keep it manual-only, continue without Autofill. To test the desktop extension, return and select the unverified-portal Autofill consent first."
                 );
                 if (!proceed) return;
             } else {
-                const handoff = await handoffToAutofillExtension(portal);
+                const handoff = await handoffToAutofillExtension(portal, {
+                    portalSupport: support,
+                    autofillVerifiedForDevice: desktopVerified,
+                    allowUnverifiedAttempt: !desktopVerified && canAttemptUnverified
+                });
                 if (handoff !== "stored") {
                     const proceed = await askPortalContinue(
                         "The Form Fill Mitra desktop extension is not connected. Open the official portal and continue manually?"
