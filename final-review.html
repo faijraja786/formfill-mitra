@@ -917,7 +917,7 @@ function loadPortal(){
         <div class="ffm-portal-actions">
             <button type="button" id="sendToAndroidApp" class="btn-success" style="display:none">Open Form Fill Mitra App</button>
             <button type="button" id="copyPortalDetails" class="btn-secondary">Copy all details</button>
-            <a href="${escapeHTML(validURL)}" target="_blank" rel="noopener noreferrer">Open official portal ↗</a>
+            <button type="button" id="openOfficialPortal" class="btn-secondary">Continue to official portal</button>
         </div>
         <details class="ffm-copy-details">
             <summary>Copy individual details (if a field is not filled)</summary>
@@ -939,6 +939,8 @@ function loadPortal(){
         // Route through the same reviewed confirmation and consent checks.
         androidButton.addEventListener("click", () => completeReview());
     }
+    const openPortalButton = document.getElementById("openOfficialPortal");
+    if (openPortalButton) openPortalButton.addEventListener("click", () => completeReview());
     const copyButton = document.getElementById("copyPortalDetails");
     if(copyButton) copyButton.addEventListener("click", async () => {
         const lines = mobileRows.map(item => item.label + ": " + item.value);
