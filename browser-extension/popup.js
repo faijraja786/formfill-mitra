@@ -17,7 +17,11 @@ async function refresh() {
     return;
   }
   const age = Math.max(0, Math.round((Date.now() - data.createdAt) / 60000));
-  summary.textContent = "Ready: " + (data.formName || "Application") + "\nTemporary data expires after 3 hours.\nSaved " + age + " minute(s) ago.";
+  const unverifiedTrial = data.allowUnverifiedAttempt === true && data.autofillVerifiedForDevice !== true;
+  document.getElementById("fill").textContent = unverifiedTrial ? "Try Autofill & Verify" : "Fill & Verify This Portal";
+  summary.textContent = "Ready: " + (data.formName || "Application") +
+    (unverifiedTrial ? "\nUNVERIFIED TEST: compatibility is not certified." : "") +
+    "\nTemporary data expires after 3 hours.\nSaved " + age + " minute(s) ago.";
 }
 document.getElementById("fill").addEventListener("click", async () => {
   status.textContent = "Checking portal access…";
@@ -25,7 +29,9 @@ document.getElementById("fill").addEventListener("click", async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.id || !/^https?:/.test(tab.url || "")) throw new Error("Open the official portal first.");
     const data = await getFreshPending();
-    if (!data) throw new Error("Application handoff is missing or expired. Return to Final Review and use “Confirm & Continue”. Unverified portals stay manual-only.");
+    if (!data) throw new Error("Application handoff is missing or expired. Return to Final Review and use “Confirm & Continue”.");
+    if (data.portalSupport === "manual_only") throw new Error("Autofill is disabled for this website. Complete the fields manually.");
+    if (data.autofillVerifiedForDevice !== true && data.allowUnverifiedAttempt !== true) throw new Error("This portal has not been verified and no test consent was recorded. Return to Final Review.");
     const current = new URL(tab.url);
     const intendedUrl = data.portalEntryUrl || data.officialLink;
     const intended = intendedUrl ? new URL(intendedUrl) : null;

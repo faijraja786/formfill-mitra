@@ -15,6 +15,9 @@
           formName: String(payload.formName || "Application"),
           officialLink: String(payload.officialLink || ""),
           portalEntryUrl: String(payload.portalEntryUrl || payload.officialLink || ""),
+          portalSupport: String(payload.portalSupport || "needs_testing"),
+          autofillVerifiedForDevice: payload.autofillVerifiedForDevice === true,
+          allowUnverifiedAttempt: payload.allowUnverifiedAttempt === true,
           applicant: payload.applicant,
           answers: payload.answers,
           fields: Array.isArray(payload.fields) ? payload.fields : []
