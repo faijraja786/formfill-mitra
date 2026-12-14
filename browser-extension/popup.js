@@ -13,7 +13,7 @@ async function getFreshPending() {
 async function refresh() {
   const data = await getFreshPending();
   if (!data) {
-    summary.textContent = "No current application data. Complete Final Review in Form Fill Mitra first.";
+    summary.textContent = "No handoff data yet. Return to Final Review and use “Confirm & Continue”. Unverified portals stay manual-only.";
     return;
   }
   const age = Math.max(0, Math.round((Date.now() - data.createdAt) / 60000));
@@ -25,7 +25,7 @@ document.getElementById("fill").addEventListener("click", async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.id || !/^https?:/.test(tab.url || "")) throw new Error("Open the official portal first.");
     const data = await getFreshPending();
-    if (!data) throw new Error("Application handoff expired or missing. Return to Form Fill Mitra and review again.");
+    if (!data) throw new Error("Application handoff is missing or expired. Return to Final Review and use “Confirm & Continue”. Unverified portals stay manual-only.");
     const current = new URL(tab.url);
     const intendedUrl = data.portalEntryUrl || data.officialLink;
     const intended = intendedUrl ? new URL(intendedUrl) : null;

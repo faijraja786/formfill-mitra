@@ -32,6 +32,8 @@ class FakePanel {
 async function run() {
   const controls = [
     new HTMLInputElement({name:"applicantName",label:"Name of Applicant",required:true}),
+    new HTMLInputElement({name:"panFirst",label:"First Name as per Aadhaar",required:true}),
+    new HTMLInputElement({name:"panLast",label:"Last Name / Surname as per Aadhaar",required:true}),
     new HTMLInputElement({name:"hindiApplicant",label:"आवेदक / आवेदिका का नाम",required:true}),
     new HTMLInputElement({name:"fatherName",label:"Name of Father",required:true}),
     new HTMLInputElement({name:"guardianCustom",label:"Guardian Name",required:true}),
@@ -43,9 +45,9 @@ async function run() {
   const panel = new FakePanel();
   const payload = {
     version:1,createdAt:Date.now(),formName:"Test form",officialLink:"https://test.example/form",
-    applicant:{fullName:"Asha Kumari",fatherName:"Ramesh Kumar",motherName:"Sita Devi",mobileNumber:"9876543210",dob:"31/01/2000",category:"OBC",state:"Bihar"},
+    applicant:{fullName:"Asha Kumari",firstName:"Asha",lastName:"Kumari",fatherName:"Ramesh Kumar",motherName:"Sita Devi",mobileNumber:"9876543210",dob:"31/01/2000",category:"OBC",state:"Bihar"},
     answers:{},
-    fields:[{key:"guardianCustom",label:"Guardian Name",autofill:"fatherName",required:true}]
+    fields:[{key:"guardianCustom",label:"Guardian Name",autofill:"fatherName",required:true},{key:"first_name",label:"First Name",required:true},{key:"last_name",label:"Last Name",required:true}]
   };
   const context = {
     chrome:{storage:{local:{get:async()=>({ffmPendingAutofill:payload}),remove:async()=>{}}}},
@@ -56,15 +58,17 @@ async function run() {
   vm.runInNewContext(fs.readFileSync("browser-extension/portal-autofill.js","utf8"),context);
   await new Promise(resolve=>setTimeout(resolve,4000));
   assert.equal(controls[0].value,"Asha Kumari","camelCase fullName should fill applicant name");
-  assert.equal(controls[1].value,"Asha Kumari","Hindi applicant label should map to fullName");
-  assert.equal(controls[2].value,"Ramesh Kumar","fatherName alias should fill father field");
-  assert.equal(controls[3].value,"Ramesh Kumar","admin autofill key should map profile value");
-  assert.equal(controls[4].value,"Sita Devi","motherName should map to mother field");
-  assert.equal(controls[5].value,"2000-01-31","DD/MM/YYYY should convert to HTML date value");
-  assert.equal(controls[6].value,"OBC","category select should match value");
-  assert.equal(controls[7].value,"BR","select should match visible option text and set option value");
+  assert.equal(controls[1].value,"Asha","PAN first-name label with Aadhaar suffix should map by field token");
+  assert.equal(controls[2].value,"Kumari","PAN last-name label with Aadhaar suffix should map by field token");
+  assert.equal(controls[3].value,"Asha Kumari","Hindi applicant label should map to fullName");
+  assert.equal(controls[4].value,"Ramesh Kumar","fatherName alias should fill father field");
+  assert.equal(controls[5].value,"Ramesh Kumar","admin autofill key should map profile value");
+  assert.equal(controls[6].value,"Sita Devi","motherName should map to mother field");
+  assert.equal(controls[7].value,"2000-01-31","DD/MM/YYYY should convert to HTML date value");
+  assert.equal(controls[8].value,"OBC","category select should match value");
+  assert.equal(controls[9].value,"BR","select should match visible option text and set option value");
   assert.ok(controls[0].events.includes("blur"),"filled controls should receive blur events");
-  assert.match(panel.progress.textContent,/Verified: 8/,"all values should be re-read and verified");
+  assert.match(panel.progress.textContent,/Verified: 10/,"all values should be re-read and verified");
   assert.match(panel.progress.textContent,/Unmatched required: 0/,"all required test fields should match");
   console.log("PASS paced autofill mapping + Hindi labels + select + verification report");
 }

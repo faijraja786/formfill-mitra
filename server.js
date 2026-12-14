@@ -2547,6 +2547,9 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       return fail(res, 400, "Application handoff data is invalid.");
     }
+    if (payload.reviewConfirmed !== true || payload.androidHandoffConsent !== true) {
+      return fail(res, 400, "Applicant review and Android handoff consent are required.");
+    }
     const serialized = JSON.stringify(payload);
     if (Buffer.byteLength(serialized, "utf8") > 20000) {
       return fail(res, 413, "This application is too large for Android Autofill. Use the website's mobile copy assistant.");
