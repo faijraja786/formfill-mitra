@@ -732,18 +732,35 @@ function loadDocuments(){
    Verification status
 --------------------------------------------------------- */
 
+function getAutofillDevice(){
+    if (/Android/i.test(navigator.userAgent)) return "android";
+    if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return "unsupported";
+    return "desktop";
+}
+
 function loadVerification(){
+    const statusNode = document.getElementById("verificationStatus");
+    const support = String(selectedForm && selectedForm.portalSupport || "needs_testing");
+    const device = getAutofillDevice();
+    const verifiedForDevice = !!(selectedForm && selectedForm.autofillVerifiedForDevice === true) && (
+        device === "android"
+            ? ["verified_android", "verified_both"].includes(support)
+            : device === "desktop" && ["verified_extension", "verified_both"].includes(support)
+    );
 
-    const status =
-        localStorage.getItem(
-            "verificationStatus"
-        ) ||
-        "pending";
-
-
-    document.getElementById(
-        "verificationStatus"
-    ).textContent = "Not verified by Form Fill Mitra. Complete any OTP / CAPTCHA / e-sign on the official portal after opening it.";
+    if (support === "manual_only") {
+        statusNode.textContent = "Autofill उपलब्ध नहीं है — इस वेबसाइट पर Form Fill Mitra से अपने-आप फॉर्म नहीं भरेगा। कृपया जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।";
+        statusNode.dataset.autofill = "unavailable";
+    } else if (verifiedForDevice) {
+        statusNode.textContent = "Autofill उपलब्ध है — यह वेबसाइट इस डिवाइस पर सत्यापित है। फिर भी भरी गई जानकारी जाँच लें।";
+        statusNode.dataset.autofill = "available";
+    } else if (["verified_android", "verified_extension", "verified_both"].includes(support)) {
+        statusNode.textContent = "इस डिवाइस पर Autofill उपलब्ध नहीं है — इस वेबसाइट का परीक्षण दूसरे डिवाइस पर हुआ है या इस डिवाइस पर इसका समर्थन नहीं है।";
+        statusNode.dataset.autofill = "unavailable";
+    } else {
+        statusNode.textContent = "Autofill अभी उपलब्ध होने की पुष्टि नहीं हुई है — इस वेबसाइट का परीक्षण बाकी है। फिलहाल जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।";
+        statusNode.dataset.autofill = "unverified";
+    }
 }
 
 
@@ -862,15 +879,19 @@ function loadPortal(){
         ? "Only the general ServicePlus portal is configured. A direct route for the selected Income Certificate level has not yet been verified and configured; do not assume the service is preselected."
         : "The official ServicePlus service-details page opens first. Tap Apply / Apply Online on that page; once the actual application form appears, use Form Fill Mitra Autofill. The service-details page itself has no applicant fields.";
     const support = selectedForm.portalSupport || "needs_testing";
-    const supportText = support === "verified_extension"
-        ? "This portal was tested with the desktop browser extension. Android Autofill has not been verified."
-        : support === "verified_android"
-        ? "This portal was tested with the Form Fill Mitra Android Autofill service. Desktop extension support has not been verified."
-        : support === "verified_both"
-        ? "This portal was tested with both desktop extension and Android Autofill. Check every field before submission."
-        : support === "manual_only"
-        ? "Automatic portal filling is unavailable for this service."
-        : "Automatic portal filling has not been verified. You can still continue to the official portal and complete the remaining steps manually.";
+    const autofillDevice = getAutofillDevice();
+    const deviceAutofillVerified = selectedForm.autofillVerifiedForDevice === true && (
+        autofillDevice === "android"
+            ? ["verified_android", "verified_both"].includes(support)
+            : autofillDevice === "desktop" && ["verified_extension", "verified_both"].includes(support)
+    );
+    const supportText = support === "manual_only"
+        ? "Autofill उपलब्ध नहीं है — इस वेबसाइट पर Form Fill Mitra अपने-आप फॉर्म नहीं भरेगा। जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।"
+        : deviceAutofillVerified
+        ? "Autofill उपलब्ध है — इस वेबसाइट का इस डिवाइस पर परीक्षण हुआ है। भरी गई हर जानकारी जाँच लें।"
+        : ["verified_extension", "verified_android", "verified_both"].includes(support)
+        ? "इस डिवाइस पर Autofill उपलब्ध नहीं है — वेबसाइट का परीक्षण दूसरे डिवाइस पर हुआ है या इस डिवाइस पर इसका समर्थन नहीं है।"
+        : "Autofill अभी उपलब्ध होने की पुष्टि नहीं हुई है — इस वेबसाइट का परीक्षण बाकी है। फिलहाल जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।";
 
     const formFields = Array.isArray(selectedForm.fields) ? selectedForm.fields : [];
     const answers = getJSON("formData", {});
