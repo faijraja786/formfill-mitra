@@ -106,7 +106,9 @@ assert.match(catalog, /Start guided application/, "Manual-only forms must have a
 assert.match(details, /apiRequest\("\/api\/forms\?device=" \+ device\)/, "Document upload must revalidate support for the current device");
 assert.match(details, /autofill-unverified/, "Stale unsupported form selections must return to the filtered catalogue");
 assert.match(review, /supportedForms = await apiRequest\("\/api\/forms\?device=" \+ device\)/);
-assert.match(review, /Autofill is not verified for this device and portal/);
+assert.match(review, /const desktopTrialConsent = document\.getElementById\("desktopTrialConsent"\)\?\.checked === true/, "Unverified desktop Autofill requires explicit consent");
+assert.match(review, /support !== "manual_only" && desktopTrialConsent/, "Manual-only portals must remain blocked from Autofill");
+assert.match(review, /allowUnverifiedAttempt: !desktopVerified && canAttemptUnverified/, "Unverified test consent must travel with the extension handoff");
 
 // Manual-only forms may publish in admin records and appear with manual continuation status.
 
