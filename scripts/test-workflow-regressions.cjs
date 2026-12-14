@@ -150,4 +150,24 @@ assert.match(ocr, /fieldConfidence: payload\.fieldConfidence/, "The OCR page mus
 assert.match(ocr, /Extracted applicant fields · AI confidence estimate/, "Applicants must see extracted values with their AI confidence estimate");
 assert.match(ocr, /Verify against the original document/, "Every AI-extracted value must be explicitly reviewed against its source");
 
+// Radio choices use exact value/label matching; substring matching can turn Male into Female.
+const radioBranch = extension.match(/if \(el\.type === "radio"\) \{([\s\S]*?)\n      \} else \{/);
+assert.ok(radioBranch, "Radio-specific matching branch must exist");
+assert.match(radioBranch[1], /optionValue === desiredNorm \|\| optionLabel === desiredNorm/,
+  "Radio options must use exact value/label matches");
+assert.doesNotMatch(radioBranch[1], /optionText\.includes\(desiredNorm\)/,
+  "Radio options must never use substring matching");
+const radioOptionMatches = (value, label, desired) => {
+  const normalize = input => String(input ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  const wanted = normalize(desired), optionValue = normalize(value), optionLabel = normalize(label);
+  const yes = ["true", "yes", "1", "हाँ", "हां"], no = ["false", "no", "0", "नहीं", "नही"];
+  return optionValue === wanted || optionLabel === wanted ||
+    (yes.includes(wanted) && (yes.includes(optionValue) || yes.includes(optionLabel))) ||
+    (no.includes(wanted) && (no.includes(optionValue) || no.includes(optionLabel)));
+};
+assert.equal(radioOptionMatches("M", "Male", "Male"), true, "Male radio must match its exact label");
+assert.equal(radioOptionMatches("F", "Female", "Male"), false, "Female radio must not match Male by substring");
+assert.equal(radioOptionMatches("Yes", "Yes", "true"), true, "Boolean true may match an explicit Yes radio");
+assert.equal(radioOptionMatches("No", "No", "true"), false, "Boolean true must not match a No radio");
+
 console.log("PASS: verified-only catalogue, device gates, Android handoff revalidation, Bihar schema migration, required review fields, professional client isolation, ServicePlus routes, and retry fallback");

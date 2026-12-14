@@ -264,7 +264,22 @@
     if (el.type === "checkbox" || el.type === "radio") {
       const desiredNorm = norm(value);
       const optionText = norm(el.value + " " + (el.labels?.[0]?.innerText || ""));
-      if (["true", "yes", "1", "हाँ", "हां"].includes(desiredNorm) || desiredNorm === optionText || optionText.includes(desiredNorm)) {
+      let shouldSelect;
+      if (el.type === "radio") {
+        // Radio choices must match exactly. Substring matching can confuse
+        // values such as "Male" and "Female" and select the wrong answer.
+        const optionValue = norm(el.value);
+        const optionLabel = norm(el.labels?.[0]?.innerText || el.getAttribute("aria-label") || "");
+        const positiveValues = ["true", "yes", "1", "हाँ", "हां"];
+        const negativeValues = ["false", "no", "0", "नहीं", "नही"];
+        shouldSelect = optionValue === desiredNorm || optionLabel === desiredNorm ||
+          (positiveValues.includes(desiredNorm) && (positiveValues.includes(optionValue) || positiveValues.includes(optionLabel))) ||
+          (negativeValues.includes(desiredNorm) && (negativeValues.includes(optionValue) || negativeValues.includes(optionLabel)));
+      } else {
+        shouldSelect = ["true", "yes", "1", "हाँ", "हां"].includes(desiredNorm) ||
+          desiredNorm === optionText || optionText.includes(desiredNorm);
+      }
+      if (shouldSelect) {
         el.checked = true;
         for (const type of ["input", "change", "blur"]) {
           el.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
