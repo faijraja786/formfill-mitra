@@ -151,12 +151,14 @@ assert.match(ocr, /Extracted applicant fields · AI confidence estimate/, "Appli
 assert.match(ocr, /Verify against the original document/, "Every AI-extracted value must be explicitly reviewed against its source");
 
 // Radio choices use exact value/label matching; substring matching can turn Male into Female.
-assert.match(extension, /if \(el\.type === "radio"\) \{[\s\S]*?optionValue === desiredNorm \|\| optionLabel === desiredNorm[\s\S]*?\} else \{/,
-  "Radio options must use exact matches rather than substring matching");
-assert.doesNotMatch(extension, /if \(el\.type === "radio"\)[\s\S]*?optionText\.includes\(desiredNorm\)/,
+const radioBranch = extension.match(/if \(el\.type === "radio"\) \{([\s\S]*?)\n      \} else \{/);
+assert.ok(radioBranch, "Radio-specific matching branch must exist");
+assert.match(radioBranch[1], /optionValue === desiredNorm \|\| optionLabel === desiredNorm/,
+  "Radio options must use exact value/label matches");
+assert.doesNotMatch(radioBranch[1], /includes\(desiredNorm\)/,
   "Radio options must never use substring matching");
 const radioOptionMatches = (value, label, desired) => {
-  const normalize = input => String(input ?? "").toLowerCase().replace(/[^a-z0-9\\u0900-\\u097f]+/g, "_").replace(/^_+|_+$/g, "");
+  const normalize = input => String(input ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   const wanted = normalize(desired), optionValue = normalize(value), optionLabel = normalize(label);
   const yes = ["true", "yes", "1", "हाँ", "हां"], no = ["false", "no", "0", "नहीं", "नही"];
   return optionValue === wanted || optionLabel === wanted ||
