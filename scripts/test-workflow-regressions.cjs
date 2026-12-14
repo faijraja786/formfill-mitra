@@ -129,4 +129,16 @@ assert.match(filling, /return isRequired \|\| isExplicitlyImportant \|\| candida
 assert.match(professionalClients, /A new client\/form pair must never inherit the previous application's answers/);
 assert.match(professionalClients, /"currentApplicationId","currentApplicationFormId","formData"/, "Professional application start must clear old draft IDs and answers");
 
+// Availability labels must reflect the current device, including unsupported iOS/tablet browsers.
+assert.match(review, /function getAutofillDevice\(\)/, "Final Review must identify Android, desktop, and unsupported touch devices");
+assert.match(review, /autofillDevice === "desktop"/, "Desktop verification must not be shown as available on unsupported touch devices");
+assert.match(review, /Autofill उपलब्ध नहीं है/, "Manual-only websites must clearly say Autofill is unavailable");
+assert.match(catalog, /f\.autofillVerifiedForDevice/, "Catalogue availability must use the server's device-specific verification result");
+assert.match(catalog, /इस डिवाइस पर Autofill उपलब्ध नहीं है/, "Catalogue must explicitly show when Autofill is unavailable on this device");
+
+// Admin category selection should discover currently listed forms without requiring a search phrase.
+assert.match(admin, /aiFormCategory\)\.addEventListener\("change",\(\)=>\{if\(\$\("aiFormCategory"\)\.value\)discoverAiForms\(\)/, "Selecting a category must automatically discover forms");
+assert.doesNotMatch(admin, /if\(!query\)return aiStatus\(/, "Category-only discovery must work without a typed query");
+assert.match(admin, /visible for guided preparation/, "Manual-only services must remain available for guided preparation and be labelled accurately");
+
 console.log("PASS: verified-only catalogue, device gates, Android handoff revalidation, Bihar schema migration, required review fields, professional client isolation, ServicePlus routes, and retry fallback");
