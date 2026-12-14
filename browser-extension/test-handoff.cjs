@@ -37,7 +37,10 @@ async function run() {
     portalEntryUrl: "https://test.example/apply",
     applicant: { fullName: "Test Applicant" },
     answers: { district: "Test District" },
-    fields: [{ key: "fullName", label: "Applicant name" }]
+    fields: [{ key: "fullName", label: "Applicant name" }],
+    portalSupport: "needs_testing",
+    autofillVerifiedForDevice: false,
+    allowUnverifiedAttempt: true
   };
 
   // Messages from an untrusted origin and a different window must be ignored.
@@ -54,6 +57,9 @@ async function run() {
   assert.equal(saved.formName, payload.formName);
   assert.equal(saved.officialLink, payload.officialLink);
   assert.equal(saved.portalEntryUrl, payload.portalEntryUrl);
+  assert.equal(saved.portalSupport, "needs_testing");
+  assert.equal(saved.autofillVerifiedForDevice, false);
+  assert.equal(saved.allowUnverifiedAttempt, true);
   assert.equal(saved.applicant.fullName, "Test Applicant");
   assert.equal(saved.answers.district, "Test District");
   assert.deepEqual(JSON.parse(JSON.stringify(saved.fields)), payload.fields);
@@ -69,7 +75,11 @@ async function run() {
   assert.doesNotMatch(review, /<a href="\$\{escapeHTML\(validURL\)\}" target="_blank"/,
     "there must not be a bypass link that opens the portal without Final Review");
   assert.match(review, /const desktopVerified = selectedForm\.autofillVerifiedForDevice === true/,
-    "desktop handoff must remain gated by per-device verification");
+    "verified portals must still be identified per device");
+  assert.match(review, /const desktopTrialConsent = document\.getElementById\("desktopTrialConsent"\)\?\.checked === true/,
+    "unverified desktop Autofill must require explicit applicant consent");
+  assert.match(review, /support !== "manual_only" && desktopTrialConsent/,
+    "manual-only portals must never enter unverified Autofill test mode");
   console.log("PASS Final Review CTA -> trusted extension bridge -> temporary storage -> ACK");
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });
