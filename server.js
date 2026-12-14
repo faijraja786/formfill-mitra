@@ -2386,7 +2386,7 @@ app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile
   const prompt = [
     "Extract only the requested applicant fields from this document for a form-preparation draft.",
     "Document category: " + documentLabel + ".",
-    "Return ONLY valid JSON with this exact shape: {\"rawText\":\"readable text from the document, up to 8000 characters\",\"fields\":{...}}. Transcribe visible text into rawText, preserving Hindi and English, line breaks, names, dates and numbers. In fields, use the exact requested field keys; omit values not clearly visible or set them to null.",
+    "Return ONLY valid JSON with this exact shape: {\"rawText\":\"readable text from the document, up to 8000 characters\",\"fields\":{...},\"fieldConfidence\":{\"exact_requested_field_key\":\"high|medium|low|not_found\"}}. Use exact requested field keys in fields and fieldConfidence. Transcribe visible text into rawText, preserving Hindi and English, line breaks, names, dates and numbers. Omit values not clearly readable; never guess or reconstruct unclear characters.",
     "Read Hindi and English. Copy names and values faithfully. Never guess or invent.",
     "For DOB, use only a clearly labeled date of birth (जन्म तिथि); never use issue, print, or expiry dates. Return dates as YYYY-MM-DD only when unambiguous.",
     "Return phone numbers as digits. Include sensitive ID numbers only when a requested field explicitly asks for that exact number.",
@@ -2457,7 +2457,28 @@ app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile
       }
       return clean(rawKey);
     };
-    const rootIsFieldObject = !["fields","extracted","data","applicant","rawText","text","ocrText","transcription"]
+    const normalizeConfidenceLevel = value => {
+      const normalized = clean(value).toLowerCase();
+      return ["high", "medium", "low", "not_found"].includes(normalized) ? normalized : "";
+    };
+    const fieldConfidence = {};
+    const confidenceCandidates = [
+      parsed.fieldConfidence,
+      parsed.confidence && typeof parsed.confidence === "object" ? (parsed.confidence.fields || parsed.confidence) : null,
+      parsed.data && parsed.data.fieldConfidence,
+      parsed.data && parsed.data.confidence && typeof parsed.data.confidence === "object"
+        ? (parsed.data.confidence.fields || parsed.data.confidence) : null
+    ];
+    for (const sourceConfidence of confidenceCandidates) {
+      if (!sourceConfidence || typeof sourceConfidence !== "object" || Array.isArray(sourceConfidence)) continue;
+      for (const [rawKey, rawLevel] of Object.entries(sourceConfidence)) {
+        const key = resolveFieldKey(rawKey);
+        const level = normalizeConfidenceLevel(rawLevel && typeof rawLevel === "object"
+          ? (rawLevel.level || rawLevel.confidence) : rawLevel);
+        if (key && level) fieldConfidence[key] = level;
+      }
+    }
+    const rootIsFieldObject = !["fields","extracted","data","applicant","rawText","text","ocrText","transcription","fieldConfidence","confidence"]
       .some(key => Object.prototype.hasOwnProperty.call(parsed, key));
     const sourceCandidates = [
       parsed.fields, parsed.extracted, parsed.applicantFields, parsed.applicant_fields, parsed.extractedFields, parsed.extracted_fields, parsed.values, parsed.data?.fields, parsed.data?.extracted, parsed.data?.applicantFields, parsed.data?.values,
@@ -2474,6 +2495,8 @@ app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile
           const rawKey = item.key || item.name || item.field || item.label;
           const value = item.value ?? item.text ?? item.answer;
           const key = resolveFieldKey(rawKey);
+          const level = normalizeConfidenceLevel(item.confidence ?? item.confidenceLevel);
+          if (key && level) fieldConfidence[key] = level;
           if (key && value !== undefined && value !== null && clean(value)) fields[key] = value;
         }
       } else if (sourceFields && typeof sourceFields === "object") {
@@ -2487,6 +2510,8 @@ app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile
     // Normalize common nested field objects such as {value:"...", confidence:0.9}.
     for (const [key, value] of Object.entries(fields)) {
       if (value && typeof value === "object" && !Array.isArray(value)) {
+        const level = normalizeConfidenceLevel(value.confidence ?? value.confidenceLevel);
+        if (level) fieldConfidence[key] = level;
         fields[key] = value.value ?? value.text ?? value.answer ?? "";
       }
     }
@@ -2529,7 +2554,11 @@ app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile
       return fail(res, 502, "AI could not detect readable details in this image. Try a clearer, full-page image or enter details manually.");
     }
     writeAudit(req.profile, "ai_document_extraction.completed", "document_image", null, { mimeType: req.file.mimetype, size: req.file.size, model: modelUsed, extractedFieldCount: extractedCount, textLength: text.length, requestedFieldCount: requestedFields.length }).catch(error => console.error("AI extraction audit write failed:", error.message));
-    return res.status(200).json({ text, extracted: safeFields, confidence: null, reviewRequired: true, message: "AI reading completed. Review and correct every suggested field before continuing." });
+    const safeFieldConfidence = {};
+    for (const [key, level] of Object.entries(fieldConfidence)) {
+      if (Object.prototype.hasOwnProperty.call(safeFields, key)) safeFieldConfidence[key] = level;
+    }
+    return res.status(200).json({ text, extracted: safeFields, fieldConfidence: safeFieldConfidence, reviewRequired: true, message: "AI reading completed. Confidence is an AI estimate, not a guarantee. Review and correct every suggested field before continuing." });
   } catch (error) {
     console.error("Gemini document extraction request failed:", error.message);
     return fail(res, 502, "AI document reading is unavailable. Please try again or enter details manually.");
