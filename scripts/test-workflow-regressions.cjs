@@ -141,4 +141,12 @@ assert.match(admin, /\$\("aiFormCategory"\)\.addEventListener\("change",\(\)=>\{
 assert.doesNotMatch(admin, /if\(!query\)return aiStatus\(/, "Category-only discovery must work without a typed query");
 assert.match(admin, /visible for guided preparation/, "Manual-only services must remain available for guided preparation and be labelled accurately");
 
+// AI document extraction must return per-field confidence estimates and display them before applicant review.
+assert.match(server, /fieldConfidence/, "Document AI must return per-field confidence metadata");
+assert.match(server, /normalizeConfidenceLevel/, "Confidence values must be restricted to known levels");
+assert.match(server, /Confidence is an AI estimate, not a guarantee/, "The API must disclose that confidence is not a guarantee");
+assert.match(ocr, /fieldConfidence: payload\.fieldConfidence/, "The OCR page must receive per-field confidence metadata");
+assert.match(ocr, /Extracted applicant fields · AI confidence estimate/, "Applicants must see extracted values with their AI confidence estimate");
+assert.match(ocr, /Verify against the original document/, "Every AI-extracted value must be explicitly reviewed against its source");
+
 console.log("PASS: verified-only catalogue, device gates, Android handoff revalidation, Bihar schema migration, required review fields, professional client isolation, ServicePlus routes, and retry fallback");
