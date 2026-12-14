@@ -137,7 +137,7 @@ assert.match(catalog, /f\.autofillVerifiedForDevice/, "Catalogue availability mu
 assert.match(catalog, /इस डिवाइस पर Autofill उपलब्ध नहीं है/, "Catalogue must explicitly show when Autofill is unavailable on this device");
 
 // Admin category selection should discover currently listed forms without requiring a search phrase.
-assert.match(admin, /aiFormCategory\)\.addEventListener\("change",\(\)=>\{if\(\$\("aiFormCategory"\)\.value\)discoverAiForms\(\)/, "Selecting a category must automatically discover forms");
+assert.match(admin, /\$\("aiFormCategory"\)\.addEventListener\("change",\(\)=>\{if\(\$\("aiFormCategory"\)\.value\)discoverAiForms\(\)/, "Selecting a category must automatically discover forms");
 assert.doesNotMatch(admin, /if\(!query\)return aiStatus\(/, "Category-only discovery must work without a typed query");
 assert.match(admin, /visible for guided preparation/, "Manual-only services must remain available for guided preparation and be labelled accurately");
 
