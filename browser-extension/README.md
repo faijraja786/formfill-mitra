@@ -31,3 +31,10 @@ This is a user-controlled Chromium extension for transferring a reviewed applica
 - Review every field on the official portal before continuing.
 - Applicant data is sensitive. Use a trusted private browser profile and clear extension data after use. Extension storage is not encrypted by the Form Fill Mitra account password.
 - The extension is not published to the Chrome Web Store and is not part of the live website deployment.
+
+
+## Unverified desktop portal test
+- A portal that is not marked verified can only be attempted when the applicant explicitly checks the unverified-portal Autofill consent in Final Review.
+- Portals marked `manual_only` are never attempted.
+- The extension popup labels an unverified attempt as **UNVERIFIED TEST**. It requests permission for the currently open origin and shows a compatibility report; this does not certify the portal.
+- If a portal redirects to another origin, the applicant must review the hostname and explicitly grant that origin in the extension popup.
