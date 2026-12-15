@@ -388,11 +388,11 @@ class PortalFillActivity : Activity() {
                 }
                 if (isChoice) {
                   const wanted = (Array.isArray(value) ? value : [value]).map(norm).filter(Boolean);
-                  const optionClues = norm([el.value, ...(el.labels ? Array.from(el.labels).map(label => label.innerText || label.textContent || "") : []), getLabels(el)].join(" "));
-                  const affirmative = [true, "true", "yes", "1", "हाँ", "हां"].includes(typeof value === "string" ? value.trim().toLowerCase() : value);
-                  const shouldCheck = el.type === "radio"
-                    ? wanted.some(item => optionClues.includes(item) || item === norm(el.value))
-                    : affirmative || wanted.some(item => optionClues.includes(item) || item === norm(el.value));
+                  const optionValue = norm(el.value);
+                  const optionLabels = el.labels ? Array.from(el.labels).map(label => norm(label.innerText || label.textContent || "")) : [];
+                  // Never infer a checkbox choice from a generic true/yes value.
+                  // Match only this control's exact value or exact associated label.
+                  const shouldCheck = wanted.some(item => item === optionValue || optionLabels.includes(item));
                   if (!shouldCheck) continue;
                   el.checked = true;
                   const win = (el.ownerDocument && el.ownerDocument.defaultView) || window;
@@ -408,8 +408,7 @@ class PortalFillActivity : Activity() {
                 if (el.tagName === "SELECT") {
                   const wanted = norm(value);
                   const findOption = () => Array.from(el.options).find(o => norm(o.value) === wanted && norm(o.value)) ||
-                    Array.from(el.options).find(o => norm(o.text) === wanted && norm(o.text)) ||
-                    Array.from(el.options).find(o => norm(o.text).length > 1 && (norm(o.text).includes(wanted) || wanted.includes(norm(o.text))));
+                    Array.from(el.options).find(o => norm(o.text) === wanted && norm(o.text));
                   let option = findOption();
                   for (let retry = 0; !option && retry < 8; retry++) {
                     await new Promise(resolve => setTimeout(resolve, 250));

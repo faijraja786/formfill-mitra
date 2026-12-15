@@ -276,8 +276,13 @@
           (positiveValues.includes(desiredNorm) && (positiveValues.includes(optionValue) || positiveValues.includes(optionLabel))) ||
           (negativeValues.includes(desiredNorm) && (negativeValues.includes(optionValue) || negativeValues.includes(optionLabel)));
       } else {
-        shouldSelect = ["true", "yes", "1", "हाँ", "हां"].includes(desiredNorm) ||
-          desiredNorm === optionText || optionText.includes(desiredNorm);
+        // Checkboxes are independent choices, not a single yes/no control.
+        // Never tick every checkbox just because the stored answer is true/yes.
+        // Require an exact option value or exact visible label match.
+        const optionValue = norm(el.value);
+        const optionLabel = norm(el.labels?.[0]?.innerText || el.getAttribute("aria-label") || "");
+        shouldSelect = Boolean(desiredNorm) &&
+          (optionValue === desiredNorm || optionLabel === desiredNorm);
       }
       if (shouldSelect) {
         el.checked = true;
@@ -290,8 +295,7 @@
     } else if (el.tagName === "SELECT") {
       const wanted = norm(value);
       const findOption = () => [...el.options].find(option => norm(option.value) === wanted && norm(option.value)) ||
-        [...el.options].find(option => norm(option.text) === wanted && norm(option.text)) ||
-        [...el.options].find(option => norm(option.text).length > 1 && (norm(option.text).includes(wanted) || wanted.includes(norm(option.text))));
+        [...el.options].find(option => norm(option.text) === wanted && norm(option.text));
       let option = findOption();
       for (let retry = 0; !option && retry < 6 && !cancelled; retry++) {
         await wait(250);
