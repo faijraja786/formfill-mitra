@@ -171,5 +171,13 @@ assert.equal(radioOptionMatches("M", "Male", "Male"), true, "Male radio must mat
 assert.equal(radioOptionMatches("F", "Female", "Male"), false, "Female radio must not match Male by substring");
 assert.equal(radioOptionMatches("Yes", "Yes", "true"), true, "Boolean true may match an explicit Yes radio");
 assert.equal(radioOptionMatches("No", "No", "true"), false, "Boolean true must not match a No radio");
+const androidPortalFill = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
+assert.match(androidPortalFill, /optionLabels\.includes\(item\)/, "Android radio/checkbox options must use exact associated labels");
+assert.doesNotMatch(androidPortalFill, /affirmative \|\| wanted\.some/, "A generic affirmative answer must not tick every Android checkbox");
+assert.doesNotMatch(androidPortalFill, /norm\(o\.text\)\.includes\(wanted\)|wanted\.includes\(norm\(o\.text\)\)/, "Android dropdowns must not use substring matching");
+assert.match(extension, /optionLabel === desiredNorm/, "Desktop radio options must use exact labels");
+assert.doesNotMatch(extension, /optionText\.includes\(desiredNorm\)/, "Desktop checkboxes must not use broad substring matching");
+assert.doesNotMatch(extension, /norm\(option\.text\)\.includes\(wanted\)|wanted\.includes\(norm\(option\.text\)\)/, "Desktop dropdowns must not use substring matching");
+
 
 console.log("PASS: verified-only catalogue, device gates, Android handoff revalidation, Bihar schema migration, required review fields, professional client isolation, ServicePlus routes, and retry fallback");
