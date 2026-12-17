@@ -77,6 +77,20 @@ function portalVerificationHash(value) {
   return crypto.createHash("sha256").update(normalizePortalVerificationUrl(value)).digest("hex");
 }
 
+// Accept existing scan records made by the previous exact-URL hash format.
+// This preserves already-tested forms while all new scans use canonical hashes.
+function portalScanMatchesUrl(scan, targetUrl) {
+  if (!scan || scan.status !== "scanned") return false;
+  try {
+    const parsed = new URL(clean(targetUrl));
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
+    const legacyHash = crypto.createHash("sha256").update(parsed.toString()).digest("hex");
+    return scan.urlHash === portalVerificationHash(parsed.toString()) || scan.urlHash === legacyHash;
+  } catch (_) {
+    return false;
+  }
+}
+
 const safeDoc = snap => ({ id: snap.id, ...snap.data() });
 
 // Short-lived in-process catalogue cache avoids repeating Firestore reads on every page.
@@ -942,13 +956,7 @@ function isAutofillVerifiedForDevice(form, device) {
   const verification = form && form.portalVerification || {};
   const scan = form && form.portalScan || {};
   const targetUrl = clean(form && (form.portalEntryUrl || form.officialLink));
-  let expectedHash = "";
-  try {
-    const parsed = new URL(targetUrl);
-    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
-    expectedHash = portalVerificationHash(parsed.toString());
-  } catch (_) { return false; }
-  if (scan.status !== "scanned" || scan.urlHash !== expectedHash ||
+  if (!portalScanMatchesUrl(scan, targetUrl) ||
       !Number.isInteger(Number(verification.testedFields)) ||
       Number(verification.testedFields) < 1) return false;
   const testedOn = clean(verification.device).toLowerCase();
@@ -1265,10 +1273,9 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
     const support = clean(body.portalSupport);
     const scan = body.portalScan;
     const targetUrl = clean(body.portalEntryUrl || body.officialLink);
-    const expectedHash = portalVerificationHash(targetUrl);
     if (!["verified_extension", "verified_android", "verified_both"].includes(support) ||
         !clean(body.portalSupportNote) || !scan || scan.status !== "scanned" ||
-        scan.urlHash !== expectedHash ||
+        !portalScanMatchesUrl(scan, targetUrl) ||
         !body.portalVerification || !Number.isInteger(Number(body.portalVerification.testedFields)) ||
         Number(body.portalVerification.testedFields) < 1 ||
         !["desktop", "android", "both"].includes(clean(body.portalVerification.device))) {
@@ -1377,14 +1384,13 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.status !== undefined && !["draft", "published", "archived"].includes(updates.status)) return fail(res, 400, "Invalid form status.");
   if (updates.status === "published" && clean({ ...existingFormData, ...updates }.portalSupport) !== "manual_only") {
     const nextData = { ...existingFormData, ...updates };
-    let expectedHash = "";
-    try { expectedHash = portalVerificationHash(nextData.portalEntryUrl || nextData.officialLink); } catch (_) {}
+    const targetUrl = clean(nextData.portalEntryUrl || nextData.officialLink);
     const verification = nextData.portalVerification || {};
     if (!/^https:\/\//i.test(clean(nextData.officialLink)) ||
         !["verified_extension", "verified_android", "verified_both"].includes(clean(nextData.portalSupport)) ||
         !clean(nextData.portalSupportNote) ||
         !nextData.portalScan || nextData.portalScan.status !== "scanned" ||
-        nextData.portalScan.urlHash !== expectedHash ||
+        !portalScanMatchesUrl(nextData.portalScan, targetUrl) ||
         !Number.isInteger(Number(verification.testedFields)) || Number(verification.testedFields) < 1 ||
         !["desktop", "android", "both"].includes(clean(verification.device))) {
       return fail(res, 400, "Before publishing, scan the exact application URL and record a successful dummy-data Autofill test for the selected device.");
