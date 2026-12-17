@@ -745,9 +745,8 @@ function normalizePortalUrlForComparison(value){
         if(url.protocol !== "https:" || !url.hostname || url.username || url.password) return "";
         url.hostname = url.hostname.toLowerCase();
         url.hash = "";
-        const entries = [...url.searchParams.entries()].sort(([a,av],[b,bv])=>a.localeCompare(b)||av.localeCompare(bv));
-        url.search = "";
-        entries.forEach(([key,item])=>url.searchParams.append(key,item));
+        // Stable sort keeps the order of repeated query parameters intact.
+        url.searchParams.sort();
         return url.toString();
     }catch(_){return "";}
 }
