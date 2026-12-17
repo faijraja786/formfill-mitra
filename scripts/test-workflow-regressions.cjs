@@ -98,7 +98,7 @@ assert.doesNotMatch(server, /Number\(scan\.fieldCount\) > 0|Number\(nextData\.po
 assert.match(server, /verification\.testedFields\) < 1/);
 assert.match(server, /form\.status === "published" && \([\s\S]*?isAutofillVerifiedForDevice\(form, device\)[\s\S]*?isAutofillSandboxForm\(form\)/);
 assert.match(server, /function isAutofillSandboxForm\(form\)/, "Only the fixed test fixture may bypass portal verification");
-assert.match(server, /isAutofillVerifiedForDevice\(form, "android"\)/, "Android device verification must remain required");
+assert.match(server, /isAutofillVerifiedForDevice\(form, device\)/, "Exact-route verification must still require device-specific verification");
 assert.match(server, /function normalizePortalVerificationUrl\(value\)/, "Portal verification hashes must use canonical HTTPS URLs");
 assert.match(server, /function isVerifiedPortalUrlForDevice\(form, device, requestedUrl\)/, "Backend must bind device verification to the requested application route");
 assert.match(server, /isVerifiedPortalUrlForDevice\(form, "android", payload\.portalEntryUrl\)/, "Android handoff creation must reject an untested route");
@@ -109,9 +109,7 @@ assert.match(review, /isSelectedPortalVerified\(selectedForm, "desktop", portal\
 const normalizePortalTestUrl = input => {
   const url = new URL(input);
   url.hash = "";
-  const entries = [...url.searchParams.entries()].sort(([a,av],[b,bv]) => a.localeCompare(b) || av.localeCompare(bv));
-  url.search = "";
-  entries.forEach(([key,value]) => url.searchParams.append(key,value));
+  url.searchParams.sort();
   return url.toString();
 };
 assert.equal(
@@ -123,6 +121,11 @@ assert.notEqual(
   normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012"),
   normalizePortalTestUrl("https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4630012"),
   "A service description page must not inherit verification from the application route"
+);
+assert.notEqual(
+  normalizePortalTestUrl("https://example.gov.in/form?choice=first&choice=second"),
+  normalizePortalTestUrl("https://example.gov.in/form?choice=second&choice=first"),
+  "Repeated query parameter order must remain significant"
 );
 assert.match(server, /!isVerifiedPortalUrlForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android", payload\.portalEntryUrl\) && !isAutofillSandboxForm\(formSnapshot\.data\(\) \|\| \{\}\)/, "One-time token exchange must recheck the exact Android route or the fixed sandbox fixture");
 assert.match(catalog, /No published forms are currently available/);
