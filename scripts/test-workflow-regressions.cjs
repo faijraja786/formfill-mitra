@@ -124,7 +124,7 @@ assert.notEqual(
   normalizePortalTestUrl("https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4630012"),
   "A service description page must not inherit verification from the application route"
 );
-assert.match(server, /!isAutofillVerifiedForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android"\) && !isAutofillSandboxForm\(formSnapshot\.data\(\) \|\| \{\}\)/, "One-time token exchange must recheck Android verification or the fixed sandbox fixture");
+assert.match(server, /!isVerifiedPortalUrlForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android", payload\.portalEntryUrl\) && !isAutofillSandboxForm\(formSnapshot\.data\(\) \|\| \{\}\)/, "One-time token exchange must recheck the exact Android route or the fixed sandbox fixture");
 assert.match(catalog, /No published forms are currently available/);
 assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"\)/, "All published forms, including manual-only forms, must be listed");
 assert.match(catalog, /Start guided application/, "Manual-only forms must have a guided preparation path");
