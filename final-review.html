@@ -739,15 +739,43 @@ function getAutofillDevice(){
     return "desktop";
 }
 
+function normalizePortalUrlForComparison(value){
+    try{
+        const url = new URL(String(value || ""));
+        if(url.protocol !== "https:" || !url.hostname || url.username || url.password) return "";
+        url.hostname = url.hostname.toLowerCase();
+        url.hash = "";
+        const entries = [...url.searchParams.entries()].sort(([a,av],[b,bv])=>a.localeCompare(b)||av.localeCompare(bv));
+        url.search = "";
+        entries.forEach(([key,item])=>url.searchParams.append(key,item));
+        return url.toString();
+    }catch(_){return "";}
+}
+
+function isSelectedPortalVerified(form, device, portalUrl){
+    if(!form || form.autofillVerifiedForDevice !== true) return false;
+    const support = String(form.portalSupport || "needs_testing");
+    const deviceAllowed = device === "android"
+        ? ["verified_android","verified_both"].includes(support)
+        : device === "desktop" && ["verified_extension","verified_both"].includes(support);
+    if(!deviceAllowed) return false;
+    const testedUrl = normalizePortalUrlForComparison(form.portalEntryUrl || form.officialLink);
+    const selectedUrl = normalizePortalUrlForComparison(portalUrl);
+    return Boolean(testedUrl && selectedUrl && testedUrl === selectedUrl);
+}
+
+function getSelectedPortalUrl(){
+    if(!selectedForm) return "";
+    const isPAN = /pan/i.test((selectedForm.id || "") + " " + (selectedForm.name || ""));
+    if(isPAN) return selectedForm.portalEntryUrl || selectedForm.officialLink || "";
+    return resolveCitizenPortalRoute().url || "";
+}
+
 function loadVerification(){
     const statusNode = document.getElementById("verificationStatus");
     const support = String(selectedForm && selectedForm.portalSupport || "needs_testing");
     const device = getAutofillDevice();
-    const verifiedForDevice = !!(selectedForm && selectedForm.autofillVerifiedForDevice === true) && (
-        device === "android"
-            ? ["verified_android", "verified_both"].includes(support)
-            : device === "desktop" && ["verified_extension", "verified_both"].includes(support)
-    );
+    const verifiedForDevice = isSelectedPortalVerified(selectedForm, device, getSelectedPortalUrl());
 
     if (support === "manual_only") {
         statusNode.textContent = "Autofill उपलब्ध नहीं है — इस वेबसाइट पर Form Fill Mitra से अपने-आप फॉर्म नहीं भरेगा। कृपया जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।";
@@ -881,11 +909,7 @@ function loadPortal(){
         : "The official ServicePlus service-details page opens first. Tap Apply / Apply Online on that page; once the actual application form appears, use Form Fill Mitra Autofill. The service-details page itself has no applicant fields.";
     const support = selectedForm.portalSupport || "needs_testing";
     const autofillDevice = getAutofillDevice();
-    const deviceAutofillVerified = selectedForm.autofillVerifiedForDevice === true && (
-        autofillDevice === "android"
-            ? ["verified_android", "verified_both"].includes(support)
-            : autofillDevice === "desktop" && ["verified_extension", "verified_both"].includes(support)
-    );
+    const deviceAutofillVerified = isSelectedPortalVerified(selectedForm, autofillDevice, isPAN ? link : portalRoute.url);
     const supportText = support === "manual_only"
         ? "Autofill उपलब्ध नहीं है — इस वेबसाइट पर Form Fill Mitra अपने-आप फॉर्म नहीं भरेगा। जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।"
         : deviceAutofillVerified
@@ -952,7 +976,7 @@ function loadPortal(){
     const androidButton = document.getElementById("sendToAndroidApp");
     const isAndroidDevice = /Android/i.test(navigator.userAgent);
     const isAndroidSandboxTest = !!(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox" && selectedForm.portalSupport === "needs_testing");
-    const isAndroidPortalVerified = !!(selectedForm && selectedForm.autofillVerifiedForDevice === true && ["verified_android", "verified_both"].includes(selectedForm.portalSupport)) || isAndroidSandboxTest;
+    const isAndroidPortalVerified = isSelectedPortalVerified(selectedForm, "android", link) || isAndroidSandboxTest;
     if (androidButton && isAndroidDevice) {
         androidButton.style.display = "inline-flex";
         androidButton.textContent = isAndroidPortalVerified
@@ -1222,7 +1246,11 @@ async function completeReview(){
         }
         selectedForm = verifiedForm;
         const androidSupport = String(verifiedForm.portalSupport || "needs_testing");
-        const androidVerified = verifiedForm.autofillVerifiedForDevice === true && ["verified_android", "verified_both"].includes(androidSupport);
+        const isSelectedPAN = /pan/i.test((verifiedForm.id || "") + " " + (verifiedForm.name || ""));
+        const verificationPortalUrl = isSelectedPAN
+            ? (verifiedForm.portalEntryUrl || verifiedForm.officialLink || "")
+            : resolveCitizenPortalRoute().url;
+        const androidVerified = isSelectedPortalVerified(verifiedForm, "android", verificationPortalUrl);
         const androidSandbox = verifiedForm.testOnly === true && verifiedForm.id === "ffm-autofill-sandbox";
         if (device === "android" && (androidVerified || androidSandbox) && !document.getElementById("androidHandoffConsent").checked) {
             throw new Error("Please agree to send the reviewed details to the Form Fill Mitra Android app before continuing.");
@@ -1385,8 +1413,7 @@ async function completeReview(){
             // incorrectly asked to connect an extension they cannot use here.
             const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
             if (touchDevice && /Android/i.test(navigator.userAgent)) {
-                const androidVerified = selectedForm.autofillVerifiedForDevice === true &&
-                    ["verified_android", "verified_both"].includes(selectedForm.portalSupport || "needs_testing");
+                const androidVerified = isSelectedPortalVerified(selectedForm, "android", portal);
                 const sandboxTest = Boolean(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox");
                 // The only unverified exception is the fixed same-origin sandbox test page.
                 // Real government and third-party portals still require an actual device verification.
@@ -1420,8 +1447,7 @@ async function completeReview(){
             }
 
             const support = selectedForm.portalSupport || "needs_testing";
-            const desktopVerified = selectedForm.autofillVerifiedForDevice === true &&
-                ["verified_extension", "verified_both"].includes(support);
+            const desktopVerified = isSelectedPortalVerified(selectedForm, "desktop", portal);
             const desktopTrialConsent = document.getElementById("desktopTrialConsent")?.checked === true;
             const canAttemptUnverified = support !== "manual_only" && desktopTrialConsent;
             if (!desktopVerified && !canAttemptUnverified) {
