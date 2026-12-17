@@ -98,7 +98,32 @@ assert.doesNotMatch(server, /Number\(scan\.fieldCount\) > 0|Number\(nextData\.po
 assert.match(server, /verification\.testedFields\) < 1/);
 assert.match(server, /form\.status === "published" && \([\s\S]*?isAutofillVerifiedForDevice\(form, device\)[\s\S]*?isAutofillSandboxForm\(form\)/);
 assert.match(server, /function isAutofillSandboxForm\(form\)/, "Only the fixed test fixture may bypass portal verification");
-assert.match(server, /isAutofillVerifiedForDevice\(form, "android"\)/, "Android handoffs must require a verified Android portal");
+assert.match(server, /isAutofillVerifiedForDevice\(form, "android"\)/, "Android device verification must remain required");
+assert.match(server, /function normalizePortalVerificationUrl\(value\)/, "Portal verification hashes must use canonical HTTPS URLs");
+assert.match(server, /function isVerifiedPortalUrlForDevice\(form, device, requestedUrl\)/, "Backend must bind device verification to the requested application route");
+assert.match(server, /isVerifiedPortalUrlForDevice\(form, "android", payload\.portalEntryUrl\)/, "Android handoff creation must reject an untested route");
+assert.match(server, /isVerifiedPortalUrlForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android", payload\.portalEntryUrl\)/, "Android token exchange must recheck the exact route");
+assert.match(review, /function isSelectedPortalVerified\(form, device, portalUrl\)/, "Final Review must verify the selected route before showing Autofill as available");
+assert.match(review, /isSelectedPortalVerified\(selectedForm, "android", portal\)/, "Android handoff must use the selected route verification");
+assert.match(review, /isSelectedPortalVerified\(selectedForm, "desktop", portal\)/, "Desktop handoff must use the selected route verification");
+const normalizePortalTestUrl = input => {
+  const url = new URL(input);
+  url.hash = "";
+  const entries = [...url.searchParams.entries()].sort(([a,av],[b,bv]) => a.localeCompare(b) || av.localeCompare(bv));
+  url.search = "";
+  entries.forEach(([key,value]) => url.searchParams.append(key,value));
+  return url.toString();
+};
+assert.equal(
+  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012&directService=true&source=CTZN#top"),
+  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?source=CTZN&directService=true&serviceId=4630012"),
+  "Equivalent query ordering must resolve to the same tested application route"
+);
+assert.notEqual(
+  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012"),
+  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4630012"),
+  "A service description page must not inherit verification from the application route"
+);
 assert.match(server, /!isAutofillVerifiedForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android"\) && !isAutofillSandboxForm\(formSnapshot\.data\(\) \|\| \{\}\)/, "One-time token exchange must recheck Android verification or the fixed sandbox fixture");
 assert.match(catalog, /No published forms are currently available/);
 assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"\)/, "All published forms, including manual-only forms, must be listed");
