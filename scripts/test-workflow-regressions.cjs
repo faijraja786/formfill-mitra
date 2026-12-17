@@ -164,7 +164,7 @@ assert.match(professionalClients, /"currentApplicationId","currentApplicationFor
 
 // Availability labels must reflect the current device, including unsupported iOS/tablet browsers.
 assert.match(review, /function getAutofillDevice\(\)/, "Final Review must identify Android, desktop, and unsupported touch devices");
-assert.match(review, /autofillDevice === "desktop"/, "Desktop verification must not be shown as available on unsupported touch devices");
+assert.match(review, /device === "desktop" && \["verified_extension","verified_both"\]\.includes\(support\)/, "Desktop verification must not be shown as available on unsupported touch devices");
 assert.match(review, /Autofill उपलब्ध नहीं है/, "Manual-only websites must clearly say Autofill is unavailable");
 assert.match(catalog, /f\.autofillVerifiedForDevice/, "Catalogue availability must use the server's device-specific verification result");
 assert.match(catalog, /इस डिवाइस पर Autofill उपलब्ध नहीं है/, "Catalogue must explicitly show when Autofill is unavailable on this device");
