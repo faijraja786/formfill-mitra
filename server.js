@@ -60,6 +60,26 @@ const now = () => new Date().toISOString();
 const clean = value => String(value == null ? "" : value).trim();
 const fail = (res, status, message) => res.status(status).json({ error: message });
 
+// Verification is bound to the exact application URL, not merely its host.
+// Query parameter order and URL fragments do not change the requested page.
+function normalizePortalVerificationUrl(value) {
+  const parsed = new URL(clean(value));
+  if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+    throw new Error("Only credential-free HTTPS portal URLs can be verified.");
+  }
+  parsed.hostname = parsed.hostname.toLowerCase();
+  parsed.hash = "";
+  const entries = [...parsed.searchParams.entries()].sort(([a, av], [b, bv]) =>
+    a.localeCompare(b) || av.localeCompare(bv)
+  );
+  parsed.search = "";
+  for (const [key, item] of entries) parsed.searchParams.append(key, item);
+  return parsed.toString();
+}
+function portalVerificationHash(value) {
+  return crypto.createHash("sha256").update(normalizePortalVerificationUrl(value)).digest("hex");
+}
+
 const safeDoc = snap => ({ id: snap.id, ...snap.data() });
 
 // Short-lived in-process catalogue cache avoids repeating Firestore reads on every page.
@@ -255,7 +275,7 @@ function scanHtmlFields(html) {
 
 async function scanPublicPortal(inputUrl) {
   let current = await validatePublicHttpsUrl(inputUrl);
-  const originalHash = crypto.createHash("sha256").update(current.toString()).digest("hex");
+  const originalHash = portalVerificationHash(current.toString());
   let response = null;
   for (let hop = 0; hop <= 4; hop++) {
     response = await fetch(current, {
@@ -929,7 +949,7 @@ function isAutofillVerifiedForDevice(form, device) {
   try {
     const parsed = new URL(targetUrl);
     if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
-    expectedHash = crypto.createHash("sha256").update(parsed.toString()).digest("hex");
+    expectedHash = portalVerificationHash(parsed.toString());
   } catch (_) { return false; }
   if (scan.status !== "scanned" || scan.urlHash !== expectedHash ||
       !Number.isInteger(Number(verification.testedFields)) ||
@@ -946,6 +966,17 @@ function isAutofillVerifiedForDevice(form, device) {
       ["android", "desktop", "both"].includes(testedOn);
   }
   return false;
+}
+
+function isVerifiedPortalUrlForDevice(form, device, requestedUrl) {
+  if (!isAutofillVerifiedForDevice(form, device)) return false;
+  try {
+    const configuredUrl = clean(form && (form.portalEntryUrl || form.officialLink));
+    return Boolean(configuredUrl) &&
+      portalVerificationHash(requestedUrl) === portalVerificationHash(configuredUrl);
+  } catch (_) {
+    return false;
+  }
 }
 
 function isAutofillSandboxForm(form) {
@@ -1237,7 +1268,7 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
     const support = clean(body.portalSupport);
     const scan = body.portalScan;
     const targetUrl = clean(body.portalEntryUrl || body.officialLink);
-    const expectedHash = crypto.createHash("sha256").update(new URL(targetUrl).toString()).digest("hex");
+    const expectedHash = portalVerificationHash(targetUrl);
     if (!["verified_extension", "verified_android", "verified_both"].includes(support) ||
         !clean(body.portalSupportNote) || !scan || scan.status !== "scanned" ||
         scan.urlHash !== expectedHash ||
@@ -1350,7 +1381,7 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.status === "published" && clean({ ...existingFormData, ...updates }.portalSupport) !== "manual_only") {
     const nextData = { ...existingFormData, ...updates };
     let expectedHash = "";
-    try { expectedHash = crypto.createHash("sha256").update(new URL(clean(nextData.portalEntryUrl || nextData.officialLink)).toString()).digest("hex"); } catch (_) {}
+    try { expectedHash = portalVerificationHash(nextData.portalEntryUrl || nextData.officialLink); } catch (_) {}
     const verification = nextData.portalVerification || {};
     if (!/^https:\/\//i.test(clean(nextData.officialLink)) ||
         !["verified_extension", "verified_android", "verified_both"].includes(clean(nextData.portalSupport)) ||
@@ -2597,8 +2628,8 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
       return fail(res, 404, "This form is no longer published. Refresh Browse Forms and try again.");
     }
     const form = formSnapshot.data() || {};
-    if (!isAutofillVerifiedForDevice(form, "android") && !isAutofillSandboxForm(form)) {
-      return fail(res, 403, "Android Autofill is not verified for this form. It has been removed from the applicant catalogue.");
+    if (!isVerifiedPortalUrlForDevice(form, "android", payload.portalEntryUrl) && !isAutofillSandboxForm(form)) {
+      return fail(res, 403, "Android Autofill is not verified for this exact application route. Open the verified route or complete a device test for this route first.");
     }
     const trustedUrls = [
       form.officialLink, form.portalEntryUrl,
@@ -2614,6 +2645,13 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
     if (!trustedHosts.length) return fail(res, 400, "The published form has no valid HTTPS portal configured.");
     const requestedUrls = [payload.officialLink, payload.portalEntryUrl].filter(Boolean);
     if (requestedUrls.length !== 2) return fail(res, 400, "Both official and application portal links are required.");
+    try {
+      if (portalVerificationHash(payload.officialLink) !== portalVerificationHash(payload.portalEntryUrl)) {
+        return fail(res, 400, "The handoff links must identify the same exact application route.");
+      }
+    } catch (_) {
+      return fail(res, 400, "The application route must be a valid HTTPS URL.");
+    }
     for (const value of requestedUrls) {
       let parsed;
       try { parsed = new URL(clean(value)); } catch (_) { return fail(res, 400, "The official portal URL is invalid."); }
@@ -2674,7 +2712,7 @@ app.post("/api/mobile-handoffs/exchange", async (req, res) => {
     const formId = clean(payload.formId);
     const formSnapshot = formId ? await db.collection("forms").doc(formId).get() : null;
     if (!formSnapshot || !formSnapshot.exists || formSnapshot.data()?.status !== "published" ||
-        (!isAutofillVerifiedForDevice(formSnapshot.data() || {}, "android") && !isAutofillSandboxForm(formSnapshot.data() || {}))) {
+        (!isVerifiedPortalUrlForDevice(formSnapshot.data() || {}, "android", payload.portalEntryUrl) && !isAutofillSandboxForm(formSnapshot.data() || {}))) {
       return fail(res, 403, "Android Autofill verification for this form is no longer active. Return to Browse Forms.");
     }
     return res.json({ payload });
