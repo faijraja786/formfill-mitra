@@ -783,7 +783,7 @@ function loadVerification(){
         statusNode.textContent = "Autofill उपलब्ध है — यह वेबसाइट इस डिवाइस पर सत्यापित है। फिर भी भरी गई जानकारी जाँच लें।";
         statusNode.dataset.autofill = "available";
     } else if (["verified_android", "verified_extension", "verified_both"].includes(support)) {
-        statusNode.textContent = "इस डिवाइस पर Autofill उपलब्ध नहीं है — इस वेबसाइट का परीक्षण दूसरे डिवाइस पर हुआ है या इस डिवाइस पर इसका समर्थन नहीं है।";
+        statusNode.textContent = "इस चुने हुए application route पर Autofill उपलब्ध नहीं है — इस exact route का इस डिवाइस पर परीक्षण नहीं हुआ है। कृपया अभी जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।";
         statusNode.dataset.autofill = "unavailable";
     } else {
         statusNode.textContent = "Autofill अभी उपलब्ध होने की पुष्टि नहीं हुई है — इस वेबसाइट का परीक्षण बाकी है। फिलहाल जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।";
@@ -914,7 +914,7 @@ function loadPortal(){
         : deviceAutofillVerified
         ? "Autofill उपलब्ध है — इस वेबसाइट का इस डिवाइस पर परीक्षण हुआ है। भरी गई हर जानकारी जाँच लें।"
         : ["verified_extension", "verified_android", "verified_both"].includes(support)
-        ? "इस डिवाइस पर Autofill उपलब्ध नहीं है — वेबसाइट का परीक्षण दूसरे डिवाइस पर हुआ है या इस डिवाइस पर इसका समर्थन नहीं है।"
+        ? "इस चुने हुए application route पर Autofill उपलब्ध नहीं है — इस exact route का इस डिवाइस पर परीक्षण नहीं हुआ है। जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।"
         : "Autofill अभी उपलब्ध होने की पुष्टि नहीं हुई है — इस वेबसाइट का परीक्षण बाकी है। फिलहाल जानकारी आधिकारिक वेबसाइट पर स्वयं भरें।";
 
     const formFields = Array.isArray(selectedForm.fields) ? selectedForm.fields : [];
@@ -1244,7 +1244,6 @@ async function completeReview(){
             throw new Error("This form is no longer published. Refresh Browse Forms and try again.");
         }
         selectedForm = verifiedForm;
-        const androidSupport = String(verifiedForm.portalSupport || "needs_testing");
         const isSelectedPAN = /pan/i.test((verifiedForm.id || "") + " " + (verifiedForm.name || ""));
         const verificationPortalUrl = isSelectedPAN
             ? (verifiedForm.portalEntryUrl || verifiedForm.officialLink || "")
