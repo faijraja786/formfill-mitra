@@ -93,7 +93,9 @@ assert.ok(adminPanel.includes("portalVerification:testDevice?{device:testDevice,
 assert.ok(adminPanel.includes("scannedPortalData||((editingIndex>=0)"), "A verified status must require a stored portal scan");
 assert.match(adminPanel, /Not tested — manual continuation only/, "Untested forms must be clearly labelled for manual continuation");
 
-assert.match(server, /scan\.status !== "scanned" \|\| scan\.urlHash !== expectedHash/);
+assert.match(server, /function portalScanMatchesUrl\(scan, targetUrl\)/, "Existing and canonical scan hashes must be checked against the configured URL");
+assert.match(server, /!portalScanMatchesUrl\(scan, targetUrl\)/, "Device verification must reject a scan for a different URL");
+assert.match(server, /!portalScanMatchesUrl\(nextData\.portalScan, targetUrl\)/, "Publishing must require a scan for the configured URL");
 assert.doesNotMatch(server, /Number\(scan\.fieldCount\) > 0|Number\(nextData\.portalScan\.fieldCount\) > 0/, "Static HTML field counts must not block a form after a successful real device Autofill test");
 assert.match(server, /verification\.testedFields\) < 1/);
 assert.match(server, /form\.status === "published" && \([\s\S]*?isAutofillVerifiedForDevice\(form, device\)[\s\S]*?isAutofillSandboxForm\(form\)/);
