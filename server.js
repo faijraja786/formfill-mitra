@@ -69,11 +69,8 @@ function normalizePortalVerificationUrl(value) {
   }
   parsed.hostname = parsed.hostname.toLowerCase();
   parsed.hash = "";
-  const entries = [...parsed.searchParams.entries()].sort(([a, av], [b, bv]) =>
-    a.localeCompare(b) || av.localeCompare(bv)
-  );
-  parsed.search = "";
-  for (const [key, item] of entries) parsed.searchParams.append(key, item);
+  // URLSearchParams.sort() is stable: repeated values keep their original order.
+  parsed.searchParams.sort();
   return parsed.toString();
 }
 function portalVerificationHash(value) {
