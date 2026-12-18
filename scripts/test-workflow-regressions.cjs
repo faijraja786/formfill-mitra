@@ -41,6 +41,8 @@ assert.match(android, /pan_application_type:\["pan_application_type","applicatio
 assert.match(android, /applicant_category:\["applicant_category","applicant_type","pan_applicant_category"\]/, "Android must map the individual applicant-category selector");
 assert.match(android, /is_indian_citizen:\["is_indian_citizen","citizen_of_india","whether_citizen_of_india","indian_citizen"\]/, "Android must map the official citizenship selector");
 assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields excluded from Autofill");
+assert.match(android, /candidate === normalizedKey/, "Android field matching must be exact to avoid filling relatives' names into applicant fields");
+assert.match(extension, /candidate === normalizedKey/, "Desktop field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(androidService, /hasPanNumberClue/, "Android system Autofill must also exclude PAN-number fields");
 assert.ok(server.includes('portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index"'), "PAN must open the official current Form 93 services page, not the legacy registration form");
 assert.match(server, /approvedRedirectDomains: \["tinpan\.proteantech\.in", "onlineservices\.proteantech\.in"\]/, "PAN must allow only the official Protean landing and application hosts");
