@@ -392,9 +392,9 @@ async function seedBiharRtpsForms() {
       description: "Guided preparation for the Bihar Income Certificate service. Select the correct issuing level and verify current requirements on the official ServicePlus portal before applying.",
       officialLink: "https://serviceonline.bihar.gov.in/",
       // Bind verification to the exact RO / Block / Anchal application route.
-      portalEntryUrl: "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
+      portalEntryUrl: "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
       portalRoutes: {
-        "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
+        "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
         "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900006",
         "District Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8950005"
       },
@@ -693,7 +693,7 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.", status: "published", version: 1,
-        systemSeed: "bihar-rtps-v11", createdBy: "system",
+        systemSeed: "bihar-rtps-v12", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -703,19 +703,24 @@ async function seedBiharRtpsForms() {
     const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
       old.createdBy === "system" || old.updatedBy === "system";
     const migration = {};
-    if (form.portalEntryUrl && (form.id === "pan-card-application" || !clean(old.portalEntryUrl))) migration.portalEntryUrl = form.portalEntryUrl;
+    if (form.portalEntryUrl && (
+      form.id === "pan-card-application" ||
+      !clean(old.portalEntryUrl) ||
+      (form.id === "bihar-income-certificate" && old.updatedBy === "system" && isSystemSeed)
+    )) migration.portalEntryUrl = form.portalEntryUrl;
     if (Array.isArray(form.approvedRedirectDomains) && form.approvedRedirectDomains.length &&
         (!Array.isArray(old.approvedRedirectDomains) || !old.approvedRedirectDomains.length)) {
       migration.approvedRedirectDomains = form.approvedRedirectDomains;
     }
     if (form.portalRoutes && Object.keys(form.portalRoutes).length &&
-        (form.id === "bihar-income-certificate" || !old.portalRoutes || !Object.keys(old.portalRoutes).length)) migration.portalRoutes = form.portalRoutes;
+        ((form.id === "bihar-income-certificate" && old.updatedBy === "system" && isSystemSeed) ||
+         !old.portalRoutes || !Object.keys(old.portalRoutes).length)) migration.portalRoutes = form.portalRoutes;
     if (form.portalRouteField && !clean(old.portalRouteField)) migration.portalRouteField = form.portalRouteField;
     if (isSystemSeed && !clean(old.portalSupport)) {
       migration.portalSupport = form.portalSupport || "needs_testing";
       migration.portalSupportNote = form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.";
     }
-    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v11") {
+    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v12") {
       // Untouched system templates can be refreshed from the corrected source.
       // Admin-customized templates keep their custom fields; only known seed defects
       // (duplicate keys and misplaced default income fields) are repaired.
@@ -758,7 +763,7 @@ async function seedBiharRtpsForms() {
         migration.fields = fields;
       }
       if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
-      migration.systemSeed = "bihar-rtps-v11";
+      migration.systemSeed = "bihar-rtps-v12";
       migration.updatedAt = now();
       if (old.updatedBy === "system") migration.updatedBy = "system";
     }
