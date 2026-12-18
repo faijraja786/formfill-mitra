@@ -70,7 +70,9 @@ assert.match(androidService, /hasRelativeNameClue/, "Android system Autofill mus
 assert.match(androidService, /if \(hasRelativeNameClue && isApplicantNameGroup\) continue/, "Android system Autofill must not copy applicant first/last names into relatives' fields");
 assert.ok(server.includes('portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index"'), "PAN must open the official current Form 93 services page, not the legacy registration form");
 assert.match(server, /portalSupport: "manual_only"[\s\S]*?The exact Form 93 application URL/, "PAN must stay manual-only until the actual Form 93 route is verified");
-assert.match(server, /requested\.pathname === "\/services\/pan\/pan-index"/, "The PAN information landing page must never be accepted as an Autofill-verified application route");
+assert.match(server, /function isPanInfoLandingPage\(form, rawUrl\)/, "PAN information landing page must be identified separately from the application form");
+assert.match(server, /if \(isPanInfoLandingPage\(form, targetUrl\)\) return false/, "PAN information landing page must never be treated as device-verified");
+assert.match(review, /panUrl\.pathname === "\/services\/pan\/pan-index"\) return false/, "Final Review must not display a landing-page scan as verified PAN Autofill");
 assert.match(server, /approvedRedirectDomains: \["tinpan\.proteantech\.in", "onlineservices\.proteantech\.in"\]/, "PAN must allow only the official Protean landing and application hosts");
 assert.match(server, /Proof of Date of Birth \(Aadhaar alone is not accepted as DOB proof/, "PAN checklist must explain the current Form 93 DOB proof requirement");
 assert.match(server, /key: "parent_name_to_print"/, "PAN preparation must include the Form 93 parent-name selection");
