@@ -459,8 +459,8 @@ async function seedBiharRtpsForms() {
       officialLink: "https://tinpan.proteantech.in/services/pan/pan-index",
       portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index",
       approvedRedirectDomains: ["tinpan.proteantech.in", "onlineservices.proteantech.in"],
-      portalSupport: "needs_testing",
-      compatibilityNotes: "The official Form 93 route and its current interactive application flow have not been tested on Android or Desktop. Guided preparation only; continue manually on the official Protean site. CAPTCHA, OTP, e-KYC, payment, e-sign and final submission remain manual.",
+      portalSupport: "manual_only",
+      compatibilityNotes: "The current Form 93 landing page is not the interactive application form. The exact Form 93 application URL and device-specific field flow are not verified. Guided preparation only; continue manually on the official Protean site. CAPTCHA, OTP, e-KYC, payment, e-sign and final submission remain manual.",
       documents: [
         { key: "identity_proof", label: "Proof of Identity (choose from the current official Form 93 accepted list)", required: true },
         { key: "address_proof", label: "Proof of Address (choose from the current official Form 93 accepted list)", required: true },
@@ -1040,8 +1040,14 @@ function isVerifiedPortalUrlForDevice(form, device, requestedUrl) {
   if (!isAutofillVerifiedForDevice(form, device)) return false;
   try {
     const configuredUrl = clean(form && (form.portalEntryUrl || form.officialLink));
+    const requested = new URL(clean(requestedUrl));
+    // The PAN services page is an information/choice landing page, not the
+    // actual Form 93 application route. It can never certify the later form.
+    if (clean(form && form.id) === "pan-card-application" &&
+        requested.hostname === "tinpan.proteantech.in" &&
+        requested.pathname === "/services/pan/pan-index") return false;
     return Boolean(configuredUrl) &&
-      portalVerificationHash(requestedUrl) === portalVerificationHash(configuredUrl);
+      portalVerificationHash(requested.toString()) === portalVerificationHash(configuredUrl);
   } catch (_) {
     return false;
   }
