@@ -140,17 +140,21 @@ class PortalFillActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 val approvedDomain = isAllowedHttps(url)
                 val exactVerifiedRoute = isVerifiedRoute(url)
-                pageReady = approvedDomain && exactVerifiedRoute
+                val unverifiedTrialAllowed = payload.optBoolean("allowUnverifiedAttempt", false)
                 val serviceDetailsOnly = isServiceDescriptionPage(url)
-                fillButton.isEnabled = pageReady && !serviceDetailsOnly
+                pageReady = approvedDomain && (exactVerifiedRoute || unverifiedTrialAllowed) && !serviceDetailsOnly
+                fillButton.isEnabled = pageReady
                 when {
                     !approvedDomain -> status.text = "Autofill is disabled because this page is not on the approved domain list."
-                    !exactVerifiedRoute -> status.text = "This page is on an approved domain but is not the exact route verified in Final Review. Autofill is disabled; complete it manually."
-                    serviceDetailsOnly -> status.text = "Service details page loaded. Tap Apply / Apply Online on the official page. The actual application form must be separately verified before Autofill can run."
+                    serviceDetailsOnly -> status.text = "Service details page loaded. Tap Apply / Apply Online on the official page. Autofill becomes available only on the actual application page."
+                    !exactVerifiedRoute && unverifiedTrialAllowed -> {
+                        fillButton.text = "Try filling supported fields (unverified)"
+                        status.text = "Application route is not yet verified. You may manually tap the button to attempt matching fields on this approved HTTPS domain. Nothing is submitted; review every value."
+                    }
+                    !exactVerifiedRoute -> status.text = "This page is not the exact route verified in Final Review. Autofill is disabled; complete it manually."
                     else -> {
-                        status.text = "Application page loaded. Form Fill Mitra is checking supported fields and will fill matching empty fields automatically. Existing values are preserved."
-                        // Automatically fill only on administrator-approved HTTPS portals.
-                        // The existing paced filler blocks passwords, CAPTCHA, OTP and payment fields.
+                        fillButton.text = "Fill supported fields now"
+                        status.text = "Verified application page loaded. Checking supported fields…"
                         fillButton.postDelayed({
                             if (pageReady && !isFinishing && !isDestroyed &&
                                 isAllowedHttps(webView.url.orEmpty()) &&
@@ -163,7 +167,7 @@ class PortalFillActivity : Activity() {
                 }
             }
         }
-        root.addView(webView, LinearLayout.LayoutParams(
+                root.addView(webView, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         webView.loadUrl(initialUrl)
@@ -200,8 +204,11 @@ class PortalFillActivity : Activity() {
     }
 
     private fun startPacedFill() {
-        if (!pageReady || !isAllowedHttps(webView.url.orEmpty()) || !isVerifiedRoute(webView.url.orEmpty())) {
-            status.text = "Autofill is available only on the approved HTTPS portal page."
+        val currentUrl = webView.url.orEmpty()
+        val exactVerifiedRoute = isVerifiedRoute(currentUrl)
+        val unverifiedTrialAllowed = payload.optBoolean("allowUnverifiedAttempt", false)
+        if (!pageReady || !isAllowedHttps(currentUrl) || (!exactVerifiedRoute && !unverifiedTrialAllowed) || isServiceDescriptionPage(currentUrl)) {
+            status.text = "Autofill is available only on the approved HTTPS application page."
             return
         }
         if (fillInProgress) {
