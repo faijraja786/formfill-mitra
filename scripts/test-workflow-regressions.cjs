@@ -81,6 +81,7 @@ assert.match(server, /key: "ao_code"/, "PAN preparation must include the Form 93
 assert.ok(["first_name", "middle_name", "last_name", "is_indian_citizen"].every(key => server.includes('key: "' + key + '"')), "PAN review schema must match the official first/middle/last name and citizenship fields");
 assert.match(server, /refreshSystemPanRoute[\s\S]*?migration\.portalEntryUrl = form\.portalEntryUrl/, "Existing PAN seed records must migrate to the official Form 93 services page");
 assert.match(server, /if \(refreshSystemPanRoute\)[\s\S]*?migration\.portalVerification = null/, "All old PAN seed verification must be cleared because Form 93 replaced the previous process");
+assert.match(server, /migration\.portalSupport = form\.portalSupport \|\| "needs_testing"/, "PAN seed migration must preserve manual-only until the current Form 93 route is tested");
 assert.match(server, /refreshSystemIncomeRoute[\s\S]*?migration\.portalEntryUrl = form\.portalEntryUrl/, "Existing untouched Bihar Income Certificate seed records must migrate to the correct income service route");
 assert.match(server, /migration\.portalVerification = null/, "Changing an official route must invalidate old device test evidence");
 
