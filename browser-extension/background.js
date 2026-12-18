@@ -3,7 +3,7 @@ const MAX_PENDING_AGE_MS = 3 * 60 * 60 * 1000;
 async function tryAutofill(tabId, url) {
   try {
     const parsed = new URL(url);
-    if (!["http:", "https:"].includes(parsed.protocol)) return;
+    if (parsed.protocol !== "https:") return;
     const { ffmPendingAutofill: pending } = await chrome.storage.local.get("ffmPendingAutofill");
     if (!pending || !pending.createdAt || Date.now() - pending.createdAt > MAX_PENDING_AGE_MS) {
       if (pending) await chrome.storage.local.remove("ffmPendingAutofill");
