@@ -51,7 +51,8 @@ assert.match(server, /key: "parent_name_to_print"/, "PAN preparation must includ
 assert.match(server, /key: "source_of_income"/, "PAN preparation must include the Form 93 source-of-income step");
 assert.match(server, /key: "ao_code"/, "PAN preparation must include the Form 93 AO code step");
 assert.ok(["first_name", "middle_name", "last_name", "is_indian_citizen"].every(key => server.includes('key: "' + key + '"')), "PAN review schema must match the official first/middle/last name and citizenship fields");
-assert.match(server, /refreshSystemPanRoute[\s\S]*?migration\.portalEntryUrl = form\.portalEntryUrl/, "Existing untouched PAN seed records must migrate to the official Form 93 services page");
+assert.match(server, /refreshSystemPanRoute[\s\S]*?migration\.portalEntryUrl = form\.portalEntryUrl/, "Existing PAN seed records must migrate to the official Form 93 services page");
+assert.match(server, /if \(refreshSystemPanRoute\)[\s\S]*?migration\.portalVerification = null/, "All old PAN seed verification must be cleared because Form 93 replaced the previous process");
 assert.match(server, /refreshSystemIncomeRoute[\s\S]*?migration\.portalEntryUrl = form\.portalEntryUrl/, "Existing untouched Bihar Income Certificate seed records must migrate to the correct income service route");
 assert.match(server, /migration\.portalVerification = null/, "Changing an official route must invalidate old device test evidence");
 
@@ -177,8 +178,12 @@ assert.match(server, /fields: \[\.\.\.sharedFields,[\s\S]*?\.\.\.incomeSpecificF
 const sharedBlock = server.match(/const sharedFields = \[([\s\S]*?)\n  \];/);
 assert.ok(sharedBlock, "Shared Bihar applicant schema must exist");
 assert.doesNotMatch(sharedBlock[1], /occupation|annual_family_income|income_source|income_govt_service|income_agriculture|income_business/, "Shared schema must not contain income-only fields");
-assert.match(server, /systemSeed: "bihar-rtps-v13"/, "New Bihar seed records must use the corrected schema version");
-assert.match(server, /migration\.systemSeed = "bihar-rtps-v13"/, "Existing Bihar seed records must migrate to the corrected schema");
+assert.match(server, /systemSeed: "bihar-rtps-v14"/, "New Bihar seed records must use the corrected schema version");
+assert.match(server, /migration\.systemSeed = "bihar-rtps-v14"/, "Existing Bihar seed records must migrate to the corrected schema");
+assert.match(server, /key: "service_type"[^\n]*options: \["General", "Tatkal"\]/, "Income Certificate must include the official General/Tatkal service choice");
+assert.match(server, /key: "residence_type"[^\n]*options: \["Permanent", "Temporary"\]/, "Income Certificate must include the official residence type choice");
+assert.match(server, /key: "applicant_name_hindi"/, "Income Certificate preparation must include the Hindi applicant-name field");
+assert.match(server, /key: "photograph"[^\n]*required: true/, "Income Certificate checklist must include the required self-attested applicant photograph");
 assert.match(server, /form\.id === "bihar-income-certificate"[\s\S]*?old\.updatedBy === "system"[\s\S]*?migration\.portalEntryUrl = form\.portalEntryUrl/, "Untouched existing Bihar Income Certificate seed records must receive the corrected official service route");
 assert.match(server, /portalEntryUrl: "https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013/, "Income Certificate RO route must use official service ID 4640013");
 assert.doesNotMatch(server, /serviceId=4630012/, "Residence Certificate service ID must never be used for the Income Certificate seed");
