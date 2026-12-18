@@ -202,15 +202,16 @@ class PortalFillActivity : Activity() {
                 .replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()
                 .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
                 .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
+              // Exact normalized matches only; never map a relative's name to the applicant's name.
               const matchesField = (candidate, key) => {
                 const normalizedKey = norm(key);
-                if (!normalizedKey) return false;
-                if (!normalizedKey.includes("_")) return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_");
-                return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_") ||
-                  candidate.endsWith("_" + normalizedKey) || candidate.includes("_" + normalizedKey + "_");
+                return Boolean(normalizedKey) && candidate === normalizedKey;
               };
               const aliases = {
                 full_name:["full_name","fullname","applicant_name","name_of_applicant","candidate_name","आवेदक_का_नाम","आवेदिका_का_नाम"],
+                first_name:["first_name","first_name_as_per_aadhaar","pan_first","fname","given_name","प्रथम_नाम"],
+                middle_name:["middle_name","middle_name_as_per_aadhaar","pan_middle","mname","मध्य_नाम"],
+                last_name:["last_name","last_name_as_per_aadhaar","surname","pan_last","lname","family_name","उपनाम"],
                 father_name:["father_name","fathername","guardian_name","name_of_father","पिता_का_नाम"],
                 mother_name:["mother_name","mothername","name_of_mother","माता_का_नाम"],
                 husband_name:["husband_name","husbandname","पति_का_नाम"],
