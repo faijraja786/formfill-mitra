@@ -21,12 +21,11 @@
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
     .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
+  // Conservative matching: a field must match an exact normalized key or explicit alias.
+  // Suffix/substring matching can confuse father_first_name with the applicant first_name.
   const matchesField = (candidate, key) => {
     const normalizedKey = norm(key);
-    if (!normalizedKey) return false;
-    if (!normalizedKey.includes("_")) return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_");
-    return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_") ||
-      candidate.endsWith("_" + normalizedKey) || candidate.includes("_" + normalizedKey + "_");
+    return Boolean(normalizedKey) && candidate === normalizedKey;
   };
   const data = { ...(payload.applicant || {}), ...(payload.answers || {}) };
   const dataEntries = Object.entries(data).map(([key, value]) => [norm(key), value]);
@@ -37,6 +36,9 @@
   };
   const aliasGroups = {
     full_name: ["full_name", "fullname", "name", "applicant_name", "name_of_applicant", "candidate_name", "name_of_candidate", "आवेदक_का_नाम", "आवेदिका_का_नाम", "आवेदक_आवेदिका_का_नाम"],
+    first_name: ["first_name", "first_name_as_per_aadhaar", "pan_first", "fname", "given_name", "प्रथम_नाम"],
+    middle_name: ["middle_name", "middle_name_as_per_aadhaar", "pan_middle", "mname", "मध्य_नाम"],
+    last_name: ["last_name", "last_name_as_per_aadhaar", "surname", "pan_last", "lname", "family_name", "उपनाम"],
     father_name: ["father_name", "fathername", "guardian_name", "name_of_father", "पिता_का_नाम"],
     mother_name: ["mother_name", "mothername", "mothers_name", "mother_s_name", "name_of_mother", "माता_का_नाम"],
     husband_name: ["husband_name", "husbandname", "पति_का_नाम"],
