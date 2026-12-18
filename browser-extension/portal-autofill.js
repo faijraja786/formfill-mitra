@@ -87,6 +87,9 @@
   }
   const aliases = {
     name: ["applicant name", "name of applicant", "candidate name", "name of candidate", "full name", "applicant full name", "आवेदक का नाम", "आवेदिका का नाम", "आवेदक / आवेदिका का नाम"],
+    first_name: ["first name", "first name as per aadhaar", "pan first", "given name", "प्रथम नाम"],
+    middle_name: ["middle name", "middle name as per aadhaar", "pan middle", "मध्य नाम"],
+    last_name: ["last name", "last name as per aadhaar", "surname", "pan last", "family name", "उपनाम"],
     father_name: ["father name", "father's name", "name of father", "father full name", "पिता का नाम", "पिता"],
     mother_name: ["mother name", "mother's name", "name of mother", "mother full name", "माता का नाम", "माता"],
     husband: ["husband name", "name of husband", "पति का नाम"],
