@@ -12,7 +12,6 @@ const ocr = read("ocr-processing.html");
 const android = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
 const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
 const mainActivity = read("android-app/app/src/main/java/com/formfillmitra/android/MainActivity.kt");
-const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
 const extension = read("browser-extension/portal-autofill.js");
 const professionalClients = read("professional-clients.js");
 const shell = read("app-shell.js");
