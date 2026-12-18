@@ -29,6 +29,23 @@
     window.__FFM_AUTOFILL_RUNNING__ = false;
     return;
   }
+  try {
+    const current = new URL(window.location.href);
+    const intended = new URL(payload.portalEntryUrl || payload.officialLink);
+    current.hash = "";
+    intended.hash = "";
+    current.searchParams.sort();
+    intended.searchParams.sort();
+    if (current.protocol !== "https:" || current.toString() !== intended.toString()) {
+      alert("Form Fill Mitra: This is not the exact application route verified in Final Review. No fields were changed.");
+      window.__FFM_AUTOFILL_RUNNING__ = false;
+      return;
+    }
+  } catch (_) {
+    alert("Form Fill Mitra: The verified HTTPS application route could not be confirmed. No fields were changed.");
+    window.__FFM_AUTOFILL_RUNNING__ = false;
+    return;
+  }
 
   const norm = value => String(value ?? "")
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
