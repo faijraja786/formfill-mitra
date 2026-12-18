@@ -157,12 +157,12 @@ assert.match(server, /!portalScanMatchesUrl\(nextData\.portalScan, targetUrl\)/,
 assert.doesNotMatch(server, /Number\(scan\.fieldCount\) > 0|Number\(nextData\.portalScan\.fieldCount\) > 0/, "Static HTML field counts must not block a form after a successful real device Autofill test");
 assert.match(server, /verification\.testedFields\) < 1/);
 assert.match(server, /form\.status === "published" && \([\s\S]*?isAutofillVerifiedForDevice\(form, device\)[\s\S]*?isAutofillSandboxForm\(form\)/);
-assert.match(server, /function isAutofillSandboxForm\(form\)/, "Only the fixed test fixture may bypass portal verification");
+assert.match(server, /function isAutofillSandboxForm\(form\)/, "Only the fixed test fixture or an explicitly consented trial may bypass exact-route verification");
 assert.match(server, /isAutofillVerifiedForDevice\(form, device\)/, "Exact-route verification must still require device-specific verification");
 assert.match(server, /function normalizePortalVerificationUrl\(value\)/, "Portal verification hashes must use canonical HTTPS URLs");
 assert.match(server, /function isVerifiedPortalUrlForDevice\(form, device, requestedUrl\)/, "Backend must bind device verification to the requested application route");
-assert.match(server, /isVerifiedPortalUrlForDevice\(form, "android", payload\.portalEntryUrl\)/, "Android handoff creation must reject an untested route");
-assert.match(server, /isVerifiedPortalUrlForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android", payload\.portalEntryUrl\)/, "Android token exchange must recheck the exact route");
+assert.match(server, /const verifiedAndroidRoute = isVerifiedPortalUrlForDevice\(form, "android", payload\.portalEntryUrl\)/, "Android handoff creation must check exact-route verification");
+assert.match(server, /const verifiedAndroidRoute = isVerifiedPortalUrlForDevice\(exchangeForm, "android", payload\.portalEntryUrl\)/, "Android token exchange must recheck the exact route");
 assert.match(review, /function isSelectedPortalVerified\(form, device, portalUrl\)/, "Final Review must verify the selected route before showing Autofill as available");
 assert.match(review, /isSelectedPortalVerified\(selectedForm, "android", portal\)/, "Android handoff must use the selected route verification");
 assert.match(review, /isSelectedPortalVerified\(selectedForm, "desktop", portal\)/, "Desktop handoff must use the selected route verification");
@@ -269,3 +269,8 @@ assert.equal(radioOptionMatches("Yes", "Yes", "true"), true, "Boolean true may m
 assert.equal(radioOptionMatches("No", "No", "true"), false, "Boolean true must not match a No radio");
 
 console.log("PASS: verified-only catalogue, device gates, Android handoff revalidation, Bihar schema migration, required review fields, professional client isolation, ServicePlus routes, and retry fallback");
+
+const androidPortal = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
+assert.match(androidPortal, /unverifiedTrialAllowed = payload\.optBoolean\("allowUnverifiedAttempt", false\)/, "Android must require the explicit trial flag");
+assert.match(androidPortal, /Try filling supported fields \(unverified\)/, "Unverified route filling must be manually triggered");
+assert.match(androidPortal, /isServiceDescriptionPage\(currentUrl\)/, "Service description pages must never be filled");
