@@ -28,6 +28,9 @@ assert.match(review, /directService=true&grievDefined=0&serviceId=4630012&servic
 assert.match(review, /service-details page opens first/i, "Applicants must be told to open Apply from the ServicePlus details page");
 
 assert.match(server, /serviceId=4630012&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN/, "RO/Block must use the confirmed Anchal income service route without session-bound tokens");
+assert.match(server, /portalEntryUrl: "https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4630012&directService=true/, "Income Certificate verification must target the actual RO/Block application route, not the ServicePlus homepage");
+assert.match(server, /systemSeed: "bihar-rtps-v11"/, "The route correction must migrate existing seeded Income Certificate records");
+assert.ok(["pan_application_type","applicant_category"].every(key => server.includes('key: "' + key + '"')), "PAN preparation must capture the official application type and individual applicant category");
 assert.ok(server.includes('portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"'), "PAN must open the official online application form, not the information landing page");
 assert.ok(["first_name", "middle_name", "last_name", "is_indian_citizen"].every(key => server.includes('key: "' + key + '"')), "PAN review schema must match the official first/middle/last name and citizenship fields");
 assert.ok(server.includes('form.id === "pan-card-application" || !clean(old.portalEntryUrl)'), "Existing PAN form records must receive the corrected official application route");
@@ -70,6 +73,8 @@ assert.equal(shouldBlockSensitiveClue("First Name as per Aadhaar"), false, "PAN 
 assert.equal(shouldBlockSensitiveClue("Middle Name as per Aadhaar"), false, "PAN middle-name label must be eligible for Autofill");
 assert.equal(shouldBlockSensitiveClue("Last Name / Surname as per Aadhaar"), false, "PAN surname label must be eligible for Autofill");
 assert.equal(shouldBlockSensitiveClue("Aadhaar Number"), true, "Aadhaar number must never be autofilled");
+assert.equal(shouldBlockSensitiveClue("PAN Number"), true, "PAN number must never be autofilled");
+assert.equal(shouldBlockSensitiveClue("PAN No"), true, "PAN number aliases must remain protected");
 assert.equal(shouldBlockSensitiveClue("OTP"), true, "OTP must never be autofilled");
 
 
@@ -151,8 +156,8 @@ assert.match(server, /fields: \[\.\.\.sharedFields,[\s\S]*?\.\.\.incomeSpecificF
 const sharedBlock = server.match(/const sharedFields = \[([\s\S]*?)\n  \];/);
 assert.ok(sharedBlock, "Shared Bihar applicant schema must exist");
 assert.doesNotMatch(sharedBlock[1], /occupation|annual_family_income|income_source|income_govt_service|income_agriculture|income_business/, "Shared schema must not contain income-only fields");
-assert.match(server, /systemSeed: "bihar-rtps-v10"/, "New Bihar seed records must use the corrected schema version");
-assert.match(server, /migration\.systemSeed = "bihar-rtps-v10"/, "Existing Bihar seed records must migrate to the corrected schema");
+assert.match(server, /systemSeed: "bihar-rtps-v11"/, "New Bihar seed records must use the corrected schema version");
+assert.match(server, /migration\.systemSeed = "bihar-rtps-v11"/, "Existing Bihar seed records must migrate to the corrected schema");
 
 // Required portal-specific fields must be editable in the single applicant review screen.
 assert.match(filling, /const isRequired = field\.required === true \|\| field\.required === "true"/, "All required form-specific fields must be visible");
