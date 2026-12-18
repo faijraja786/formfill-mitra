@@ -10,6 +10,7 @@ const details = read("form-details.html");
 const filling = read("form-filling.html");
 const ocr = read("ocr-processing.html");
 const android = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
+const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
 const mainActivity = read("android-app/app/src/main/java/com/formfillmitra/android/MainActivity.kt");
 const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
 const extension = read("browser-extension/portal-autofill.js");
@@ -19,17 +20,20 @@ assert.match(shell, /\.ffm-menu-bars i\{[^}]*background:#fff\}/, "Hamburger bars
 
 // Keep the seeded catalogue and admin template on the same current ServicePlus IDs.
 for (const source of [server, admin]) {
-  assert.match(source, /serviceId=4630012/, "RO/Block income service ID must remain configured");
+  assert.match(source, /serviceId=4640013/, "RO/Block income service ID must remain configured");
   assert.match(source, /serviceId=8900006/, "SDO income service ID must use the current official service list");
   assert.match(source, /serviceId=8950005/, "DM income service ID must remain configured");
 }
 assert.match(review, /level\.includes\("sub"\) \? "8900006"/, "Final Review must resolve the SDO route consistently");
-assert.match(review, /directService=true&grievDefined=0&serviceId=4630012&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "Final Review must use the verified direct RO/Block citizen application route");
+assert.match(review, /directService=true&grievDefined=0&serviceId=4640013&serviceLinkRequired=No&source=CTZN&userLoggedIn=N/, "Final Review must use the verified direct RO/Block citizen application route");
+assert.match(review, /serviceId === "4640013"/, "Final Review must resolve RO/Block Income Certificate to service 4640013");
+assert.doesNotMatch(review, /serviceId=4630012/, "Final Review must not route Income Certificate users to Residence Certificate");
+
 assert.match(review, /service-details page opens first/i, "Applicants must be told to open Apply from the ServicePlus details page");
 
-assert.match(server, /serviceId=4630012&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN/, "RO/Block must use the confirmed Anchal income service route without session-bound tokens");
-assert.match(server, /portalEntryUrl: "https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4630012&directService=true/, "Income Certificate verification must target the actual RO/Block application route, not the ServicePlus homepage");
-assert.match(server, /systemSeed: "bihar-rtps-v11"/, "The route correction must migrate existing seeded Income Certificate records");
+assert.match(server, /serviceId=4640013&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN/, "RO/Block must use the confirmed Anchal income service route without session-bound tokens");
+assert.match(server, /portalEntryUrl: "https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013&directService=true/, "Income Certificate verification must target the actual RO/Block application route, not the ServicePlus homepage");
+assert.match(server, /systemSeed: "bihar-rtps-v12"/, "The route correction must migrate existing seeded Income Certificate records");
 assert.ok(["pan_application_type","applicant_category"].every(key => server.includes('key: "' + key + '"')), "PAN preparation must capture the official application type and individual applicant category");
 assert.match(server, /key: "pan_application_type"[^\n]*options: \["New"\]/, "PAN application type must match Protean option text exactly");
 assert.match(server, /form\.id === "pan-card-application"[\s\S]*?panChoiceFields/, "Existing PAN records must receive the new application-choice fields during migration");
@@ -37,6 +41,7 @@ assert.match(android, /pan_application_type:\["pan_application_type","applicatio
 assert.match(android, /applicant_category:\["applicant_category","applicant_type","pan_applicant_category"\]/, "Android must map the individual applicant-category selector");
 assert.match(android, /is_indian_citizen:\["is_indian_citizen","citizen_of_india","whether_citizen_of_india","indian_citizen"\]/, "Android must map the official citizenship selector");
 assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields excluded from Autofill");
+assert.match(androidService, /hasPanNumberClue/, "Android system Autofill must also exclude PAN-number fields");
 assert.ok(server.includes('portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"'), "PAN must open the official online application form, not the information landing page");
 assert.ok(["first_name", "middle_name", "last_name", "is_indian_citizen"].every(key => server.includes('key: "' + key + '"')), "PAN review schema must match the official first/middle/last name and citizenship fields");
 assert.ok(server.includes('form.id === "pan-card-application" || !clean(old.portalEntryUrl)'), "Existing PAN form records must receive the corrected official application route");
@@ -127,13 +132,13 @@ const normalizePortalTestUrl = input => {
   return url.toString();
 };
 assert.equal(
-  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012&directService=true&source=CTZN#top"),
-  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?source=CTZN&directService=true&serviceId=4630012"),
+  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013&directService=true&source=CTZN#top"),
+  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?source=CTZN&directService=true&serviceId=4640013"),
   "Equivalent query ordering must resolve to the same tested application route"
 );
 assert.notEqual(
-  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012"),
-  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4630012"),
+  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013"),
+  normalizePortalTestUrl("https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=4640013"),
   "A service description page must not inherit verification from the application route"
 );
 assert.notEqual(
@@ -163,8 +168,12 @@ assert.match(server, /fields: \[\.\.\.sharedFields,[\s\S]*?\.\.\.incomeSpecificF
 const sharedBlock = server.match(/const sharedFields = \[([\s\S]*?)\n  \];/);
 assert.ok(sharedBlock, "Shared Bihar applicant schema must exist");
 assert.doesNotMatch(sharedBlock[1], /occupation|annual_family_income|income_source|income_govt_service|income_agriculture|income_business/, "Shared schema must not contain income-only fields");
-assert.match(server, /systemSeed: "bihar-rtps-v11"/, "New Bihar seed records must use the corrected schema version");
-assert.match(server, /migration\.systemSeed = "bihar-rtps-v11"/, "Existing Bihar seed records must migrate to the corrected schema");
+assert.match(server, /systemSeed: "bihar-rtps-v12"/, "New Bihar seed records must use the corrected schema version");
+assert.match(server, /migration\.systemSeed = "bihar-rtps-v12"/, "Existing Bihar seed records must migrate to the corrected schema");
+assert.match(server, /form\.id === "bihar-income-certificate"[\s\S]*?old\.updatedBy === "system"[\s\S]*?migration\.portalEntryUrl = form\.portalEntryUrl/, "Untouched existing Bihar Income Certificate seed records must receive the corrected official service route");
+assert.match(server, /portalEntryUrl: "https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013/, "Income Certificate RO route must use official service ID 4640013");
+assert.doesNotMatch(server, /serviceId=4630012/, "Residence Certificate service ID must never be used for the Income Certificate seed");
+
 
 // Required portal-specific fields must be editable in the single applicant review screen.
 assert.match(filling, /const isRequired = field\.required === true \|\| field\.required === "true"/, "All required form-specific fields must be visible");
