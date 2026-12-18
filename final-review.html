@@ -329,7 +329,7 @@ button:disabled{
     <div class="ffm-consent-list">
       <label class="confirm"><input type="checkbox" id="confirmCheckbox"><span>I checked the details and understand that I must finish the application on the official website.</span></label>
       <label class="confirm"><input type="checkbox" id="documentConsent"><span>I have permission to use these documents and agree to their secure temporary storage for this application.</span></label>
-      <label class="confirm"><input type="checkbox" id="androidHandoffConsent"><span>I agree to send the reviewed application details to the Form Fill Mitra Android app for filling supported empty fields. I will review every value; official verification and submission remain manual.</span></label>
+      <label class="confirm"><input type="checkbox" id="androidHandoffConsent"><span>I agree to send the reviewed details to the Form Fill Mitra Android app. If this exact portal route is not verified, I explicitly allow a one-time, manual-trigger Autofill attempt only on the approved HTTPS government domain. I will review every value; CAPTCHA, OTP, payment, e-sign and final submission remain manual.</span></label>
       <label class="confirm"><input type="checkbox" id="desktopTrialConsent"><span>I agree to try Autofill on this unverified portal using the desktop extension. This is a test, not a verified guarantee. I will check every field; CAPTCHA, OTP, payment, e-sign and submission stay manual.</span></label>
     </div>
     <div id="verificationStatus" class="ffm-verification-status" aria-live="polite">Autofill status will be checked for this device.</div>
@@ -1256,7 +1256,7 @@ async function completeReview(){
             : resolveCitizenPortalRoute().url;
         const androidVerified = isSelectedPortalVerified(verifiedForm, "android", verificationPortalUrl);
         const androidSandbox = verifiedForm.testOnly === true && verifiedForm.id === "ffm-autofill-sandbox";
-        if (device === "android" && (androidVerified || androidSandbox) && !document.getElementById("androidHandoffConsent").checked) {
+        if (device === "android" && !document.getElementById("androidHandoffConsent").checked) {
             throw new Error("Please agree to send the reviewed details to the Form Fill Mitra Android app before continuing.");
         }
         localStorage.setItem("selectedForm", JSON.stringify(verifiedForm));
@@ -1419,10 +1419,10 @@ async function completeReview(){
             if (touchDevice && /Android/i.test(navigator.userAgent)) {
                 const androidVerified = isSelectedPortalVerified(selectedForm, "android", portal);
                 const sandboxTest = Boolean(selectedForm && selectedForm.testOnly === true && selectedForm.id === "ffm-autofill-sandbox");
-                // The only unverified exception is the fixed same-origin sandbox test page.
-                // Real government and third-party portals still require an actual device verification.
-                if (!androidVerified && !sandboxTest) {
-                    const proceed = await askPortalContinue("This portal is not verified for Android Autofill. Form Fill Mitra will not attempt automatic filling. Open the official portal and complete the remaining fields manually?");
+                const androidTrialConsent = document.getElementById("androidHandoffConsent")?.checked === true;
+                const canAttemptAndroidTrial = selectedForm.portalSupport !== "manual_only" && androidTrialConsent;
+                if (!androidVerified && !sandboxTest && !canAttemptAndroidTrial) {
+                    const proceed = await askPortalContinue("Android Autofill has not been verified for this portal. Open it for manual completion only?");
                     if (!proceed) return;
                     window.location.assign(portal);
                     return;
@@ -1436,7 +1436,7 @@ async function completeReview(){
                     answers: getJSON("formData", {}),
                     fields: Array.isArray(selectedForm && selectedForm.fields) ? selectedForm.fields : [],
                     reviewConfirmed: true,
-                    androidHandoffConsent: document.getElementById("androidHandoffConsent").checked === true
+                    androidHandoffConsent: androidTrialConsent,\n                    allowUnverifiedAttempt: !androidVerified && !sandboxTest && canAttemptAndroidTrial
                 };
                 const mobileHandoff = await apiRequest("/api/mobile-handoffs", {
                     method: "POST",
