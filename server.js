@@ -458,7 +458,7 @@ async function seedBiharRtpsForms() {
         { key: "photograph", label: "Photograph (if required by selected route)", required: false }
       ],
       fields: [
-        { key: "pan_application_type", label: "PAN Application Type", type: "select", required: true, options: ["New Application"] },
+        { key: "pan_application_type", label: "PAN Application Type", type: "select", required: true, options: ["New"] },
         { key: "applicant_category", label: "Applicant Category", type: "select", required: true, options: ["Individual"] },
         { key: "first_name", label: "First Name (as per official proof)", type: "text", required: true },
         { key: "middle_name", label: "Middle Name (if applicable)", type: "text", required: false },
