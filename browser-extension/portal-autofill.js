@@ -16,6 +16,14 @@
     window.__FFM_AUTOFILL_RUNNING__ = false;
     return;
   }
+  // Defense in depth: even an accidental script injection cannot fill an
+  // unverified form without explicit one-time test consent.
+  if (payload.portalSupport === "manual_only" ||
+      (payload.autofillVerifiedForDevice !== true && payload.allowUnverifiedAttempt !== true)) {
+    alert("Form Fill Mitra: Autofill is blocked because this portal is not verified for this device. Continue manually or return to Final Review.");
+    window.__FFM_AUTOFILL_RUNNING__ = false;
+    return;
+  }
 
   const norm = value => String(value ?? "")
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
