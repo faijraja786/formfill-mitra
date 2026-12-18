@@ -1014,11 +1014,23 @@ app.patch("/api/me", requireUser, requireProfile, async (req, res) => {
 // Applicants only see forms with a recorded Autofill verification for their device.
 // Manual-only and untested forms remain available to administrators for maintenance,
 // but are intentionally excluded from every applicant catalogue.
+function isPanInfoLandingPage(form, rawUrl) {
+  if (clean(form && form.id) !== "pan-card-application") return false;
+  try {
+    const parsed = new URL(clean(rawUrl));
+    return parsed.hostname === "tinpan.proteantech.in" &&
+      parsed.pathname === "/services/pan/pan-index";
+  } catch (_) {
+    return false;
+  }
+}
+
 function isAutofillVerifiedForDevice(form, device) {
+  const targetUrl = clean(form && (form.portalEntryUrl || form.officialLink));
+  if (isPanInfoLandingPage(form, targetUrl)) return false;
   const support = clean(form && form.portalSupport).toLowerCase();
   const verification = form && form.portalVerification || {};
   const scan = form && form.portalScan || {};
-  const targetUrl = clean(form && (form.portalEntryUrl || form.officialLink));
   if (!portalScanMatchesUrl(scan, targetUrl) ||
       !Number.isInteger(Number(verification.testedFields)) ||
       Number(verification.testedFields) < 1) return false;
