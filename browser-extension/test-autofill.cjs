@@ -56,7 +56,7 @@ async function run() {
     chrome:{storage:{local:{get:async()=>({ffmPendingAutofill:payload}),remove:async()=>{}}}},
     document:{querySelectorAll:(selector)=>selector==="iframe"?[]:controls,createElement:()=>panel,body:{appendChild(){}}},
     window:{location:{protocol:"https:",href:"https://test.example/form"}},alert(){},confirm(){return true;},Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}},
-    HTMLInputElement,HTMLTextAreaElement,HTMLSelectElement,setTimeout,clearTimeout,console
+    HTMLInputElement,HTMLTextAreaElement,HTMLSelectElement,URL,setTimeout,clearTimeout,console
   };
   vm.runInNewContext(fs.readFileSync("browser-extension/portal-autofill.js","utf8"),context);
   await new Promise(resolve=>setTimeout(resolve,4000));
@@ -86,7 +86,7 @@ async function run() {
     document:{querySelectorAll:()=>[blockedControl],createElement:()=>new FakePanel(),body:{appendChild(){}}},
     window:{location:{protocol:"https:",href:"https://test.example/form"}},alert(message){blockedAlerts.push(message);},confirm(){return true;},
     Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}},
-    HTMLInputElement,HTMLTextAreaElement,HTMLSelectElement,setTimeout,clearTimeout,console
+    HTMLInputElement,HTMLTextAreaElement,HTMLSelectElement,URL,setTimeout,clearTimeout,console
   };
   vm.runInNewContext(fs.readFileSync("browser-extension/portal-autofill.js","utf8"),blockedContext);
   await new Promise(resolve=>setTimeout(resolve,50));
