@@ -44,6 +44,8 @@ assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields e
 assert.match(android, /candidate === normalizedKey/, "Android field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(extension, /candidate === normalizedKey/, "Desktop field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(androidService, /hasPanNumberClue/, "Android system Autofill must also exclude PAN-number fields");
+assert.match(androidService, /hasRelativeNameClue/, "Android system Autofill must distinguish applicant names from relatives' names");
+assert.match(androidService, /if \(hasRelativeNameClue && isApplicantNameGroup\) continue/, "Android system Autofill must not copy applicant first/last names into relatives' fields");
 assert.ok(server.includes('portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index"'), "PAN must open the official current Form 93 services page, not the legacy registration form");
 assert.match(server, /approvedRedirectDomains: \["tinpan\.proteantech\.in", "onlineservices\.proteantech\.in"\]/, "PAN must allow only the official Protean landing and application hosts");
 assert.match(server, /Proof of Date of Birth \(Aadhaar alone is not accepted as DOB proof/, "PAN checklist must explain the current Form 93 DOB proof requirement");
