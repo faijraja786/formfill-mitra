@@ -55,7 +55,7 @@ async function run() {
   const context = {
     chrome:{storage:{local:{get:async()=>({ffmPendingAutofill:payload}),remove:async()=>{}}}},
     document:{querySelectorAll:(selector)=>selector==="iframe"?[]:controls,createElement:()=>panel,body:{appendChild(){}}},
-    window:{location:{protocol:"https:"}},alert(){},confirm(){return true;},Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}},
+    window:{location:{protocol:"https:",href:"https://test.example/form"}},alert(){},confirm(){return true;},Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}},
     HTMLInputElement,HTMLTextAreaElement,HTMLSelectElement,setTimeout,clearTimeout,console
   };
   vm.runInNewContext(fs.readFileSync("browser-extension/portal-autofill.js","utf8"),context);
@@ -84,7 +84,7 @@ async function run() {
   const blockedContext = {
     chrome:{storage:{local:{get:async()=>({ffmPendingAutofill:blockedPayload}),remove:async()=>{}}}},
     document:{querySelectorAll:()=>[blockedControl],createElement:()=>new FakePanel(),body:{appendChild(){}}},
-    window:{location:{protocol:"https:"}},alert(message){blockedAlerts.push(message);},confirm(){return true;},
+    window:{location:{protocol:"https:",href:"https://test.example/form"}},alert(message){blockedAlerts.push(message);},confirm(){return true;},
     Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}},
     HTMLInputElement,HTMLTextAreaElement,HTMLSelectElement,setTimeout,clearTimeout,console
   };
