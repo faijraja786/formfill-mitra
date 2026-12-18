@@ -14,10 +14,16 @@ async function tryAutofill(tabId, url) {
     if (pending.portalSupport === "manual_only" ||
         (pending.autofillVerifiedForDevice !== true && pending.allowUnverifiedAttempt !== true)) return;
     const target = new URL(pending.portalEntryUrl || pending.officialLink);
-    // Automatic injection is limited to the exact origin explicitly selected
-    // in Final Review and granted by the user. Other redirect domains require
-    // the user to open the extension popup and approve that site.
-    if (parsed.origin !== target.origin) return;
+    const canonical = value => {
+      const url = new URL(value);
+      if (url.protocol !== "https:") throw new Error("HTTPS required");
+      url.hash = "";
+      url.searchParams.sort();
+      return url.toString();
+    };
+    // Same-origin pages are not interchangeable: only the exact route that
+    // was scanned and device-tested may receive applicant data.
+    if (canonical(parsed.href) !== canonical(target.href)) return;
     const originPattern = parsed.origin + "/*";
     const granted = await chrome.permissions.contains({ origins: [originPattern] });
     if (!granted) return;
