@@ -2,6 +2,11 @@
   "use strict";
   if (window.__FFM_AUTOFILL_RUNNING__) return;
   window.__FFM_AUTOFILL_RUNNING__ = true;
+  if (window.location.protocol !== "https:") {
+    alert("Form Fill Mitra: Autofill is disabled on insecure HTTP pages. Open the official HTTPS portal.");
+    window.__FFM_AUTOFILL_RUNNING__ = false;
+    return;
+  }
 
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const { ffmPendingAutofill: payload } = await chrome.storage.local.get("ffmPendingAutofill");
