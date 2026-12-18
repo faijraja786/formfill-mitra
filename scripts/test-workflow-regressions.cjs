@@ -18,6 +18,7 @@ const shell = read("app-shell.js");
 assert.match(shell, /\.ffm-menu-bars i\{[^}]*background:#fff\}/, "Hamburger bars must contrast against the black menu button");
 
 // Keep the seeded catalogue and admin template on the same current ServicePlus IDs.
+assert.match(admin, /\$\("portalEntryUrl"\)\.value="https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013/, "Admin Income template must prefill the exact official RO application URL");
 for (const source of [server, admin]) {
   assert.match(source, /serviceId=4640013/, "RO/Block income service ID must remain configured");
   assert.match(source, /serviceId=8900006/, "SDO income service ID must use the current official service list");
