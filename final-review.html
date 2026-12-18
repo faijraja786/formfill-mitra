@@ -758,6 +758,12 @@ function isSelectedPortalVerified(form, device, portalUrl){
         ? ["verified_android","verified_both"].includes(support)
         : device === "desktop" && ["verified_extension","verified_both"].includes(support);
     if(!deviceAllowed) return false;
+    try {
+        if (form.id === "pan-card-application") {
+            const panUrl = new URL(portalUrl);
+            if (panUrl.hostname === "tinpan.proteantech.in" && panUrl.pathname === "/services/pan/pan-index") return false;
+        }
+    } catch (_) { return false; }
     const testedUrl = normalizePortalUrlForComparison(form.portalEntryUrl || form.officialLink);
     const selectedUrl = normalizePortalUrlForComparison(portalUrl);
     return Boolean(testedUrl && selectedUrl && testedUrl === selectedUrl);
