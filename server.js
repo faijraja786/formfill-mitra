@@ -391,6 +391,8 @@ async function seedBiharRtpsForms() {
       category: "Bihar RTPS",
       description: "Guided preparation for the Bihar Income Certificate service. Select the correct issuing level and verify current requirements on the official ServicePlus portal before applying.",
       officialLink: "https://serviceonline.bihar.gov.in/",
+      // Bind verification to the exact RO / Block / Anchal application route.
+      portalEntryUrl: "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
       portalRoutes: {
         "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
         "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900006",
@@ -456,6 +458,8 @@ async function seedBiharRtpsForms() {
         { key: "photograph", label: "Photograph (if required by selected route)", required: false }
       ],
       fields: [
+        { key: "pan_application_type", label: "PAN Application Type", type: "select", required: true, options: ["New Application"] },
+        { key: "applicant_category", label: "Applicant Category", type: "select", required: true, options: ["Individual"] },
         { key: "first_name", label: "First Name (as per official proof)", type: "text", required: true },
         { key: "middle_name", label: "Middle Name (if applicable)", type: "text", required: false },
         { key: "last_name", label: "Last Name / Surname (as per official proof)", type: "text", required: true },
@@ -689,7 +693,7 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.", status: "published", version: 1,
-        systemSeed: "bihar-rtps-v10", createdBy: "system",
+        systemSeed: "bihar-rtps-v11", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -711,7 +715,7 @@ async function seedBiharRtpsForms() {
       migration.portalSupport = form.portalSupport || "needs_testing";
       migration.portalSupportNote = form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.";
     }
-    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v10") {
+    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v11") {
       // Untouched system templates can be refreshed from the corrected source.
       // Admin-customized templates keep their custom fields; only known seed defects
       // (duplicate keys and misplaced default income fields) are repaired.
@@ -746,7 +750,7 @@ async function seedBiharRtpsForms() {
         migration.fields = fields;
       }
       if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
-      migration.systemSeed = "bihar-rtps-v10";
+      migration.systemSeed = "bihar-rtps-v11";
       migration.updatedAt = now();
       if (old.updatedBy === "system") migration.updatedBy = "system";
     }
