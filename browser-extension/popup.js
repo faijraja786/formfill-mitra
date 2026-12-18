@@ -34,10 +34,17 @@ document.getElementById("fill").addEventListener("click", async () => {
     if (data.autofillVerifiedForDevice !== true && data.allowUnverifiedAttempt !== true) throw new Error("This portal has not been verified and no test consent was recorded. Return to Final Review.");
     const current = new URL(tab.url);
     const intendedUrl = data.portalEntryUrl || data.officialLink;
-    const intended = intendedUrl ? new URL(intendedUrl) : null;
-    if (intended && current.origin !== intended.origin) {
-      const ok = confirm("This page is on " + current.hostname + ", while Final Review selected " + intended.hostname + ". Only continue if this is the official portal/redirect you intended.");
-      if (!ok) return;
+    if (!intendedUrl) throw new Error("The exact verified portal route is missing.");
+    const intended = new URL(intendedUrl);
+    const canonical = value => {
+      const url = new URL(value);
+      if (url.protocol !== "https:") throw new Error("HTTPS required");
+      url.hash = "";
+      url.searchParams.sort();
+      return url.toString();
+    };
+    if (canonical(current.href) !== canonical(intended.href)) {
+      throw new Error("This is not the exact route verified in Final Review. No fields were changed. Return to the selected official application route.");
     }
     const originPattern = current.origin + "/*";
     const alreadyGranted = await chrome.permissions.contains({ origins: [originPattern] });
