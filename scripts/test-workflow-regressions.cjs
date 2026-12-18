@@ -53,6 +53,11 @@ assert.match(android, /candidate === normalizedKey/, "Android field matching mus
 assert.match(extension, /candidate === normalizedKey/, "Desktop field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(background, /pending\.portalSupport === "manual_only"/, "Desktop background must never auto-inject for manual-only forms");
 assert.match(background, /pending\.autofillVerifiedForDevice !== true && pending\.allowUnverifiedAttempt !== true/, "Desktop background must require device verification or explicit test consent");
+assert.match(background, /canonical\(parsed\.href\) !== canonical\(target\.href\)/, "Desktop background must inject only on the exact verified route, not any same-origin page");
+assert.match(popup, /canonical\(current\.href\) !== canonical\(intended\.href\)/, "Desktop popup must reject same-origin route changes");
+assert.match(extension, /current\.toString\(\) !== intended\.toString\(\)/, "Desktop filler must independently reject unverified route redirects");
+assert.match(android, /private fun isVerifiedRoute\(raw: String\)/, "Android must compare every page against the exact verified route");
+assert.match(android, /isVerifiedRoute\(webView\.url\.orEmpty\(\)\)/, "Android fill action must re-check the exact current route");
 assert.match(extension, /payload\.portalSupport === "manual_only"/, "Desktop filler must independently block manual-only forms");
 assert.match(extension, /payload\.autofillVerifiedForDevice !== true && payload\.allowUnverifiedAttempt !== true/, "Desktop filler must independently require verification or explicit test consent");
 assert.match(background, /parsed\.protocol !== "https:"/, "Desktop background must refuse insecure HTTP pages");
@@ -64,6 +69,8 @@ assert.match(androidService, /hasPanNumberClue/, "Android system Autofill must a
 assert.match(androidService, /hasRelativeNameClue/, "Android system Autofill must distinguish applicant names from relatives' names");
 assert.match(androidService, /if \(hasRelativeNameClue && isApplicantNameGroup\) continue/, "Android system Autofill must not copy applicant first/last names into relatives' fields");
 assert.ok(server.includes('portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index"'), "PAN must open the official current Form 93 services page, not the legacy registration form");
+assert.match(server, /portalSupport: "manual_only"[\s\S]*?The exact Form 93 application URL/, "PAN must stay manual-only until the actual Form 93 route is verified");
+assert.match(server, /requested\.pathname === "\/services\/pan\/pan-index"/, "The PAN information landing page must never be accepted as an Autofill-verified application route");
 assert.match(server, /approvedRedirectDomains: \["tinpan\.proteantech\.in", "onlineservices\.proteantech\.in"\]/, "PAN must allow only the official Protean landing and application hosts");
 assert.match(server, /Proof of Date of Birth \(Aadhaar alone is not accepted as DOB proof/, "PAN checklist must explain the current Form 93 DOB proof requirement");
 assert.match(server, /key: "parent_name_to_print"/, "PAN preparation must include the Form 93 parent-name selection");
