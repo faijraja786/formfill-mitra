@@ -356,12 +356,18 @@ function applicationAccess(req, appData) {
 async function seedBiharRtpsForms() {
   if (!db) return;
   const sharedFields = [
+    { key: "service_type", label: "Service Type", type: "select", required: true, options: ["General", "Tatkal"] },
     { key: "full_name", label: "Applicant Full Name (English, as per records)", type: "text", required: true, options: [] },
+    { key: "applicant_name_hindi", label: "Applicant Name (Hindi; verify the official portal conversion)", type: "text", required: true, options: [] },
+    { key: "salutation", label: "Salutation (choose the exact official option)", type: "text", required: true, options: [] },
     { key: "father_name", label: "Father Name", type: "text", required: true, options: [] },
-    { key: "mother_name", label: "Mother Name", type: "text", required: false, options: [] },
+    { key: "father_name_hindi", label: "Father Name (Hindi; verify the official portal conversion)", type: "text", required: true, options: [] },
+    { key: "mother_name", label: "Mother Name", type: "text", required: true, options: [] },
+    { key: "mother_name_hindi", label: "Mother Name (Hindi; verify the official portal conversion)", type: "text", required: true, options: [] },
     { key: "husband_name", label: "Husband Name (if applicable)", type: "text", required: false, options: [] },
+    { key: "husband_name_hindi", label: "Husband Name (Hindi, if applicable)", type: "text", required: false, options: [] },
     { key: "gender", label: "Gender", type: "select", required: true, options: ["Male", "Female", "Third Gender"] },
-    { key: "mobile", label: "Mobile Number", type: "tel", required: true, options: [] },
+    { key: "mobile", label: "Mobile Number", type: "tel", required: false, options: [] },
     { key: "email", label: "Email Address", type: "email", required: false, options: [] },
     { key: "state", label: "State", type: "text", required: true, options: [] },
     { key: "district", label: "District", type: "text", required: true, options: [] },
@@ -373,6 +379,7 @@ async function seedBiharRtpsForms() {
     { key: "post_office", label: "Post Office", type: "text", required: true, options: [] },
     { key: "police_station", label: "Police Station", type: "text", required: true, options: [] },
     { key: "pincode", label: "PIN Code", type: "text", required: false, options: [] },
+    { key: "residence_type", label: "Type of Residence", type: "select", required: true, options: ["Permanent", "Temporary"] },
   ];
   const incomeSpecificFields = [
     { key: "occupation", label: "Profession / Occupation", type: "text", required: true, options: [] },
@@ -400,8 +407,9 @@ async function seedBiharRtpsForms() {
       },
       portalRouteField: "issuing_level",
       documents: [
-        { key: "identity_proof", label: "Applicant Identity Document (original; attestation not required)", required: false },
-        { key: "form_xvii_affidavit", label: "Form-XVII Self-Declaration / Affidavit", required: false },
+        { key: "identity_proof", label: "Applicant Identity Document (as listed by ServicePlus)", required: false },
+        { key: "photograph", label: "Self-attested Photograph of Applicant", required: true },
+        { key: "form_xvii_affidavit", label: "Form-XVII Self-Declaration / Affidavit (if applicable)", required: false },
         { key: "salary_pension_slip", label: "Salary / Pension Slip (if applicable)", required: false },
         { key: "income_tax_return", label: "Income Tax Return (if applicable)", required: false },
         { key: "completed_application", label: "Completed Application Form with Enclosures (prepare on official portal)", required: false },
@@ -700,7 +708,7 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.", status: "published", version: 1,
-        systemSeed: "bihar-rtps-v13", createdBy: "system",
+        systemSeed: "bihar-rtps-v14", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -710,7 +718,7 @@ async function seedBiharRtpsForms() {
     const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
       old.createdBy === "system" || old.updatedBy === "system";
     const migration = {};
-    const refreshSystemPanRoute = form.id === "pan-card-application" && isSystemSeed && old.updatedBy === "system";
+    const refreshSystemPanRoute = form.id === "pan-card-application" && isSystemSeed;
     const refreshSystemIncomeRoute = form.id === "bihar-income-certificate" && isSystemSeed && old.updatedBy === "system";
     if (form.portalEntryUrl && (
       refreshSystemPanRoute || refreshSystemIncomeRoute || !clean(old.portalEntryUrl)
@@ -723,10 +731,13 @@ async function seedBiharRtpsForms() {
         migration.portalVerification = null;
       }
     }
-    if (refreshSystemPanRoute && clean(old.officialLink) !== clean(form.officialLink)) {
-      migration.officialLink = form.officialLink;
+    if (refreshSystemPanRoute) {
+      if (clean(old.officialLink) !== clean(form.officialLink)) migration.officialLink = form.officialLink;
+      migration.approvedRedirectDomains = form.approvedRedirectDomains || [];
+      // Form 93 replaced the previous new-PAN process from 1 April 2026.
+      // No old scan or device test can verify this new official workflow.
       migration.portalSupport = "needs_testing";
-      migration.portalSupportNote = form.compatibilityNotes || "The official application route changed. Complete a new device test before Autofill can be enabled.";
+      migration.portalSupportNote = form.compatibilityNotes || "The current Form 93 flow needs a fresh device test.";
       migration.portalScan = null;
       migration.portalVerification = null;
     }
@@ -745,7 +756,7 @@ async function seedBiharRtpsForms() {
       migration.portalSupport = form.portalSupport || "needs_testing";
       migration.portalSupportNote = form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.";
     }
-    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v13") {
+    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v14") {
       // Untouched system templates can be refreshed from the corrected source.
       // Admin-customized templates keep their custom fields; only known seed defects
       // (duplicate keys and misplaced default income fields) are repaired.
@@ -773,9 +784,16 @@ async function seedBiharRtpsForms() {
           if (key) byKey.set(key, field);
         }
         fields = [...byKey.values()];
-        if (form.id === "bihar-income-certificate" && !fields.some(field => field.key === "issuing_level")) {
-          const levelField = (form.fields || []).find(field => field.key === "issuing_level");
-          if (levelField) fields.push(levelField);
+        if (form.id === "bihar-income-certificate") {
+          const requiredIncomeKeys = new Set([
+            "issuing_level", "service_type", "applicant_name_hindi", "salutation",
+            "father_name_hindi", "mother_name_hindi", "husband_name_hindi", "residence_type"
+          ]);
+          const missingIncomeFields = (form.fields || []).filter(field =>
+            requiredIncomeKeys.has(clean(field.key)) &&
+            !fields.some(existingField => clean(existingField.key) === clean(field.key))
+          );
+          fields.push(...missingIncomeFields);
         }
         if (form.id === "pan-card-application") {
           const panFields = (form.fields || []).filter(field =>
@@ -791,7 +809,7 @@ async function seedBiharRtpsForms() {
         migration.fields = fields;
       }
       if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
-      migration.systemSeed = "bihar-rtps-v13";
+      migration.systemSeed = "bihar-rtps-v14";
       migration.updatedAt = now();
       if (old.updatedBy === "system") migration.updatedBy = "system";
     }
