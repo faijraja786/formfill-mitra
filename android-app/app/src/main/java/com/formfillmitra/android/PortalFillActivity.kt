@@ -138,19 +138,27 @@ class PortalFillActivity : Activity() {
                 status.text = "Loading official portal…"
             }
             override fun onPageFinished(view: WebView, url: String) {
-                pageReady = isAllowedHttps(url)
+                val approvedDomain = isAllowedHttps(url)
+                val exactVerifiedRoute = isVerifiedRoute(url)
+                val unverifiedTrialAllowed = payload.optBoolean("allowUnverifiedAttempt", false)
                 val serviceDetailsOnly = isServiceDescriptionPage(url)
-                fillButton.isEnabled = pageReady && !serviceDetailsOnly
+                pageReady = approvedDomain && (exactVerifiedRoute || unverifiedTrialAllowed) && !serviceDetailsOnly
+                fillButton.isEnabled = pageReady
                 when {
-                    !pageReady -> status.text = "Autofill is disabled because this page is not on the approved domain list."
-                    serviceDetailsOnly -> status.text = "Service details page loaded. Tap Apply / Apply Online on the official page. The actual application form will be checked automatically when it opens."
+                    !approvedDomain -> status.text = "Autofill is disabled because this page is not on the approved domain list."
+                    serviceDetailsOnly -> status.text = "Service details page loaded. Tap Apply / Apply Online on the official page. Autofill becomes available only on the actual application page."
+                    !exactVerifiedRoute && unverifiedTrialAllowed -> {
+                        fillButton.text = "Try filling supported fields (unverified)"
+                        status.text = "Application route is not yet verified. You may manually tap the button to attempt matching fields on this approved HTTPS domain. Nothing is submitted; review every value."
+                    }
+                    !exactVerifiedRoute -> status.text = "This page is not the exact route verified in Final Review. Autofill is disabled; complete it manually."
                     else -> {
-                        status.text = "Application page loaded. Form Fill Mitra is checking supported fields and will fill matching empty fields automatically. Existing values are preserved."
-                        // Automatically fill only on administrator-approved HTTPS portals.
-                        // The existing paced filler blocks passwords, CAPTCHA, OTP and payment fields.
+                        fillButton.text = "Fill supported fields now"
+                        status.text = "Verified application page loaded. Checking supported fields…"
                         fillButton.postDelayed({
                             if (pageReady && !isFinishing && !isDestroyed &&
                                 isAllowedHttps(webView.url.orEmpty()) &&
+                                isVerifiedRoute(webView.url.orEmpty()) &&
                                 !isServiceDescriptionPage(webView.url.orEmpty())) {
                                 startPacedFill()
                             }
@@ -159,7 +167,7 @@ class PortalFillActivity : Activity() {
                 }
             }
         }
-        root.addView(webView, LinearLayout.LayoutParams(
+                root.addView(webView, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         webView.loadUrl(initialUrl)
@@ -172,6 +180,23 @@ class PortalFillActivity : Activity() {
         return allowedDomains.any { host == it || host.endsWith(".$it") }
     }
 
+    private fun canonicalPortalUrl(raw: String): String? {
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return null
+        if (uri.scheme != "https" || uri.host.isNullOrBlank() || !uri.userInfo.isNullOrBlank()) return null
+        val builder = uri.buildUpon().clearQuery().fragment(null)
+        for (name in uri.queryParameterNames.toList().sorted()) {
+            uri.getQueryParameters(name).forEach { value -> builder.appendQueryParameter(name, value) }
+        }
+        return builder.build().toString()
+    }
+
+    private fun isVerifiedRoute(raw: String): Boolean {
+        val expected = payload.optString("portalEntryUrl").ifBlank { payload.optString("officialLink") }
+        val currentCanonical = canonicalPortalUrl(raw) ?: return false
+        val expectedCanonical = canonicalPortalUrl(expected) ?: return false
+        return currentCanonical == expectedCanonical
+    }
+
     private fun isServiceDescriptionPage(raw: String): Boolean {
         val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return false
         return uri.host.equals("serviceonline.bihar.gov.in", ignoreCase = true) &&
@@ -179,8 +204,11 @@ class PortalFillActivity : Activity() {
     }
 
     private fun startPacedFill() {
-        if (!pageReady || !isAllowedHttps(webView.url.orEmpty())) {
-            status.text = "Autofill is available only on the approved HTTPS portal page."
+        val currentUrl = webView.url.orEmpty()
+        val exactVerifiedRoute = isVerifiedRoute(currentUrl)
+        val unverifiedTrialAllowed = payload.optBoolean("allowUnverifiedAttempt", false)
+        if (!pageReady || !isAllowedHttps(currentUrl) || (!exactVerifiedRoute && !unverifiedTrialAllowed) || isServiceDescriptionPage(currentUrl)) {
+            status.text = "Autofill is available only on the approved HTTPS application page."
             return
         }
         if (fillInProgress) {
@@ -202,15 +230,16 @@ class PortalFillActivity : Activity() {
                 .replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()
                 .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
                 .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
+              // Exact normalized matches only; never map a relative's name to the applicant's name.
               const matchesField = (candidate, key) => {
                 const normalizedKey = norm(key);
-                if (!normalizedKey) return false;
-                if (!normalizedKey.includes("_")) return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_");
-                return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_") ||
-                  candidate.endsWith("_" + normalizedKey) || candidate.includes("_" + normalizedKey + "_");
+                return Boolean(normalizedKey) && candidate === normalizedKey;
               };
               const aliases = {
                 full_name:["full_name","fullname","applicant_name","name_of_applicant","candidate_name","आवेदक_का_नाम","आवेदिका_का_नाम"],
+                first_name:["first_name","first_name_as_per_aadhaar","pan_first","fname","given_name","प्रथम_नाम"],
+                middle_name:["middle_name","middle_name_as_per_aadhaar","pan_middle","mname","मध्य_नाम"],
+                last_name:["last_name","last_name_as_per_aadhaar","surname","pan_last","lname","family_name","उपनाम"],
                 father_name:["father_name","fathername","guardian_name","name_of_father","पिता_का_नाम"],
                 mother_name:["mother_name","mothername","name_of_mother","माता_का_नाम"],
                 husband_name:["husband_name","husbandname","पति_का_नाम"],
@@ -223,6 +252,9 @@ class PortalFillActivity : Activity() {
                 ward:["ward","ward_number","ward_no","वार्ड_संख्या"],
                 pincode:["pincode","pin_code","postal_code","पिन_कोड"],
                 gender:["gender","sex","लिंग"], category:["category","caste_category","श्रेणी"],
+                pan_application_type:["pan_application_type","application_type","pan_type"],
+                applicant_category:["applicant_category","applicant_type","pan_applicant_category"],
+                is_indian_citizen:["is_indian_citizen","citizen_of_india","whether_citizen_of_india","indian_citizen"],
                 address:["address","full_address","permanent_address","present_address","पता"],
                 occupation:["occupation","profession","पेशा"],
                 annual_family_income:["annual_family_income","annualfamilyincome","family_income","total_annual_income","total_income","कुल_आय"],
@@ -277,7 +309,8 @@ class PortalFillActivity : Activity() {
                 const hasNameClue = /(^|_)(name|first_name|middle_name|last_name|full_name)(_|$)/.test(clues);
                 const hasAadhaarNumberClue = /(^|_)(aadhaar|aadhar)_(number|no|id)(_|$)|(^|_)(uid|uidai)_(number|no|id)(_|$)/.test(clues);
                 const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
-                if (hasAadhaarNumberClue || aadhaarOnlyClue || /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
+                const hasPanNumberClue = /(^|_)(pan)_(number|no|id)(_|$)/.test(clues);
+                if (hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue || /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
                 const candidates = [el.name,el.id,el.placeholder,el.getAttribute("aria-label"),label].map(norm).filter(Boolean);
                 for (const key of Object.keys(data)) {
                   if (candidates.some(candidate => matchesField(candidate, key)) && data[key] != null && String(data[key]).trim()) return data[key];
@@ -498,7 +531,7 @@ class PortalFillActivity : Activity() {
                     val visibleFields = report.optInt("visible")
                     val inaccessibleFrames = report.optInt("inaccessibleFrames")
                     val noFieldsHint = if (visibleFields == 0) {
-                        "\nNo editable fields were detected after waiting up to 12 seconds. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. If the actual form is visible but fields remain undetected, that portal needs a specific integration and cannot be claimed as supported." +
+                        "\nNo editable fields were detected after waiting up to 12 seconds. On PAN, open the official Form 93 application for an Indian citizen; on ServicePlus, tap Apply / Apply Online. If the actual form is visible but fields remain undetected, that portal needs a specific integration and cannot be claimed as supported." +
                             if (inaccessibleFrames > 0) "\nSome embedded fields are outside WebView access because they are in a protected or cross-origin frame. Complete those fields manually or use the clearly labelled optional Chrome suggestion fallback." else ""
                     } else if (inaccessibleFrames > 0) {
                         "\nSome embedded fields are outside WebView access because they are in a protected or cross-origin frame. Complete those fields manually or use the clearly labelled optional Chrome suggestion fallback."

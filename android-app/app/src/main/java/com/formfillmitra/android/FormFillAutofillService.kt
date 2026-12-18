@@ -174,7 +174,8 @@ class FormFillAutofillService : AutofillService() {
             "uid_number", "uidai_number"
         ).any { hasTokenPhrase(clues, it) }
         val aadhaarOnlyClue = (hasTokenPhrase(clues, "aadhaar") || hasTokenPhrase(clues, "aadhar")) && !hasNameClue
-        return hasAadhaarNumberClue || aadhaarOnlyClue ||
+        val hasPanNumberClue = listOf("pan_number", "pan_no", "pan_id").any { hasTokenPhrase(clues, it) }
+        return hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue ||
             listOf("password", "one_time_code", "otp", "captcha",
                 "ekyc", "e_kyc", "credit_card_number", "cc_number", "cvv")
                 .any { hasTokenPhrase(clues, it) }
@@ -251,6 +252,9 @@ class FormFillAutofillService : AutofillService() {
             append(htmlLabels[node.idEntry ?: ""] ?: "")
         }
         val normalized = normalize(clues)
+        val relativeNameTokens = listOf("father", "mother", "guardian", "husband", "spouse", "parent",
+            "son", "daughter", "child", "nominee", "representative")
+        val hasRelativeNameClue = relativeNameTokens.any { hasTokenPhrase(normalized, it) }
         val hasNameClue = listOf("name", "first_name", "middle_name", "last_name", "full_name")
             .any { hasTokenPhrase(normalized, it) }
         val hasAadhaarNumberClue = listOf(
@@ -279,6 +283,7 @@ class FormFillAutofillService : AutofillService() {
             "gender" to listOf("gender", "sex")
         )
         for (hint in rawHints.map { normalize(it).replace("_", "") }) {
+            if (hasRelativeNameClue && hint in listOf("givenname", "familyname")) continue
             val aliases = semanticHints.firstOrNull { it.first == hint }?.second ?: continue
             aliases.forEach { alias -> findValue(values, alias)?.takeIf { it.isNotBlank() }?.let { return it } }
             val fallback = when (hint) {
@@ -297,6 +302,13 @@ class FormFillAutofillService : AutofillService() {
                 val def = definitions.optJSONObject(i) ?: continue
                 val keys = listOf("key", "name", "label", "autofill", "autofillKey")
                     .map { normalize(def.optString(it, "")) }.filter { it.length >= 3 }
+                val definitionIsRelativeName = keys.any { key ->
+                    relativeNameTokens.any { token -> hasTokenPhrase(key, token) }
+                }
+                val definitionTargetsApplicantName = keys.any { key ->
+                    key in listOf("first_name", "firstname", "given_name", "last_name", "lastname", "surname", "full_name", "fullname")
+                }
+                if (hasRelativeNameClue && definitionTargetsApplicantName && definitionIsRelativeName) continue
                 if (keys.any { key -> hasTokenPhrase(normalized, key) }) {
                     for (key in listOf("key", "name", "autofill", "autofillKey")) {
                         findValue(values, def.optString(key, ""))?.takeIf { it.isNotBlank() }?.let { return it }
@@ -341,6 +353,8 @@ class FormFillAutofillService : AutofillService() {
             listOf("annual_family_income", "total_annual_income", "total_income", "कुल_आय")
         )
         for (group in aliases) {
+            val isApplicantNameGroup = group.first() in listOf("first_name", "last_name", "full_name")
+            if (hasRelativeNameClue && isApplicantNameGroup) continue
             if (group.any { hasTokenPhrase(normalized, normalize(it)) }) {
                 for (alias in group) findValue(values, alias)?.takeIf { it.isNotBlank() }?.let { return it }
                 val fallback = when (group.first()) {
