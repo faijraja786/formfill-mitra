@@ -502,7 +502,7 @@ class PortalFillActivity : Activity() {
                     val visibleFields = report.optInt("visible")
                     val inaccessibleFrames = report.optInt("inaccessibleFrames")
                     val noFieldsHint = if (visibleFields == 0) {
-                        "\nNo editable fields were detected after waiting up to 12 seconds. On PAN, choose the official new/individual PAN application option; on ServicePlus, tap Apply / Apply Online. If the actual form is visible but fields remain undetected, that portal needs a specific integration and cannot be claimed as supported." +
+                        "\nNo editable fields were detected after waiting up to 12 seconds. On PAN, open the official Form 93 application for an Indian citizen; on ServicePlus, tap Apply / Apply Online. If the actual form is visible but fields remain undetected, that portal needs a specific integration and cannot be claimed as supported." +
                             if (inaccessibleFrames > 0) "\nSome embedded fields are outside WebView access because they are in a protected or cross-origin frame. Complete those fields manually or use the clearly labelled optional Chrome suggestion fallback." else ""
                     } else if (inaccessibleFrames > 0) {
                         "\nSome embedded fields are outside WebView access because they are in a protected or cross-origin frame. Complete those fields manually or use the clearly labelled optional Chrome suggestion fallback."
