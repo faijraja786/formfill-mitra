@@ -40,12 +40,13 @@ async function run() {
     new HTMLInputElement({name:"motherName",label:"Mother's Name",required:true}),
     new HTMLInputElement({name:"dob",label:"Date of Birth",type:"date",required:true}),
     new HTMLSelectElement({name:"category",label:"Category",required:true,options:[{value:"",text:"Please Select"},{value:"GEN",text:"General"},{value:"OBC",text:"Other Backward Class"}]}),
-    new HTMLSelectElement({name:"state",label:"State",required:true,options:[{value:"",text:"Please Select"},{value:"BR",text:"Bihar"},{value:"UP",text:"Uttar Pradesh"}]})
+    new HTMLSelectElement({name:"state",label:"State",required:true,options:[{value:"",text:"Please Select"},{value:"BR",text:"Bihar"},{value:"UP",text:"Uttar Pradesh"}]}),
+    new HTMLInputElement({name:"panNumber",label:"PAN Number",required:false})
   ];
   const panel = new FakePanel();
   const payload = {
     version:1,createdAt:Date.now(),formName:"Test form",officialLink:"https://test.example/form",
-    applicant:{fullName:"Asha Kumari",firstName:"Asha",lastName:"Kumari",fatherName:"Ramesh Kumar",motherName:"Sita Devi",mobileNumber:"9876543210",dob:"31/01/2000",category:"OBC",state:"Bihar"},
+    applicant:{fullName:"Asha Kumari",firstName:"Asha",lastName:"Kumari",fatherName:"Ramesh Kumar",motherName:"Sita Devi",mobileNumber:"9876543210",dob:"31/01/2000",category:"OBC",state:"Bihar",panNumber:"ABCDE1234F"},
     answers:{},
     fields:[{key:"guardianCustom",label:"Guardian Name",autofill:"fatherName",required:true},{key:"first_name",label:"First Name",required:true},{key:"last_name",label:"Last Name",required:true}]
   };
@@ -67,6 +68,7 @@ async function run() {
   assert.equal(controls[7].value,"2000-01-31","DD/MM/YYYY should convert to HTML date value");
   assert.equal(controls[8].value,"OBC","category select should match value");
   assert.equal(controls[9].value,"BR","select should match visible option text and set option value");
+  assert.equal(controls[10].value,"","PAN number must remain untouched by Autofill");
   assert.ok(controls[0].events.includes("blur"),"filled controls should receive blur events");
   assert.match(panel.progress.textContent,/Verified: 10/,"all values should be re-read and verified");
   assert.match(panel.progress.textContent,/Unmatched required: 0/,"all required test fields should match");
