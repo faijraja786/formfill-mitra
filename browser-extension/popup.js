@@ -27,7 +27,7 @@ document.getElementById("fill").addEventListener("click", async () => {
   status.textContent = "Checking portal access…";
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab || !tab.id || !/^https?:/.test(tab.url || "")) throw new Error("Open the official portal first.");
+    if (!tab || !tab.id || !/^https:/.test(tab.url || "")) throw new Error("Open the official portal first.");
     const data = await getFreshPending();
     if (!data) throw new Error("Application handoff is missing or expired. Return to Final Review and use “Confirm & Continue”.");
     if (data.portalSupport === "manual_only") throw new Error("Autofill is disabled for this website. Complete the fields manually.");
