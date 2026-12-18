@@ -133,14 +133,14 @@ assert.equal(shouldBlockSensitiveClue("OTP"), true, "OTP must never be autofille
 // The user must review details and consent before any verified Android handoff.
 assert.match(review, /androidButton\.addEventListener\("click",\s*\(\)\s*=>\s*completeReview\(\)\)/, "Android CTA must use the common reviewed confirmation flow");
 assert.match(review, /if\(!checkbox\.checked\)[\s\S]*?Please confirm that you have reviewed all information/, "Final Review must require applicant confirmation");
-assert.match(review, /if \(device === "android" && \(androidVerified \|\| androidSandbox\) && !document\.getElementById\("androidHandoffConsent"\)\.checked\)/, "Verified Android handoff must require explicit consent");
-assert.match(review, /if \(!androidVerified && !sandboxTest\)[\s\S]*?will not attempt automatic filling/, "Real unverified Android portals must remain manual-only");
-assert.match(review, /reviewConfirmed: true,[\s\S]*?androidHandoffConsent: document\.getElementById\("androidHandoffConsent"\)\.checked === true/, "Android handoff payload must include the review and consent assertions");
+assert.match(review, /if \(device === "android" && !document\.getElementById\("androidHandoffConsent"\)\.checked\)/, "Every Android handoff must require explicit consent");
+assert.match(review, /canAttemptAndroidTrial = selectedForm\.portalSupport !== "manual_only" && androidTrialConsent/, "Unverified Android trial must require explicit consent and must exclude manual-only forms");
+assert.match(review, /reviewConfirmed: true,[\s\S]*?androidHandoffConsent: androidTrialConsent,[\s\S]*?allowUnverifiedAttempt: !androidVerified && !sandboxTest && canAttemptAndroidTrial/, "Android handoff payload must include review, consent and explicit trial state");
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
-assert.match(server, /payload\.reviewConfirmed !== true \|\| payload\.androidHandoffConsent !== true/, "Backend must reject handoffs without explicit review and consent");
+assert.match(server, /payload\.reviewConfirmed !== true \|\| payload\.androidHandoffConsent !== true/, "Backend must reject handoffs without explicit review and consent");\nassert.match(server, /payload\.allowUnverifiedAttempt === true && payload\.androidHandoffConsent === true/, "Backend unverified trial must require explicit user consent");\nassert.match(server, /approvedRedirectDomains: \["serviceonline\.bihar\.gov\.in"\]/, "Bihar ServicePlus host must be explicitly approved");
 
-// Unverified forms may appear for guided manual preparation, but must never launch automatic Autofill.
+// Unverified forms may run only a manually triggered trial after explicit consent; manual-only forms remain blocked.
 assert.ok(server.includes("function isAutofillVerifiedForDevice(form, device)"));
 const adminPanel = read("admin-panel.html");
 assert.ok(adminPanel.includes("async function scanPortalForAutofill()"), "Admin must be able to scan the exact official application URL");
