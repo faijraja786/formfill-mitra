@@ -22,6 +22,11 @@ assert.match(shell, /\.ffm-menu-bars i\{[^}]*background:#fff\}/, "Hamburger bars
 
 // Keep the seeded catalogue and admin template on the same current ServicePlus IDs.
 assert.match(admin, /\$\("portalEntryUrl"\)\.value="https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013/, "Admin Income template must prefill the exact official RO application URL");
+for (const key of ["service_type","applicant_name_hindi","father_name_hindi","mother_name_hindi","residence_type","income_govt_service","income_agriculture","income_business","income_other_sources"]) {
+  assert.match(admin, new RegExp('key:"' + key + '"'), "Admin Income template must include " + key);
+}
+assert.match(admin, /Self-attested Photograph of Applicant",required:true/, "Admin Income template must mark the applicant photograph as required");
+
 for (const source of [server, admin]) {
   assert.match(source, /serviceId=4640013/, "RO/Block income service ID must remain configured");
   assert.match(source, /serviceId=8900006/, "SDO income service ID must use the current official service list");
