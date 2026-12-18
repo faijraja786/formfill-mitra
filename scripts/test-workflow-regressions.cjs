@@ -66,7 +66,8 @@ const shouldBlockSensitiveClue = value => {
   const hasNameClue = /(^|_)(name|first_name|middle_name|last_name|full_name)(_|$)/.test(clues);
   const hasAadhaarNumberClue = /(^|_)(aadhaar|aadhar)_(number|no|id)(_|$)|(^|_)(uid|uidai)_(number|no|id)(_|$)/.test(clues);
   const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
-  return hasAadhaarNumberClue || aadhaarOnlyClue ||
+  const hasPanNumberClue = /(^|_)(pan)_(number|no|id)(_|$)/.test(clues);
+  return hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue ||
     /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc)(_|$)/.test(clues);
 };
 assert.equal(shouldBlockSensitiveClue("First Name as per Aadhaar"), false, "PAN first-name label must be eligible for Autofill");
