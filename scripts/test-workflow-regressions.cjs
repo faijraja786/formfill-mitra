@@ -34,7 +34,7 @@ assert.match(review, /service-details page opens first/i, "Applicants must be to
 
 assert.match(server, /serviceId=4640013&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN/, "RO/Block must use the confirmed Anchal income service route without session-bound tokens");
 assert.match(server, /portalEntryUrl: "https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013&directService=true/, "Income Certificate verification must target the actual RO/Block application route, not the ServicePlus homepage");
-assert.match(server, /systemSeed: "bihar-rtps-v13"/, "The route correction must migrate existing seeded Income Certificate records");
+assert.match(server, /systemSeed: "bihar-rtps-v14"/, "The route correction must migrate existing seeded Income Certificate records");
 assert.ok(["pan_application_type","applicant_category"].every(key => server.includes('key: "' + key + '"')), "PAN preparation must capture the official application type and individual applicant category");
 assert.match(server, /key: "pan_application_type"[^\n]*options: \["Form 93 — Individual \(Citizen of India\)"\]/, "PAN preparation must use the current Form 93 route, not the retired generic New option");
 assert.match(server, /form\.id === "pan-card-application"[\s\S]*?panFields/, "Existing PAN records must receive the new application-choice fields during migration");
