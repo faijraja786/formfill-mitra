@@ -400,6 +400,7 @@ async function seedBiharRtpsForms() {
       officialLink: "https://serviceonline.bihar.gov.in/",
       // Bind verification to the exact RO / Block / Anchal application route.
       portalEntryUrl: "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
+      approvedRedirectDomains: ["serviceonline.bihar.gov.in"],
       portalRoutes: {
         "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
         "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900006",
@@ -730,6 +731,9 @@ async function seedBiharRtpsForms() {
         migration.portalScan = null;
         migration.portalVerification = null;
       }
+    }
+    if (refreshSystemIncomeRoute && Array.isArray(form.approvedRedirectDomains)) {
+      migration.approvedRedirectDomains = form.approvedRedirectDomains;
     }
     if (refreshSystemPanRoute) {
       if (clean(old.officialLink) !== clean(form.officialLink)) migration.officialLink = form.officialLink;
@@ -2713,8 +2717,10 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
       return fail(res, 404, "This form is no longer published. Refresh Browse Forms and try again.");
     }
     const form = formSnapshot.data() || {};
-    if (!isVerifiedPortalUrlForDevice(form, "android", payload.portalEntryUrl) && !isAutofillSandboxForm(form)) {
-      return fail(res, 403, "Android Autofill is not verified for this exact application route. Open the verified route or complete a device test for this route first.");
+    const verifiedAndroidRoute = isVerifiedPortalUrlForDevice(form, "android", payload.portalEntryUrl);
+    const consentedUnverifiedAndroidTrial = payload.allowUnverifiedAttempt === true && payload.androidHandoffConsent === true && clean(form.portalSupport).toLowerCase() !== "manual_only";
+    if (!verifiedAndroidRoute && !consentedUnverifiedAndroidTrial && !isAutofillSandboxForm(form)) {
+      return fail(res, 403, "Android Autofill is not verified for this exact route. Explicitly consent to a one-time trial on an approved HTTPS portal or complete a device test first.");
     }
     const trustedUrls = [
       form.officialLink, form.portalEntryUrl,
@@ -2796,9 +2802,12 @@ app.post("/api/mobile-handoffs/exchange", async (req, res) => {
     if (!payload) return fail(res, 410, "This handoff has expired or has already been used. Return to Final Review and try again.");
     const formId = clean(payload.formId);
     const formSnapshot = formId ? await db.collection("forms").doc(formId).get() : null;
-    if (!formSnapshot || !formSnapshot.exists || formSnapshot.data()?.status !== "published" ||
-        (!isVerifiedPortalUrlForDevice(formSnapshot.data() || {}, "android", payload.portalEntryUrl) && !isAutofillSandboxForm(formSnapshot.data() || {}))) {
-      return fail(res, 403, "Android Autofill verification for this form is no longer active. Return to Browse Forms.");
+    const exchangeForm = formSnapshot && formSnapshot.exists ? (formSnapshot.data() || {}) : {};
+    const verifiedAndroidRoute = isVerifiedPortalUrlForDevice(exchangeForm, "android", payload.portalEntryUrl);
+    const consentedUnverifiedAndroidTrial = payload.allowUnverifiedAttempt === true && payload.androidHandoffConsent === true && clean(exchangeForm.portalSupport).toLowerCase() !== "manual_only";
+    if (!formSnapshot || !formSnapshot.exists || exchangeForm.status !== "published" ||
+        (!verifiedAndroidRoute && !consentedUnverifiedAndroidTrial && !isAutofillSandboxForm(exchangeForm))) {
+      return fail(res, 403, "Android Autofill verification or explicit trial consent is no longer valid. Return to Browse Forms.");
     }
     return res.json({ payload });
   } catch (error) {
