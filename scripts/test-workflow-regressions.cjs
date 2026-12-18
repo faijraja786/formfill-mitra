@@ -34,16 +34,22 @@ assert.match(server, /serviceId=4640013&directService=true&grievDefined=0&servic
 assert.match(server, /portalEntryUrl: "https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013&directService=true/, "Income Certificate verification must target the actual RO/Block application route, not the ServicePlus homepage");
 assert.match(server, /systemSeed: "bihar-rtps-v12"/, "The route correction must migrate existing seeded Income Certificate records");
 assert.ok(["pan_application_type","applicant_category"].every(key => server.includes('key: "' + key + '"')), "PAN preparation must capture the official application type and individual applicant category");
-assert.match(server, /key: "pan_application_type"[^\n]*options: \["New"\]/, "PAN application type must match Protean option text exactly");
+assert.match(server, /key: "pan_application_type"[^\n]*options: \["Form 93 — Individual \(Citizen of India\)"\]/, "PAN preparation must use the current Form 93 route, not the retired generic New option");
 assert.match(server, /form\.id === "pan-card-application"[\s\S]*?panChoiceFields/, "Existing PAN records must receive the new application-choice fields during migration");
 assert.match(android, /pan_application_type:\["pan_application_type","application_type","pan_type"\]/, "Android must map the PAN application-type selector");
 assert.match(android, /applicant_category:\["applicant_category","applicant_type","pan_applicant_category"\]/, "Android must map the individual applicant-category selector");
 assert.match(android, /is_indian_citizen:\["is_indian_citizen","citizen_of_india","whether_citizen_of_india","indian_citizen"\]/, "Android must map the official citizenship selector");
 assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields excluded from Autofill");
 assert.match(androidService, /hasPanNumberClue/, "Android system Autofill must also exclude PAN-number fields");
-assert.ok(server.includes('portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"'), "PAN must open the official online application form, not the information landing page");
+assert.ok(server.includes('portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index"'), "PAN must open the official current Form 93 services page, not the legacy registration form");
+assert.match(server, /approvedRedirectDomains: \["tinpan\.proteantech\.in", "onlineservices\.proteantech\.in"\]/, "PAN must allow only the official Protean landing and application hosts");
+assert.match(server, /Proof of Date of Birth \(Aadhaar alone is not accepted as DOB proof/, "PAN checklist must explain the current Form 93 DOB proof requirement");
+assert.match(server, /key: "parent_name_to_print"/, "PAN preparation must include the Form 93 parent-name selection");
+assert.match(server, /key: "source_of_income"/, "PAN preparation must include the Form 93 source-of-income step");
+assert.match(server, /key: "ao_code"/, "PAN preparation must include the Form 93 AO code step");
 assert.ok(["first_name", "middle_name", "last_name", "is_indian_citizen"].every(key => server.includes('key: "' + key + '"')), "PAN review schema must match the official first/middle/last name and citizenship fields");
-assert.ok(server.includes('form.id === "pan-card-application" || !clean(old.portalEntryUrl)'), "Existing PAN form records must receive the corrected official application route");
+assert.match(server, /refreshSystemPanRoute[\s\S]*?migration\.portalEntryUrl = form\.portalEntryUrl/, "Existing untouched PAN seed records must migrate to the official Form 93 services page");
+assert.match(server, /migration\.portalVerification = null/, "Changing an official route must invalidate old device test evidence");
 
 // Income Certificate's required issuing-level selector must be rendered on the
 // single review/edit screen, even when an older server record lacks the field.
@@ -58,7 +64,7 @@ assert.match(android, /fillButton\.isEnabled = pageReady && !isServiceDescriptio
 assert.match(android, /Tap Apply \/ Apply Online/, "Android must explain how to reach the application form");
 assert.match(android, /ACTION_REQUEST_SET_AUTOFILL_SERVICE/, "Android must offer a system Autofill service setup action");
 assert.ok(android.includes('setPackage("com.android.chrome")'), "Android must provide an explicit Chrome handoff for embedded portal fields");
-assert.match(android, /new\/individual PAN application option/, "PAN landing pages must explain that the actual application form must be opened first");
+assert.match(android, /official Form 93 application for an Indian citizen/, "PAN landing pages must direct users to current Form 93");
 assert.match(mainActivity, /connectTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
 assert.match(mainActivity, /readTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
 assert.match(android, /Some embedded fields are outside WebView access/, "Cross-origin embedded form limitations must have a usable fallback");
@@ -167,8 +173,8 @@ assert.match(server, /fields: \[\.\.\.sharedFields,[\s\S]*?\.\.\.incomeSpecificF
 const sharedBlock = server.match(/const sharedFields = \[([\s\S]*?)\n  \];/);
 assert.ok(sharedBlock, "Shared Bihar applicant schema must exist");
 assert.doesNotMatch(sharedBlock[1], /occupation|annual_family_income|income_source|income_govt_service|income_agriculture|income_business/, "Shared schema must not contain income-only fields");
-assert.match(server, /systemSeed: "bihar-rtps-v12"/, "New Bihar seed records must use the corrected schema version");
-assert.match(server, /migration\.systemSeed = "bihar-rtps-v12"/, "Existing Bihar seed records must migrate to the corrected schema");
+assert.match(server, /systemSeed: "bihar-rtps-v13"/, "New Bihar seed records must use the corrected schema version");
+assert.match(server, /migration\.systemSeed = "bihar-rtps-v13"/, "Existing Bihar seed records must migrate to the corrected schema");
 assert.match(server, /form\.id === "bihar-income-certificate"[\s\S]*?old\.updatedBy === "system"[\s\S]*?migration\.portalEntryUrl = form\.portalEntryUrl/, "Untouched existing Bihar Income Certificate seed records must receive the corrected official service route");
 assert.match(server, /portalEntryUrl: "https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013/, "Income Certificate RO route must use official service ID 4640013");
 assert.doesNotMatch(server, /serviceId=4630012/, "Residence Certificate service ID must never be used for the Income Certificate seed");
