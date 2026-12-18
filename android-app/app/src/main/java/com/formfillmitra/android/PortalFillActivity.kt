@@ -223,6 +223,9 @@ class PortalFillActivity : Activity() {
                 ward:["ward","ward_number","ward_no","वार्ड_संख्या"],
                 pincode:["pincode","pin_code","postal_code","पिन_कोड"],
                 gender:["gender","sex","लिंग"], category:["category","caste_category","श्रेणी"],
+                pan_application_type:["pan_application_type","application_type","pan_type"],
+                applicant_category:["applicant_category","applicant_type","pan_applicant_category"],
+                is_indian_citizen:["is_indian_citizen","citizen_of_india","whether_citizen_of_india","indian_citizen"],
                 address:["address","full_address","permanent_address","present_address","पता"],
                 occupation:["occupation","profession","पेशा"],
                 annual_family_income:["annual_family_income","annualfamilyincome","family_income","total_annual_income","total_income","कुल_आय"],
@@ -277,7 +280,8 @@ class PortalFillActivity : Activity() {
                 const hasNameClue = /(^|_)(name|first_name|middle_name|last_name|full_name)(_|$)/.test(clues);
                 const hasAadhaarNumberClue = /(^|_)(aadhaar|aadhar)_(number|no|id)(_|$)|(^|_)(uid|uidai)_(number|no|id)(_|$)/.test(clues);
                 const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
-                if (hasAadhaarNumberClue || aadhaarOnlyClue || /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
+                const hasPanNumberClue = /(^|_)(pan)_(number|no|id)(_|$)/.test(clues);
+                if (hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue || /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
                 const candidates = [el.name,el.id,el.placeholder,el.getAttribute("aria-label"),label].map(norm).filter(Boolean);
                 for (const key of Object.keys(data)) {
                   if (candidates.some(candidate => matchesField(candidate, key)) && data[key] != null && String(data[key]).trim()) return data[key];
