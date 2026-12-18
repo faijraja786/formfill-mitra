@@ -447,28 +447,35 @@ async function seedBiharRtpsForms() {
       id: "pan-card-application",
       name: "PAN Card / e-PAN Application Preparation",
       category: "Central Government",
-      description: "Prepare common applicant details and a document checklist for PAN services. Verify the correct new PAN, correction or e-PAN process and current fee on the official Income Tax portal before continuing.",
-      officialLink: "https://www.incometax.gov.in/iec/foportal/",
-      portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html",
-      approvedRedirectDomains: ["onlineservices.proteantech.in"],
+      description: "Preparation checklist for a new Indian-citizen PAN application under Form 93 (effective 1 April 2026). This is not a complete reproduction of Form 93. Confirm whether a PAN has already been allotted before applying; existing PAN holders must use the official PAN CR correction/reprint route instead of applying for another PAN. Complete every mandatory section on the official Protean portal.",
+      officialLink: "https://tinpan.proteantech.in/services/pan/pan-index",
+      portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index",
+      approvedRedirectDomains: ["tinpan.proteantech.in", "onlineservices.proteantech.in"],
+      portalSupport: "needs_testing",
+      compatibilityNotes: "The official Form 93 route and its current interactive application flow have not been tested on Android or Desktop. Guided preparation only; continue manually on the official Protean site. CAPTCHA, OTP, e-KYC, payment, e-sign and final submission remain manual.",
       documents: [
-        { key: "identity_proof", label: "Identity Proof", required: false },
-        { key: "address_proof", label: "Address Proof", required: false },
-        { key: "dob_proof", label: "Date of Birth Proof", required: false },
-        { key: "photograph", label: "Photograph (if required by selected route)", required: false }
+        { key: "identity_proof", label: "Proof of Identity (choose from the current official Form 93 accepted list)", required: true },
+        { key: "address_proof", label: "Proof of Address (choose from the current official Form 93 accepted list)", required: true },
+        { key: "dob_proof", label: "Proof of Date of Birth (Aadhaar alone is not accepted as DOB proof under the current Form 93 list)", required: true },
+        { key: "photograph", label: "Photograph / signature (only if required by the selected official submission mode)", required: false }
       ],
       fields: [
-        { key: "pan_application_type", label: "PAN Application Type", type: "select", required: true, options: ["New"] },
+        { key: "pan_application_type", label: "PAN Application Form", type: "select", required: true, options: ["Form 93 — Individual (Citizen of India)"] },
         { key: "applicant_category", label: "Applicant Category", type: "select", required: true, options: ["Individual"] },
-        { key: "first_name", label: "First Name (as per official proof)", type: "text", required: true },
+        { key: "first_name", label: "First Name (as per Aadhaar / official instructions)", type: "text", required: true },
         { key: "middle_name", label: "Middle Name (if applicable)", type: "text", required: false },
-        { key: "last_name", label: "Last Name / Surname (as per official proof)", type: "text", required: true },
-        { key: "dob", label: "Date of Birth", type: "date", required: true },
+        { key: "last_name", label: "Last Name / Surname (as per Aadhaar / official instructions)", type: "text", required: true },
+        { key: "dob", label: "Date of Birth (must match accepted DOB proof)", type: "date", required: true },
         { key: "email", label: "Email Address", type: "email", required: true },
         { key: "mobile", label: "Mobile Number", type: "tel", required: true },
-        { key: "is_indian_citizen", label: "Whether Citizen of India", type: "select", required: true, options: ["Yes", "No"] },
-        { key: "father_name", label: "Father / Parent Name (if requested in the next official step)", type: "text", required: false },
-        { key: "address", label: "Communication Address (if requested in the next official step)", type: "textarea", required: false }
+        { key: "is_indian_citizen", label: "Whether Citizen of India", type: "select", required: true, options: ["Yes"] },
+        { key: "father_name", label: "Father's Name (as required by Form 93)", type: "text", required: true },
+        { key: "mother_name", label: "Mother's Name (as required by Form 93)", type: "text", required: true },
+        { key: "parent_name_to_print", label: "Parent Name to be Printed on PAN", type: "select", required: true, options: ["Father", "Mother"] },
+        { key: "source_of_income", label: "Source of Income (select the applicable option(s) on the official form)", type: "text", required: true },
+        { key: "ao_code", label: "AO Code (as confirmed from the official AO search)", type: "text", required: true },
+        { key: "passport_number", label: "Passport Number (if applicable to NRI / RNOR applicant)", type: "text", required: false },
+        { key: "country_tax_identification_number", label: "Tax Identification Number in Country of Residence (if applicable)", type: "text", required: false }
       ]
     },
     {
@@ -693,7 +700,7 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.", status: "published", version: 1,
-        systemSeed: "bihar-rtps-v12", createdBy: "system",
+        systemSeed: "bihar-rtps-v13", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -703,24 +710,42 @@ async function seedBiharRtpsForms() {
     const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
       old.createdBy === "system" || old.updatedBy === "system";
     const migration = {};
+    const refreshSystemPanRoute = form.id === "pan-card-application" && isSystemSeed && old.updatedBy === "system";
+    const refreshSystemIncomeRoute = form.id === "bihar-income-certificate" && isSystemSeed && old.updatedBy === "system";
     if (form.portalEntryUrl && (
-      form.id === "pan-card-application" ||
-      !clean(old.portalEntryUrl) ||
-      (form.id === "bihar-income-certificate" && old.updatedBy === "system" && isSystemSeed)
-    )) migration.portalEntryUrl = form.portalEntryUrl;
+      refreshSystemPanRoute || refreshSystemIncomeRoute || !clean(old.portalEntryUrl)
+    )) {
+      if (clean(old.portalEntryUrl) !== clean(form.portalEntryUrl)) {
+        migration.portalEntryUrl = form.portalEntryUrl;
+        migration.portalSupport = "needs_testing";
+        migration.portalSupportNote = form.compatibilityNotes || "The official application route changed. Complete a new device test before Autofill can be enabled.";
+        migration.portalScan = null;
+        migration.portalVerification = null;
+      }
+    }
+    if (refreshSystemPanRoute && clean(old.officialLink) !== clean(form.officialLink)) {
+      migration.officialLink = form.officialLink;
+      migration.portalSupport = "needs_testing";
+      migration.portalSupportNote = form.compatibilityNotes || "The official application route changed. Complete a new device test before Autofill can be enabled.";
+      migration.portalScan = null;
+      migration.portalVerification = null;
+    }
+    if (refreshSystemPanRoute && Array.isArray(form.approvedRedirectDomains)) {
+      migration.approvedRedirectDomains = form.approvedRedirectDomains;
+    }
     if (Array.isArray(form.approvedRedirectDomains) && form.approvedRedirectDomains.length &&
         (!Array.isArray(old.approvedRedirectDomains) || !old.approvedRedirectDomains.length)) {
       migration.approvedRedirectDomains = form.approvedRedirectDomains;
     }
     if (form.portalRoutes && Object.keys(form.portalRoutes).length &&
-        ((form.id === "bihar-income-certificate" && old.updatedBy === "system" && isSystemSeed) ||
+        ((form.id === "bihar-income-certificate" && refreshSystemIncomeRoute) ||
          !old.portalRoutes || !Object.keys(old.portalRoutes).length)) migration.portalRoutes = form.portalRoutes;
     if (form.portalRouteField && !clean(old.portalRouteField)) migration.portalRouteField = form.portalRouteField;
     if (isSystemSeed && !clean(old.portalSupport)) {
       migration.portalSupport = form.portalSupport || "needs_testing";
       migration.portalSupportNote = form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.";
     }
-    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v12") {
+    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v13") {
       // Untouched system templates can be refreshed from the corrected source.
       // Admin-customized templates keep their custom fields; only known seed defects
       // (duplicate keys and misplaced default income fields) are repaired.
@@ -753,17 +778,20 @@ async function seedBiharRtpsForms() {
           if (levelField) fields.push(levelField);
         }
         if (form.id === "pan-card-application") {
-          const panChoiceFields = (form.fields || []).filter(field =>
-            ["pan_application_type", "applicant_category"].includes(clean(field.key))
+          const panFields = (form.fields || []).filter(field =>
+            ["pan_application_type", "applicant_category", "first_name", "middle_name", "last_name",
+             "dob", "email", "mobile", "is_indian_citizen", "father_name", "mother_name",
+             "parent_name_to_print", "source_of_income", "ao_code", "passport_number",
+             "country_tax_identification_number"].includes(clean(field.key))
           );
-          for (const field of panChoiceFields.reverse()) {
+          for (const field of panFields.reverse()) {
             if (!fields.some(existingField => clean(existingField.key) === clean(field.key))) fields.unshift(field);
           }
         }
         migration.fields = fields;
       }
       if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
-      migration.systemSeed = "bihar-rtps-v12";
+      migration.systemSeed = "bihar-rtps-v13";
       migration.updatedAt = now();
       if (old.updatedBy === "system") migration.updatedBy = "system";
     }
@@ -1059,6 +1087,7 @@ app.post("/api/admin/forms/scan-url", portalScanLimiter, requireUser, requirePro
       await ref.update({
         portalScan: scan, portalEntryUrl: url,
         portalSupport: "needs_testing", portalSupportNote: "",
+        portalVerification: null,
         status: "draft", updatedAt: timestamp, updatedBy: req.user.uid,
         version: Number(snap.data().version || 1) + 1
       });
@@ -1070,8 +1099,8 @@ app.post("/api/admin/forms/scan-url", portalScanLimiter, requireUser, requirePro
         portalSupportNote: "", status: "draft", version: 1,
         createdAt: timestamp, updatedAt: timestamp, createdBy: req.user.uid, updatedBy: req.user.uid
       });
-      invalidateFormsCache();
     }
+    invalidateFormsCache();
     await writeAudit(req.profile, "form.portal_scanned", "form", ref.id, {
       fieldCount: scan.fieldCount, formCount: scan.formCount, httpStatus: scan.httpStatus
     });
