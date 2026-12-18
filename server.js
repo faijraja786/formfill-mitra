@@ -736,7 +736,7 @@ async function seedBiharRtpsForms() {
       migration.approvedRedirectDomains = form.approvedRedirectDomains || [];
       // Form 93 replaced the previous new-PAN process from 1 April 2026.
       // No old scan or device test can verify this new official workflow.
-      migration.portalSupport = "needs_testing";
+      migration.portalSupport = form.portalSupport || "needs_testing";
       migration.portalSupportNote = form.compatibilityNotes || "The current Form 93 flow needs a fresh device test.";
       migration.portalScan = null;
       migration.portalVerification = null;
