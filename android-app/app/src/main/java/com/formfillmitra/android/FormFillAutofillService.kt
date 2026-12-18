@@ -174,7 +174,8 @@ class FormFillAutofillService : AutofillService() {
             "uid_number", "uidai_number"
         ).any { hasTokenPhrase(clues, it) }
         val aadhaarOnlyClue = (hasTokenPhrase(clues, "aadhaar") || hasTokenPhrase(clues, "aadhar")) && !hasNameClue
-        return hasAadhaarNumberClue || aadhaarOnlyClue ||
+        val hasPanNumberClue = listOf("pan_number", "pan_no", "pan_id").any { hasTokenPhrase(clues, it) }
+        return hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue ||
             listOf("password", "one_time_code", "otp", "captcha",
                 "ekyc", "e_kyc", "credit_card_number", "cc_number", "cvv")
                 .any { hasTokenPhrase(clues, it) }
