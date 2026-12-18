@@ -9,6 +9,10 @@ async function tryAutofill(tabId, url) {
       if (pending) await chrome.storage.local.remove("ffmPendingAutofill");
       return;
     }
+    // Never auto-inject on manual-only or unverified forms. Popup consent is
+    // the only allowed exception for a deliberately unverified test attempt.
+    if (pending.portalSupport === "manual_only" ||
+        (pending.autofillVerifiedForDevice !== true && pending.allowUnverifiedAttempt !== true)) return;
     const target = new URL(pending.portalEntryUrl || pending.officialLink);
     // Automatic injection is limited to the exact origin explicitly selected
     // in Final Review and granted by the user. Other redirect domains require
