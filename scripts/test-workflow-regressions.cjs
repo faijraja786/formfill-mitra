@@ -13,6 +13,7 @@ const android = read("android-app/app/src/main/java/com/formfillmitra/android/Po
 const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
 const mainActivity = read("android-app/app/src/main/java/com/formfillmitra/android/MainActivity.kt");
 const extension = read("browser-extension/portal-autofill.js");
+const background = read("browser-extension/background.js");
 const professionalClients = read("professional-clients.js");
 const shell = read("app-shell.js");
 assert.match(shell, /\.ffm-menu-bars i\{[^}]*background:#fff\}/, "Hamburger bars must contrast against the black menu button");
@@ -43,6 +44,10 @@ assert.match(android, /is_indian_citizen:\["is_indian_citizen","citizen_of_india
 assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields excluded from Autofill");
 assert.match(android, /candidate === normalizedKey/, "Android field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(extension, /candidate === normalizedKey/, "Desktop field matching must be exact to avoid filling relatives' names into applicant fields");
+assert.match(background, /pending\.portalSupport === "manual_only"/, "Desktop background must never auto-inject for manual-only forms");
+assert.match(background, /pending\.autofillVerifiedForDevice !== true && pending\.allowUnverifiedAttempt !== true/, "Desktop background must require device verification or explicit test consent");
+assert.match(extension, /payload\.portalSupport === "manual_only"/, "Desktop filler must independently block manual-only forms");
+assert.match(extension, /payload\.autofillVerifiedForDevice !== true && payload\.allowUnverifiedAttempt !== true/, "Desktop filler must independently require verification or explicit test consent");
 assert.match(androidService, /hasPanNumberClue/, "Android system Autofill must also exclude PAN-number fields");
 assert.match(androidService, /hasRelativeNameClue/, "Android system Autofill must distinguish applicant names from relatives' names");
 assert.match(androidService, /if \(hasRelativeNameClue && isApplicantNameGroup\) continue/, "Android system Autofill must not copy applicant first/last names into relatives' fields");
