@@ -47,6 +47,7 @@ async function run() {
   const panel = new FakePanel();
   const payload = {
     version:1,createdAt:Date.now(),formName:"Test form",officialLink:"https://test.example/form",
+    portalSupport:"verified_extension",autofillVerifiedForDevice:true,allowUnverifiedAttempt:false,
     applicant:{fullName:"Asha Kumari",firstName:"Asha",lastName:"Kumari",fatherName:"Ramesh Kumar",motherName:"Sita Devi",mobileNumber:"9876543210",dob:"31/01/2000",category:"OBC",state:"Bihar",panNumber:"ABCDE1234F"},
     answers:{},
     fields:[{key:"guardianCustom",label:"Guardian Name",autofill:"fatherName",required:true},{key:"first_name",label:"First Name",required:true},{key:"last_name",label:"Last Name",required:true}]
@@ -74,6 +75,23 @@ async function run() {
   assert.ok(controls[0].events.includes("blur"),"filled controls should receive blur events");
   assert.match(panel.progress.textContent,/Verified: 10/,"all values should be re-read and verified");
   assert.match(panel.progress.textContent,/Unmatched required: 0/,"all required test fields should match");
-  console.log("PASS paced autofill mapping + Hindi labels + select + verification report");
+
+  // Defense-in-depth: a direct/accidental script injection must not fill an
+  // unverified portal unless the user explicitly consented to a test attempt.
+  const blockedPayload = {...payload,portalSupport:"needs_testing",autofillVerifiedForDevice:false,allowUnverifiedAttempt:false};
+  const blockedControl = new HTMLInputElement({name:"applicantName",label:"Name of Applicant",required:true});
+  const blockedAlerts = [];
+  const blockedContext = {
+    chrome:{storage:{local:{get:async()=>({ffmPendingAutofill:blockedPayload}),remove:async()=>{}}}},
+    document:{querySelectorAll:()=>[blockedControl],createElement:()=>new FakePanel(),body:{appendChild(){}}},
+    window:{},alert(message){blockedAlerts.push(message);},confirm(){return true;},
+    Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}},
+    HTMLInputElement,HTMLTextAreaElement,HTMLSelectElement,setTimeout,clearTimeout,console
+  };
+  vm.runInNewContext(fs.readFileSync("browser-extension/portal-autofill.js","utf8"),blockedContext);
+  await new Promise(resolve=>setTimeout(resolve,50));
+  assert.equal(blockedControl.value,"","unverified portal must not receive applicant data");
+  assert.match(blockedAlerts[0],/not verified/i,"unverified portal should explain why Autofill was blocked");
+  console.log("PASS exact field mapping + relative-name protection + verification gate");
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
