@@ -902,7 +902,7 @@ function loadPortal(){
 
     const isBiharIncome = selectedForm && selectedForm.id === "bihar-income-certificate";
     const guidance = isPAN
-        ? "For an individual PAN application, select the correct individual application option on the official Protean portal. Verify every value there; payment and final submission remain on the official provider website."
+        ? "For a new PAN for an Indian citizen, use Form 93 from the official Protean PAN services page. Existing PAN holders must use PAN CR for correction / reprint; do not apply for a second PAN. Form Fill Mitra has not verified the interactive Form 93 flow, so complete and check every field manually. Aadhaar alone is not accepted as date-of-birth proof under the current Form 93 document list."
         : isBiharIncome && !selectedRoute
         ? "Only the general ServicePlus portal is configured. A direct route for the selected Income Certificate level has not yet been verified and configured; do not assume the service is preselected."
         : "The official ServicePlus service-details page opens first. Tap Apply / Apply Online on that page; once the actual application form appears, use Form Fill Mitra Autofill. The service-details page itself has no applicant fields.";
