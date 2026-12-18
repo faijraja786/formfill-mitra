@@ -31,6 +31,11 @@ assert.match(server, /serviceId=4630012&directService=true&grievDefined=0&servic
 assert.match(server, /portalEntryUrl: "https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4630012&directService=true/, "Income Certificate verification must target the actual RO/Block application route, not the ServicePlus homepage");
 assert.match(server, /systemSeed: "bihar-rtps-v11"/, "The route correction must migrate existing seeded Income Certificate records");
 assert.ok(["pan_application_type","applicant_category"].every(key => server.includes('key: "' + key + '"')), "PAN preparation must capture the official application type and individual applicant category");
+assert.match(server, /form\.id === "pan-card-application"[\s\S]*?panChoiceFields/, "Existing PAN records must receive the new application-choice fields during migration");
+assert.match(android, /pan_application_type:\["pan_application_type","application_type","pan_type"\]/, "Android must map the PAN application-type selector");
+assert.match(android, /applicant_category:\["applicant_category","applicant_type","pan_applicant_category"\]/, "Android must map the individual applicant-category selector");
+assert.match(android, /is_indian_citizen:\["is_indian_citizen","citizen_of_india","whether_citizen_of_india","indian_citizen"\]/, "Android must map the official citizenship selector");
+assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields excluded from Autofill");
 assert.ok(server.includes('portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html"'), "PAN must open the official online application form, not the information landing page");
 assert.ok(["first_name", "middle_name", "last_name", "is_indian_citizen"].every(key => server.includes('key: "' + key + '"')), "PAN review schema must match the official first/middle/last name and citizenship fields");
 assert.ok(server.includes('form.id === "pan-card-application" || !clean(old.portalEntryUrl)'), "Existing PAN form records must receive the corrected official application route");
