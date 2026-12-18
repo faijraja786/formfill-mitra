@@ -747,6 +747,14 @@ async function seedBiharRtpsForms() {
           const levelField = (form.fields || []).find(field => field.key === "issuing_level");
           if (levelField) fields.push(levelField);
         }
+        if (form.id === "pan-card-application") {
+          const panChoiceFields = (form.fields || []).filter(field =>
+            ["pan_application_type", "applicant_category"].includes(clean(field.key))
+          );
+          for (const field of panChoiceFields.reverse()) {
+            if (!fields.some(existingField => clean(existingField.key) === clean(field.key))) fields.unshift(field);
+          }
+        }
         migration.fields = fields;
       }
       if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
