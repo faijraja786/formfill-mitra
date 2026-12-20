@@ -1436,7 +1436,8 @@ async function completeReview(){
                     answers: getJSON("formData", {}),
                     fields: Array.isArray(selectedForm && selectedForm.fields) ? selectedForm.fields : [],
                     reviewConfirmed: true,
-                    androidHandoffConsent: androidTrialConsent,\n                    allowUnverifiedAttempt: !androidVerified && !sandboxTest && canAttemptAndroidTrial
+                    androidHandoffConsent: androidTrialConsent,
+                    allowUnverifiedAttempt: !androidVerified && !sandboxTest && canAttemptAndroidTrial
                 };
                 const mobileHandoff = await apiRequest("/api/mobile-handoffs", {
                     method: "POST",
