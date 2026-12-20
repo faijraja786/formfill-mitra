@@ -42,7 +42,7 @@ async function run() {
     new HTMLSelectElement({name:"category",label:"Category",required:true,options:[{value:"",text:"Please Select"},{value:"GEN",text:"General"},{value:"OBC",text:"Other Backward Class"}]}),
     new HTMLSelectElement({name:"state",label:"State",required:true,options:[{value:"",text:"Please Select"},{value:"BR",text:"Bihar"},{value:"UP",text:"Uttar Pradesh"}]}),
     new HTMLInputElement({name:"panNumber",label:"PAN Number",required:false}),
-    new HTMLInputElement({name:"fatherFirstName",label:"Father's First Name",required:false})
+    new HTMLInputElement({name:"fatherFirstName",label:"Father's First Name",required:false}),
     new HTMLInputElement({name:"name",label:"Father's First Name",required:false})
   ];
   const panel = new FakePanel();
