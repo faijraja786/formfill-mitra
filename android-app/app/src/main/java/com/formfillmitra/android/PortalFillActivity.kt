@@ -177,7 +177,7 @@ class PortalFillActivity : Activity() {
         val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return false
         if (uri.scheme != "https" || uri.host.isNullOrBlank() || !uri.userInfo.isNullOrBlank()) return false
         val host = uri.host!!.lowercase().trimEnd('.')
-        return allowedDomains.any { host == it || host.endsWith(".$it") }
+        return allowedDomains.any { host == it }
     }
 
     private fun canonicalPortalUrl(raw: String): String? {
