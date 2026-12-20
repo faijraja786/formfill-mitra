@@ -98,13 +98,22 @@
     twelfth_passing_year: ["twelfthpassingyear", "12thpassingyear", "intermediate_year"],
     twelfth_percentage: ["twelfthpercentage", "12thpercentage", "intermediate_percentage"]
   };
+  const relativeNameTokens = ["father", "mother", "guardian", "husband", "spouse", "parent",
+    "son", "daughter", "child", "nominee", "representative"];
   function resolveProfileValue(key, label, autofill) {
+    const candidates = [norm(key), norm(autofill), norm(label)].filter(Boolean);
+    const hasRelativeNameClue = candidates.some(candidate =>
+      relativeNameTokens.some(token => candidate.split("_").includes(token)));
+    const applicantNameKeys = new Set(["name", "full_name", "fullname", "first_name", "firstname",
+      "middle_name", "middlename", "last_name", "lastname", "surname", "given_name", "family_name"]);
     for (const candidate of [key, autofill, label]) {
+      const normalized = norm(candidate);
+      if (hasRelativeNameClue && applicantNameKeys.has(normalized)) continue;
       const direct = lookupData(candidate);
       if (direct != null && String(direct).trim()) return direct;
     }
-    const candidates = [norm(key), norm(autofill), norm(label)].filter(Boolean);
     for (const [group, aliases] of Object.entries(aliasGroups)) {
+      if (hasRelativeNameClue && ["full_name", "first_name", "middle_name", "last_name"].includes(group)) continue;
       const normalizedAliases = aliases.map(norm);
       if (candidates.some(candidate => normalizedAliases.includes(candidate) || candidate === norm(group))) {
         for (const alias of [group, ...aliases]) {
