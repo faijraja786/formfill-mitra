@@ -187,7 +187,9 @@ assert.notEqual(
   normalizePortalTestUrl("https://example.gov.in/form?choice=second&choice=first"),
   "Repeated query parameter order must remain significant"
 );
-assert.match(server, /!isVerifiedPortalUrlForDevice\(formSnapshot\.data\(\) \|\| \{\}, "android", payload\.portalEntryUrl\) && !isAutofillSandboxForm\(formSnapshot\.data\(\) \|\| \{\}\)/, "One-time token exchange must recheck the exact Android route or the fixed sandbox fixture");
+assert.match(server, /const verifiedAndroidRoute = isVerifiedPortalUrlForDevice\(exchangeForm, "android", payload\.portalEntryUrl\)/, "One-time token exchange must recheck the exact Android route");
+assert.match(server, /const consentedUnverifiedAndroidTrial = payload\.allowUnverifiedAttempt === true && payload\.androidHandoffConsent === true/, "One-time token exchange must revalidate explicit unverified-trial consent");
+assert.match(server, /!verifiedAndroidRoute && !consentedUnverifiedAndroidTrial && !isAutofillSandboxForm\(exchangeForm\)/, "One-time token exchange must reject unverified routes without explicit consent");
 assert.match(catalog, /No published forms are currently available/);
 assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"\)/, "All published forms, including manual-only forms, must be listed");
 assert.match(catalog, /Start guided application/, "Manual-only forms must have a guided preparation path");
