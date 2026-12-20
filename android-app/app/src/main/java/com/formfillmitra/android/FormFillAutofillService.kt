@@ -151,7 +151,7 @@ class FormFillAutofillService : AutofillService() {
     }
 
     private fun isTrustedDomain(domain: String, allowed: Set<String>): Boolean =
-        allowed.any { domain == it || domain.endsWith(".$it") }
+        allowed.any { domain == it }
 
     private fun isSensitiveNode(node: AssistStructure.ViewNode): Boolean {
         val variation = node.inputType and InputType.TYPE_MASK_VARIATION
