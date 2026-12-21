@@ -323,7 +323,7 @@ class MainActivity : Activity() {
         val domains = payload.optJSONArray("allowedDomains") ?: return false
         return (0 until domains.length()).any { index ->
             val allowed = domains.optString(index).lowercase().trim().trimEnd('.')
-            allowed.isNotBlank() && (host == allowed || host.endsWith(".$allowed"))
+            allowed.isNotBlank() && host == allowed
         }
     }
 
