@@ -59,6 +59,7 @@ assert.match(extension, /current\.toString\(\) !== intended\.toString\(\)/, "Des
 assert.match(android, /return allowedDomains\.any \{ host == it \}/, "Android WebView must trust only exact administrator-approved hosts");
 assert.match(androidService, /allowed\.any \{ domain == it \}/, "Android Autofill service must trust only exact administrator-approved hosts");
 assert.match(mainActivity, /allowed\.isNotBlank\(\) && host == allowed/, "Android handoff must trust only exact administrator-approved hosts");
+assert.ok(!mainActivity.includes('host.endsWith(".$allowed")'), "Android handoff must not accept unapproved subdomains");
 assert.match(android, /private fun isVerifiedRoute\(raw: String\)/, "Android must compare every page against the exact verified route");
 assert.match(android, /isVerifiedRoute\(webView\.url\.orEmpty\(\)\)/, "Android fill action must re-check the exact current route");
 assert.match(extension, /payload\.portalSupport === "manual_only"/, "Desktop filler must independently block manual-only forms");
