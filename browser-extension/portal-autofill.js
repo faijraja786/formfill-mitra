@@ -202,7 +202,7 @@
     const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
     const hasPanNumberClue = /(^|_)(pan)_(number|no|id)(_|$)/.test(clues);
     return hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue ||
-      /(^|_)(captcha|otp|one_time_code|security_code|password|passcode|ekyc|e_kyc|cvv|credit_card|card_number|transaction_pin)(_|$)/.test(clues) ||
+      /(^|_)(captcha|otp|one_time_code|security_code|password|passcode|ekyc|e_kyc|cvv|credit_card|debit_card|card_number|cardholder|transaction_pin|payment|bank_account|account_number|account_no|upi_id|ifsc|e_sign|esign|signature)(_|$)/.test(clues) ||
       el.type === "password" || el.type === "file" || el.type === "hidden" ||
       el.type === "submit" || el.type === "button" || el.type === "reset";
   }
