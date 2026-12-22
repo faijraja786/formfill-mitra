@@ -52,6 +52,17 @@ assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields e
 assert.match(android, /candidate === normalizedKey/, "Android field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(android, /relativeNameTokens = \["father","mother","guardian","husband","spouse","parent"/, "Android WebView must detect relative-name labels");
 assert.match(android, /hasRelativeNameClue && candidates\.some\(candidate => applicantNameKeys\.has\(candidate\)\)/, "Android WebView must block generic applicant-name attributes on relative-name fields");
+const relativeGuard = android.match(/const relativeNameTokens = \[[\\s\\S]*?if \(hasRelativeNameClue && candidates\\.some\\(candidate => applicantNameKeys\\.has\\(candidate\\)\\)\) return undefined;/);
+assert.ok(relativeGuard, "Android WebView relative-name guard must be extractable for behavior tests");
+const relativeGuardBody = relativeGuard[0].replace(
+  /if \(hasRelativeNameClue && candidates\.some\(candidate => applicantNameKeys\.has\(candidate\)\)\) return undefined;/,
+  "return hasRelativeNameClue && candidates.some(candidate => applicantNameKeys.has(candidate));"
+);
+const relativeGuardBlocks = new Function("clues", "candidates", relativeGuardBody);
+assert.equal(relativeGuardBlocks("father_s_first_name", ["first_name"]), true, "generic first_name must be blocked for a father's first-name field");
+assert.equal(relativeGuardBlocks("mother_s_given_name", ["given_name"]), true, "generic given_name must be blocked for a mother's name field");
+assert.equal(relativeGuardBlocks("applicant_first_name", ["first_name"]), false, "applicant first-name field must remain eligible");
+assert.equal(relativeGuardBlocks("father_name", ["father_name"]), false, "the correct father_name field must remain eligible");
 assert.match(extension, /candidate === normalizedKey/, "Desktop field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(background, /pending\.portalSupport === "manual_only"/, "Desktop background must never auto-inject for manual-only forms");
 assert.match(background, /pending\.autofillVerifiedForDevice !== true && pending\.allowUnverifiedAttempt !== true/, "Desktop background must require device verification or explicit test consent");
