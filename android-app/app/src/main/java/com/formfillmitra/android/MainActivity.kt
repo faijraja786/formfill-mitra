@@ -121,7 +121,12 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     val selectedFormName = payload.optString("formName", "selected service")
                         .ifBlank { "selected service" }.take(100)
-                    status.text = "Application for $selectedFormName received. Opening the portal inside Form Fill Mitra. The app automatically checks and fills supported empty fields after the actual application form loads. Review every field; unsupported fields must be completed manually."
+                    val unverifiedTrial = payload.optBoolean("allowUnverifiedAttempt", false)
+                    status.text = if (unverifiedTrial) {
+                        "Application for $selectedFormName received. This route is not verified. After the application page opens, tap “Try filling supported fields (unverified)” only if you choose to test it. Nothing is submitted; review every value."
+                    } else {
+                        "Application for $selectedFormName received. Opening the verified portal inside Form Fill Mitra. Supported empty fields are checked and filled after the exact application page loads. Review every value; unsupported fields must be completed manually."
+                    }
                     Toast.makeText(this, "Application ready. Opening the official portal.", Toast.LENGTH_LONG).show()
                     openExternalPortal(portal)
                     updateAutofillSetupStatus()
@@ -312,7 +317,10 @@ class MainActivity : Activity() {
         return try {
             val payload = JSONObject(raw)
             "Ready: " + payload.optString("formName", "Application") +
-                "\nTemporary handoff expires in 3 hours. Open the portal inside this app; supported fields are checked and filled automatically."
+                (if (payload.optBoolean("allowUnverifiedAttempt", false))
+                    "\\nTemporary handoff expires in 3 hours. The route is unverified; tap the manual test button after the application page loads."
+                 else
+                    "\\nTemporary handoff expires in 3 hours. Open the exact verified route inside this app; supported empty fields are checked and filled.")
         } catch (_: Exception) {
             "Saved application data could not be read. Clear it and prepare the application again."
         }
