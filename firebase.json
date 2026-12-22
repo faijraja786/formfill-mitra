@@ -12,7 +12,12 @@
       "package-lock.json",
       "README.md",
       "*.log",
-      "**/*.log"
+      "**/*.log",
+      "android-app/**",
+      "browser-extension/**",
+      "scripts/**",
+      "BACKEND_SETUP.md",
+      "storage.rules"
     ],
     "headers": [
       {

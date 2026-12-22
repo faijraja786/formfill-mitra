@@ -60,6 +60,37 @@ const now = () => new Date().toISOString();
 const clean = value => String(value == null ? "" : value).trim();
 const fail = (res, status, message) => res.status(status).json({ error: message });
 
+// Verification is bound to the exact application URL, not merely its host.
+// Query parameter order and URL fragments do not change the requested page.
+function normalizePortalVerificationUrl(value) {
+  const parsed = new URL(clean(value));
+  if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+    throw new Error("Only credential-free HTTPS portal URLs can be verified.");
+  }
+  parsed.hostname = parsed.hostname.toLowerCase();
+  parsed.hash = "";
+  // URLSearchParams.sort() is stable: repeated values keep their original order.
+  parsed.searchParams.sort();
+  return parsed.toString();
+}
+function portalVerificationHash(value) {
+  return crypto.createHash("sha256").update(normalizePortalVerificationUrl(value)).digest("hex");
+}
+
+// Accept existing scan records made by the previous exact-URL hash format.
+// This preserves already-tested forms while all new scans use canonical hashes.
+function portalScanMatchesUrl(scan, targetUrl) {
+  if (!scan || scan.status !== "scanned") return false;
+  try {
+    const parsed = new URL(clean(targetUrl));
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
+    const legacyHash = crypto.createHash("sha256").update(parsed.toString()).digest("hex");
+    return scan.urlHash === portalVerificationHash(parsed.toString()) || scan.urlHash === legacyHash;
+  } catch (_) {
+    return false;
+  }
+}
+
 const safeDoc = snap => ({ id: snap.id, ...snap.data() });
 
 // Short-lived in-process catalogue cache avoids repeating Firestore reads on every page.
@@ -255,7 +286,7 @@ function scanHtmlFields(html) {
 
 async function scanPublicPortal(inputUrl) {
   let current = await validatePublicHttpsUrl(inputUrl);
-  const originalHash = crypto.createHash("sha256").update(current.toString()).digest("hex");
+  const originalHash = portalVerificationHash(current.toString());
   let response = null;
   for (let hop = 0; hop <= 4; hop++) {
     response = await fetch(current, {
@@ -325,12 +356,18 @@ function applicationAccess(req, appData) {
 async function seedBiharRtpsForms() {
   if (!db) return;
   const sharedFields = [
+    { key: "service_type", label: "Service Type", type: "select", required: true, options: ["General", "Tatkal"] },
     { key: "full_name", label: "Applicant Full Name (English, as per records)", type: "text", required: true, options: [] },
+    { key: "applicant_name_hindi", label: "Applicant Name (Hindi; verify the official portal conversion)", type: "text", required: true, options: [] },
+    { key: "salutation", label: "Salutation (choose the exact official option)", type: "text", required: true, options: [] },
     { key: "father_name", label: "Father Name", type: "text", required: true, options: [] },
-    { key: "mother_name", label: "Mother Name", type: "text", required: false, options: [] },
+    { key: "father_name_hindi", label: "Father Name (Hindi; verify the official portal conversion)", type: "text", required: true, options: [] },
+    { key: "mother_name", label: "Mother Name", type: "text", required: true, options: [] },
+    { key: "mother_name_hindi", label: "Mother Name (Hindi; verify the official portal conversion)", type: "text", required: true, options: [] },
     { key: "husband_name", label: "Husband Name (if applicable)", type: "text", required: false, options: [] },
+    { key: "husband_name_hindi", label: "Husband Name (Hindi, if applicable)", type: "text", required: false, options: [] },
     { key: "gender", label: "Gender", type: "select", required: true, options: ["Male", "Female", "Third Gender"] },
-    { key: "mobile", label: "Mobile Number", type: "tel", required: true, options: [] },
+    { key: "mobile", label: "Mobile Number", type: "tel", required: false, options: [] },
     { key: "email", label: "Email Address", type: "email", required: false, options: [] },
     { key: "state", label: "State", type: "text", required: true, options: [] },
     { key: "district", label: "District", type: "text", required: true, options: [] },
@@ -342,6 +379,7 @@ async function seedBiharRtpsForms() {
     { key: "post_office", label: "Post Office", type: "text", required: true, options: [] },
     { key: "police_station", label: "Police Station", type: "text", required: true, options: [] },
     { key: "pincode", label: "PIN Code", type: "text", required: false, options: [] },
+    { key: "residence_type", label: "Type of Residence", type: "select", required: true, options: ["Permanent", "Temporary"] },
   ];
   const incomeSpecificFields = [
     { key: "occupation", label: "Profession / Occupation", type: "text", required: true, options: [] },
@@ -360,15 +398,19 @@ async function seedBiharRtpsForms() {
       category: "Bihar RTPS",
       description: "Guided preparation for the Bihar Income Certificate service. Select the correct issuing level and verify current requirements on the official ServicePlus portal before applying.",
       officialLink: "https://serviceonline.bihar.gov.in/",
+      // Bind verification to the exact RO / Block / Anchal application route.
+      portalEntryUrl: "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
+      approvedRedirectDomains: ["serviceonline.bihar.gov.in"],
       portalRoutes: {
-        "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4630012&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
+        "RO / Block / Anchal Level": "https://serviceonline.bihar.gov.in/renderApplicationForm.do?serviceId=4640013&directService=true&grievDefined=0&serviceLinkRequired=No&userLoggedIn=N&source=CTZN",
         "Sub-Division Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8900006",
         "District Level": "https://serviceonline.bihar.gov.in/getServiceDesc.html?serviceId=8950005"
       },
       portalRouteField: "issuing_level",
       documents: [
-        { key: "identity_proof", label: "Applicant Identity Document (original; attestation not required)", required: false },
-        { key: "form_xvii_affidavit", label: "Form-XVII Self-Declaration / Affidavit", required: false },
+        { key: "identity_proof", label: "Applicant Identity Document (as listed by ServicePlus)", required: false },
+        { key: "photograph", label: "Self-attested Photograph of Applicant", required: true },
+        { key: "form_xvii_affidavit", label: "Form-XVII Self-Declaration / Affidavit (if applicable)", required: false },
         { key: "salary_pension_slip", label: "Salary / Pension Slip (if applicable)", required: false },
         { key: "income_tax_return", label: "Income Tax Return (if applicable)", required: false },
         { key: "completed_application", label: "Completed Application Form with Enclosures (prepare on official portal)", required: false },
@@ -414,26 +456,35 @@ async function seedBiharRtpsForms() {
       id: "pan-card-application",
       name: "PAN Card / e-PAN Application Preparation",
       category: "Central Government",
-      description: "Prepare common applicant details and a document checklist for PAN services. Verify the correct new PAN, correction or e-PAN process and current fee on the official Income Tax portal before continuing.",
-      officialLink: "https://www.incometax.gov.in/iec/foportal/",
-      portalEntryUrl: "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html",
-      approvedRedirectDomains: ["onlineservices.proteantech.in"],
+      description: "Preparation checklist for a new Indian-citizen PAN application under Form 93 (effective 1 April 2026). This is not a complete reproduction of Form 93. Confirm whether a PAN has already been allotted before applying; existing PAN holders must use the official PAN CR correction/reprint route instead of applying for another PAN. Complete every mandatory section on the official Protean portal.",
+      officialLink: "https://tinpan.proteantech.in/services/pan/pan-index",
+      portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index",
+      approvedRedirectDomains: ["tinpan.proteantech.in", "onlineservices.proteantech.in"],
+      portalSupport: "manual_only",
+      compatibilityNotes: "The current Form 93 landing page is not the interactive application form. The exact Form 93 application URL and device-specific field flow are not verified. Guided preparation only; continue manually on the official Protean site. CAPTCHA, OTP, e-KYC, payment, e-sign and final submission remain manual.",
       documents: [
-        { key: "identity_proof", label: "Identity Proof", required: false },
-        { key: "address_proof", label: "Address Proof", required: false },
-        { key: "dob_proof", label: "Date of Birth Proof", required: false },
-        { key: "photograph", label: "Photograph (if required by selected route)", required: false }
+        { key: "identity_proof", label: "Proof of Identity (choose from the current official Form 93 accepted list)", required: true },
+        { key: "address_proof", label: "Proof of Address (choose from the current official Form 93 accepted list)", required: true },
+        { key: "dob_proof", label: "Proof of Date of Birth (Aadhaar alone is not accepted as DOB proof under the current Form 93 list)", required: true },
+        { key: "photograph", label: "Photograph / signature (only if required by the selected official submission mode)", required: false }
       ],
       fields: [
-        { key: "first_name", label: "First Name (as per official proof)", type: "text", required: true },
+        { key: "pan_application_type", label: "PAN Application Form", type: "select", required: true, options: ["Form 93 — Individual (Citizen of India)"] },
+        { key: "applicant_category", label: "Applicant Category", type: "select", required: true, options: ["Individual"] },
+        { key: "first_name", label: "First Name (as per Aadhaar / official instructions)", type: "text", required: true },
         { key: "middle_name", label: "Middle Name (if applicable)", type: "text", required: false },
-        { key: "last_name", label: "Last Name / Surname (as per official proof)", type: "text", required: true },
-        { key: "dob", label: "Date of Birth", type: "date", required: true },
+        { key: "last_name", label: "Last Name / Surname (as per Aadhaar / official instructions)", type: "text", required: true },
+        { key: "dob", label: "Date of Birth (must match accepted DOB proof)", type: "date", required: true },
         { key: "email", label: "Email Address", type: "email", required: true },
         { key: "mobile", label: "Mobile Number", type: "tel", required: true },
-        { key: "is_indian_citizen", label: "Whether Citizen of India", type: "select", required: true, options: ["Yes", "No"] },
-        { key: "father_name", label: "Father / Parent Name (if requested in the next official step)", type: "text", required: false },
-        { key: "address", label: "Communication Address (if requested in the next official step)", type: "textarea", required: false }
+        { key: "is_indian_citizen", label: "Whether Citizen of India", type: "select", required: true, options: ["Yes"] },
+        { key: "father_name", label: "Father's Name (as required by Form 93)", type: "text", required: true },
+        { key: "mother_name", label: "Mother's Name (as required by Form 93)", type: "text", required: true },
+        { key: "parent_name_to_print", label: "Parent Name to be Printed on PAN", type: "select", required: true, options: ["Father", "Mother"] },
+        { key: "source_of_income", label: "Source of Income (select the applicable option(s) on the official form)", type: "text", required: true },
+        { key: "ao_code", label: "AO Code (as confirmed from the official AO search)", type: "text", required: true },
+        { key: "passport_number", label: "Passport Number (if applicable to NRI / RNOR applicant)", type: "text", required: false },
+        { key: "country_tax_identification_number", label: "Tax Identification Number in Country of Residence (if applicable)", type: "text", required: false }
       ]
     },
     {
@@ -658,7 +709,7 @@ async function seedBiharRtpsForms() {
     if (!existing.exists) {
       await ref.create({
         ...form, documents: form.documents || [], portalSupport: form.portalSupport || "needs_testing", portalSupportNote: form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.", status: "published", version: 1,
-        systemSeed: "bihar-rtps-v10", createdBy: "system",
+        systemSeed: "bihar-rtps-v14", createdBy: "system",
         updatedBy: "system", createdAt: now(), updatedAt: now()
       });
       continue;
@@ -668,19 +719,48 @@ async function seedBiharRtpsForms() {
     const isSystemSeed = String(old.systemSeed || "").startsWith("bihar-rtps-") ||
       old.createdBy === "system" || old.updatedBy === "system";
     const migration = {};
-    if (form.portalEntryUrl && (form.id === "pan-card-application" || !clean(old.portalEntryUrl))) migration.portalEntryUrl = form.portalEntryUrl;
+    const refreshSystemPanRoute = form.id === "pan-card-application" && isSystemSeed;
+    const refreshSystemIncomeRoute = form.id === "bihar-income-certificate" && isSystemSeed && old.updatedBy === "system";
+    if (form.portalEntryUrl && (
+      refreshSystemPanRoute || refreshSystemIncomeRoute || !clean(old.portalEntryUrl)
+    )) {
+      if (clean(old.portalEntryUrl) !== clean(form.portalEntryUrl)) {
+        migration.portalEntryUrl = form.portalEntryUrl;
+        migration.portalSupport = "needs_testing";
+        migration.portalSupportNote = form.compatibilityNotes || "The official application route changed. Complete a new device test before Autofill can be enabled.";
+        migration.portalScan = null;
+        migration.portalVerification = null;
+      }
+    }
+    if (refreshSystemIncomeRoute && Array.isArray(form.approvedRedirectDomains)) {
+      migration.approvedRedirectDomains = form.approvedRedirectDomains;
+    }
+    if (refreshSystemPanRoute) {
+      if (clean(old.officialLink) !== clean(form.officialLink)) migration.officialLink = form.officialLink;
+      migration.approvedRedirectDomains = form.approvedRedirectDomains || [];
+      // Form 93 replaced the previous new-PAN process from 1 April 2026.
+      // No old scan or device test can verify this new official workflow.
+      migration.portalSupport = form.portalSupport || "needs_testing";
+      migration.portalSupportNote = form.compatibilityNotes || "The current Form 93 flow needs a fresh device test.";
+      migration.portalScan = null;
+      migration.portalVerification = null;
+    }
+    if (refreshSystemPanRoute && Array.isArray(form.approvedRedirectDomains)) {
+      migration.approvedRedirectDomains = form.approvedRedirectDomains;
+    }
     if (Array.isArray(form.approvedRedirectDomains) && form.approvedRedirectDomains.length &&
         (!Array.isArray(old.approvedRedirectDomains) || !old.approvedRedirectDomains.length)) {
       migration.approvedRedirectDomains = form.approvedRedirectDomains;
     }
     if (form.portalRoutes && Object.keys(form.portalRoutes).length &&
-        (form.id === "bihar-income-certificate" || !old.portalRoutes || !Object.keys(old.portalRoutes).length)) migration.portalRoutes = form.portalRoutes;
+        ((form.id === "bihar-income-certificate" && refreshSystemIncomeRoute) ||
+         !old.portalRoutes || !Object.keys(old.portalRoutes).length)) migration.portalRoutes = form.portalRoutes;
     if (form.portalRouteField && !clean(old.portalRouteField)) migration.portalRouteField = form.portalRouteField;
     if (isSystemSeed && !clean(old.portalSupport)) {
       migration.portalSupport = form.portalSupport || "needs_testing";
       migration.portalSupportNote = form.compatibilityNotes || "No real device Autofill test has been recorded. Manual portal continuation is available.";
     }
-    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v10") {
+    if (isSystemSeed && old.systemSeed !== "bihar-rtps-v14") {
       // Untouched system templates can be refreshed from the corrected source.
       // Admin-customized templates keep their custom fields; only known seed defects
       // (duplicate keys and misplaced default income fields) are repaired.
@@ -708,14 +788,32 @@ async function seedBiharRtpsForms() {
           if (key) byKey.set(key, field);
         }
         fields = [...byKey.values()];
-        if (form.id === "bihar-income-certificate" && !fields.some(field => field.key === "issuing_level")) {
-          const levelField = (form.fields || []).find(field => field.key === "issuing_level");
-          if (levelField) fields.push(levelField);
+        if (form.id === "bihar-income-certificate") {
+          const requiredIncomeKeys = new Set([
+            "issuing_level", "service_type", "applicant_name_hindi", "salutation",
+            "father_name_hindi", "mother_name_hindi", "husband_name_hindi", "residence_type"
+          ]);
+          const missingIncomeFields = (form.fields || []).filter(field =>
+            requiredIncomeKeys.has(clean(field.key)) &&
+            !fields.some(existingField => clean(existingField.key) === clean(field.key))
+          );
+          fields.push(...missingIncomeFields);
+        }
+        if (form.id === "pan-card-application") {
+          const panFields = (form.fields || []).filter(field =>
+            ["pan_application_type", "applicant_category", "first_name", "middle_name", "last_name",
+             "dob", "email", "mobile", "is_indian_citizen", "father_name", "mother_name",
+             "parent_name_to_print", "source_of_income", "ao_code", "passport_number",
+             "country_tax_identification_number"].includes(clean(field.key))
+          );
+          for (const field of panFields.reverse()) {
+            if (!fields.some(existingField => clean(existingField.key) === clean(field.key))) fields.unshift(field);
+          }
         }
         migration.fields = fields;
       }
       if (form.portalRouteField) migration.portalRouteField = form.portalRouteField;
-      migration.systemSeed = "bihar-rtps-v10";
+      migration.systemSeed = "bihar-rtps-v14";
       migration.updatedAt = now();
       if (old.updatedBy === "system") migration.updatedBy = "system";
     }
@@ -920,18 +1018,24 @@ app.patch("/api/me", requireUser, requireProfile, async (req, res) => {
 // Applicants only see forms with a recorded Autofill verification for their device.
 // Manual-only and untested forms remain available to administrators for maintenance,
 // but are intentionally excluded from every applicant catalogue.
+function isPanInfoLandingPage(form, rawUrl) {
+  if (clean(form && form.id) !== "pan-card-application") return false;
+  try {
+    const parsed = new URL(clean(rawUrl));
+    return parsed.hostname === "tinpan.proteantech.in" &&
+      parsed.pathname === "/services/pan/pan-index";
+  } catch (_) {
+    return false;
+  }
+}
+
 function isAutofillVerifiedForDevice(form, device) {
+  const targetUrl = clean(form && (form.portalEntryUrl || form.officialLink));
+  if (isPanInfoLandingPage(form, targetUrl)) return false;
   const support = clean(form && form.portalSupport).toLowerCase();
   const verification = form && form.portalVerification || {};
   const scan = form && form.portalScan || {};
-  const targetUrl = clean(form && (form.portalEntryUrl || form.officialLink));
-  let expectedHash = "";
-  try {
-    const parsed = new URL(targetUrl);
-    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
-    expectedHash = crypto.createHash("sha256").update(parsed.toString()).digest("hex");
-  } catch (_) { return false; }
-  if (scan.status !== "scanned" || scan.urlHash !== expectedHash ||
+  if (!portalScanMatchesUrl(scan, targetUrl) ||
       !Number.isInteger(Number(verification.testedFields)) ||
       Number(verification.testedFields) < 1) return false;
   const testedOn = clean(verification.device).toLowerCase();
@@ -946,6 +1050,23 @@ function isAutofillVerifiedForDevice(form, device) {
       ["android", "desktop", "both"].includes(testedOn);
   }
   return false;
+}
+
+function isVerifiedPortalUrlForDevice(form, device, requestedUrl) {
+  if (!isAutofillVerifiedForDevice(form, device)) return false;
+  try {
+    const configuredUrl = clean(form && (form.portalEntryUrl || form.officialLink));
+    const requested = new URL(clean(requestedUrl));
+    // The PAN services page is an information/choice landing page, not the
+    // actual Form 93 application route. It can never certify the later form.
+    if (clean(form && form.id) === "pan-card-application" &&
+        requested.hostname === "tinpan.proteantech.in" &&
+        requested.pathname === "/services/pan/pan-index") return false;
+    return Boolean(configuredUrl) &&
+      portalVerificationHash(requested.toString()) === portalVerificationHash(configuredUrl);
+  } catch (_) {
+    return false;
+  }
 }
 
 function isAutofillSandboxForm(form) {
@@ -1006,6 +1127,7 @@ app.post("/api/admin/forms/scan-url", portalScanLimiter, requireUser, requirePro
       await ref.update({
         portalScan: scan, portalEntryUrl: url,
         portalSupport: "needs_testing", portalSupportNote: "",
+        portalVerification: null,
         status: "draft", updatedAt: timestamp, updatedBy: req.user.uid,
         version: Number(snap.data().version || 1) + 1
       });
@@ -1017,8 +1139,8 @@ app.post("/api/admin/forms/scan-url", portalScanLimiter, requireUser, requirePro
         portalSupportNote: "", status: "draft", version: 1,
         createdAt: timestamp, updatedAt: timestamp, createdBy: req.user.uid, updatedBy: req.user.uid
       });
-      invalidateFormsCache();
     }
+    invalidateFormsCache();
     await writeAudit(req.profile, "form.portal_scanned", "form", ref.id, {
       fieldCount: scan.fieldCount, formCount: scan.formCount, httpStatus: scan.httpStatus
     });
@@ -1237,10 +1359,9 @@ app.post("/api/forms", requireUser, requireProfile, requireRole("admin"), async 
     const support = clean(body.portalSupport);
     const scan = body.portalScan;
     const targetUrl = clean(body.portalEntryUrl || body.officialLink);
-    const expectedHash = crypto.createHash("sha256").update(new URL(targetUrl).toString()).digest("hex");
     if (!["verified_extension", "verified_android", "verified_both"].includes(support) ||
         !clean(body.portalSupportNote) || !scan || scan.status !== "scanned" ||
-        scan.urlHash !== expectedHash ||
+        !portalScanMatchesUrl(scan, targetUrl) ||
         !body.portalVerification || !Number.isInteger(Number(body.portalVerification.testedFields)) ||
         Number(body.portalVerification.testedFields) < 1 ||
         !["desktop", "android", "both"].includes(clean(body.portalVerification.device))) {
@@ -1349,14 +1470,13 @@ app.patch("/api/forms/:id", requireUser, requireProfile, requireRole("admin"), a
   if (updates.status !== undefined && !["draft", "published", "archived"].includes(updates.status)) return fail(res, 400, "Invalid form status.");
   if (updates.status === "published" && clean({ ...existingFormData, ...updates }.portalSupport) !== "manual_only") {
     const nextData = { ...existingFormData, ...updates };
-    let expectedHash = "";
-    try { expectedHash = crypto.createHash("sha256").update(new URL(clean(nextData.portalEntryUrl || nextData.officialLink)).toString()).digest("hex"); } catch (_) {}
+    const targetUrl = clean(nextData.portalEntryUrl || nextData.officialLink);
     const verification = nextData.portalVerification || {};
     if (!/^https:\/\//i.test(clean(nextData.officialLink)) ||
         !["verified_extension", "verified_android", "verified_both"].includes(clean(nextData.portalSupport)) ||
         !clean(nextData.portalSupportNote) ||
         !nextData.portalScan || nextData.portalScan.status !== "scanned" ||
-        nextData.portalScan.urlHash !== expectedHash ||
+        !portalScanMatchesUrl(nextData.portalScan, targetUrl) ||
         !Number.isInteger(Number(verification.testedFields)) || Number(verification.testedFields) < 1 ||
         !["desktop", "android", "both"].includes(clean(verification.device))) {
       return fail(res, 400, "Before publishing, scan the exact application URL and record a successful dummy-data Autofill test for the selected device.");
@@ -2597,8 +2717,10 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
       return fail(res, 404, "This form is no longer published. Refresh Browse Forms and try again.");
     }
     const form = formSnapshot.data() || {};
-    if (!isAutofillVerifiedForDevice(form, "android") && !isAutofillSandboxForm(form)) {
-      return fail(res, 403, "Android Autofill is not verified for this form. It has been removed from the applicant catalogue.");
+    const verifiedAndroidRoute = isVerifiedPortalUrlForDevice(form, "android", payload.portalEntryUrl);
+    const consentedUnverifiedAndroidTrial = payload.allowUnverifiedAttempt === true && payload.androidHandoffConsent === true && clean(form.portalSupport).toLowerCase() !== "manual_only";
+    if (!verifiedAndroidRoute && !consentedUnverifiedAndroidTrial && !isAutofillSandboxForm(form)) {
+      return fail(res, 403, "Android Autofill is not verified for this exact route. Explicitly consent to a one-time trial on an approved HTTPS portal or complete a device test first.");
     }
     const trustedUrls = [
       form.officialLink, form.portalEntryUrl,
@@ -2614,6 +2736,13 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
     if (!trustedHosts.length) return fail(res, 400, "The published form has no valid HTTPS portal configured.");
     const requestedUrls = [payload.officialLink, payload.portalEntryUrl].filter(Boolean);
     if (requestedUrls.length !== 2) return fail(res, 400, "Both official and application portal links are required.");
+    try {
+      if (portalVerificationHash(payload.officialLink) !== portalVerificationHash(payload.portalEntryUrl)) {
+        return fail(res, 400, "The handoff links must identify the same exact application route.");
+      }
+    } catch (_) {
+      return fail(res, 400, "The application route must be a valid HTTPS URL.");
+    }
     for (const value of requestedUrls) {
       let parsed;
       try { parsed = new URL(clean(value)); } catch (_) { return fail(res, 400, "The official portal URL is invalid."); }
@@ -2673,9 +2802,12 @@ app.post("/api/mobile-handoffs/exchange", async (req, res) => {
     if (!payload) return fail(res, 410, "This handoff has expired or has already been used. Return to Final Review and try again.");
     const formId = clean(payload.formId);
     const formSnapshot = formId ? await db.collection("forms").doc(formId).get() : null;
-    if (!formSnapshot || !formSnapshot.exists || formSnapshot.data()?.status !== "published" ||
-        (!isAutofillVerifiedForDevice(formSnapshot.data() || {}, "android") && !isAutofillSandboxForm(formSnapshot.data() || {}))) {
-      return fail(res, 403, "Android Autofill verification for this form is no longer active. Return to Browse Forms.");
+    const exchangeForm = formSnapshot && formSnapshot.exists ? (formSnapshot.data() || {}) : {};
+    const verifiedAndroidRoute = isVerifiedPortalUrlForDevice(exchangeForm, "android", payload.portalEntryUrl);
+    const consentedUnverifiedAndroidTrial = payload.allowUnverifiedAttempt === true && payload.androidHandoffConsent === true && clean(exchangeForm.portalSupport).toLowerCase() !== "manual_only";
+    if (!formSnapshot || !formSnapshot.exists || exchangeForm.status !== "published" ||
+        (!verifiedAndroidRoute && !consentedUnverifiedAndroidTrial && !isAutofillSandboxForm(exchangeForm))) {
+      return fail(res, 403, "Android Autofill verification or explicit trial consent is no longer valid. Return to Browse Forms.");
     }
     return res.json({ payload });
   } catch (error) {

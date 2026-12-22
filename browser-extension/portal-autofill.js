@@ -2,6 +2,11 @@
   "use strict";
   if (window.__FFM_AUTOFILL_RUNNING__) return;
   window.__FFM_AUTOFILL_RUNNING__ = true;
+  if (window.location.protocol !== "https:") {
+    alert("Form Fill Mitra: Autofill is disabled on insecure HTTP pages. Open the official HTTPS portal.");
+    window.__FFM_AUTOFILL_RUNNING__ = false;
+    return;
+  }
 
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const { ffmPendingAutofill: payload } = await chrome.storage.local.get("ffmPendingAutofill");
@@ -16,17 +21,41 @@
     window.__FFM_AUTOFILL_RUNNING__ = false;
     return;
   }
+  // Defense in depth: even an accidental script injection cannot fill an
+  // unverified form without explicit one-time test consent.
+  if (payload.portalSupport === "manual_only" ||
+      (payload.autofillVerifiedForDevice !== true && payload.allowUnverifiedAttempt !== true)) {
+    alert("Form Fill Mitra: Autofill is blocked because this portal is not verified for this device. Continue manually or return to Final Review.");
+    window.__FFM_AUTOFILL_RUNNING__ = false;
+    return;
+  }
+  try {
+    const current = new URL(window.location.href);
+    const intended = new URL(payload.portalEntryUrl || payload.officialLink);
+    current.hash = "";
+    intended.hash = "";
+    current.searchParams.sort();
+    intended.searchParams.sort();
+    if (current.protocol !== "https:" || current.toString() !== intended.toString()) {
+      alert("Form Fill Mitra: This is not the exact application route verified in Final Review. No fields were changed.");
+      window.__FFM_AUTOFILL_RUNNING__ = false;
+      return;
+    }
+  } catch (_) {
+    alert("Form Fill Mitra: The verified HTTPS application route could not be confirmed. No fields were changed.");
+    window.__FFM_AUTOFILL_RUNNING__ = false;
+    return;
+  }
 
   const norm = value => String(value ?? "")
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
     .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\u0900-\u097f]+/g, "_").replace(/^_+|_+$/g, "");
+  // Conservative matching: a field must match an exact normalized key or explicit alias.
+  // Suffix/substring matching can confuse father_first_name with the applicant first_name.
   const matchesField = (candidate, key) => {
     const normalizedKey = norm(key);
-    if (!normalizedKey) return false;
-    if (!normalizedKey.includes("_")) return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_");
-    return candidate === normalizedKey || candidate.startsWith(normalizedKey + "_") ||
-      candidate.endsWith("_" + normalizedKey) || candidate.includes("_" + normalizedKey + "_");
+    return Boolean(normalizedKey) && candidate === normalizedKey;
   };
   const data = { ...(payload.applicant || {}), ...(payload.answers || {}) };
   const dataEntries = Object.entries(data).map(([key, value]) => [norm(key), value]);
@@ -37,6 +66,9 @@
   };
   const aliasGroups = {
     full_name: ["full_name", "fullname", "name", "applicant_name", "name_of_applicant", "candidate_name", "name_of_candidate", "आवेदक_का_नाम", "आवेदिका_का_नाम", "आवेदक_आवेदिका_का_नाम"],
+    first_name: ["first_name", "first_name_as_per_aadhaar", "pan_first", "fname", "given_name", "प्रथम_नाम"],
+    middle_name: ["middle_name", "middle_name_as_per_aadhaar", "pan_middle", "mname", "मध्य_नाम"],
+    last_name: ["last_name", "last_name_as_per_aadhaar", "surname", "pan_last", "lname", "family_name", "उपनाम"],
     father_name: ["father_name", "fathername", "guardian_name", "name_of_father", "पिता_का_नाम"],
     mother_name: ["mother_name", "mothername", "mothers_name", "mother_s_name", "name_of_mother", "माता_का_नाम"],
     husband_name: ["husband_name", "husbandname", "पति_का_नाम"],
@@ -66,13 +98,22 @@
     twelfth_passing_year: ["twelfthpassingyear", "12thpassingyear", "intermediate_year"],
     twelfth_percentage: ["twelfthpercentage", "12thpercentage", "intermediate_percentage"]
   };
+  const relativeNameTokens = ["father", "mother", "guardian", "husband", "spouse", "parent",
+    "son", "daughter", "child", "nominee", "representative"];
   function resolveProfileValue(key, label, autofill) {
+    const candidates = [norm(key), norm(autofill), norm(label)].filter(Boolean);
+    const hasRelativeNameClue = candidates.some(candidate =>
+      relativeNameTokens.some(token => candidate.split("_").includes(token)));
+    const applicantNameKeys = new Set(["name", "full_name", "fullname", "first_name", "firstname",
+      "middle_name", "middlename", "last_name", "lastname", "surname", "given_name", "family_name"]);
     for (const candidate of [key, autofill, label]) {
+      const normalized = norm(candidate);
+      if (hasRelativeNameClue && applicantNameKeys.has(normalized)) continue;
       const direct = lookupData(candidate);
       if (direct != null && String(direct).trim()) return direct;
     }
-    const candidates = [norm(key), norm(autofill), norm(label)].filter(Boolean);
     for (const [group, aliases] of Object.entries(aliasGroups)) {
+      if (hasRelativeNameClue && ["full_name", "first_name", "middle_name", "last_name"].includes(group)) continue;
       const normalizedAliases = aliases.map(norm);
       if (candidates.some(candidate => normalizedAliases.includes(candidate) || candidate === norm(group))) {
         for (const alias of [group, ...aliases]) {
@@ -85,6 +126,9 @@
   }
   const aliases = {
     name: ["applicant name", "name of applicant", "candidate name", "name of candidate", "full name", "applicant full name", "आवेदक का नाम", "आवेदिका का नाम", "आवेदक / आवेदिका का नाम"],
+    first_name: ["first name", "first name as per aadhaar", "pan first", "given name", "प्रथम नाम"],
+    middle_name: ["middle name", "middle name as per aadhaar", "pan middle", "मध्य नाम"],
+    last_name: ["last name", "last name as per aadhaar", "surname", "pan last", "family name", "उपनाम"],
     father_name: ["father name", "father's name", "name of father", "father full name", "पिता का नाम", "पिता"],
     mother_name: ["mother name", "mother's name", "name of mother", "mother full name", "माता का नाम", "माता"],
     husband: ["husband name", "name of husband", "पति का नाम"],
@@ -156,8 +200,9 @@
     const hasNameClue = /(^|_)(name|first_name|middle_name|last_name|full_name)(_|$)/.test(clues);
     const hasAadhaarNumberClue = /(^|_)(aadhaar|aadhar)_(number|no|id)(_|$)|(^|_)(uid|uidai)_(number|no|id)(_|$)/.test(clues);
     const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
-    return hasAadhaarNumberClue || aadhaarOnlyClue ||
-      /(^|_)(captcha|otp|one_time_code|security_code|password|passcode|ekyc|e_kyc|cvv|credit_card|card_number|transaction_pin)(_|$)/.test(clues) ||
+    const hasPanNumberClue = /(^|_)(pan)_(number|no|id)(_|$)/.test(clues);
+    return hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue ||
+      /(^|_)(captcha|otp|one_time_code|security_code|password|passcode|ekyc|e_kyc|cvv|credit_card|debit_card|card_number|cardholder|transaction_pin|payment|bank_account|account_number|account_no|upi_id|ifsc|e_sign|esign|signature)(_|$)/.test(clues) ||
       el.type === "password" || el.type === "file" || el.type === "hidden" ||
       el.type === "submit" || el.type === "button" || el.type === "reset";
   }

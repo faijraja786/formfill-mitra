@@ -30,7 +30,6 @@
     "default_title": "Form Fill Mitra Autofill"
   },
   "optional_host_permissions": [
-    "http://*/*",
     "https://*/*"
   ],
   "background": {

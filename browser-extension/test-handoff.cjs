@@ -74,7 +74,7 @@ async function run() {
     "portal CTA must use the same review/consent/handoff workflow");
   assert.doesNotMatch(review, /<a href="\$\{escapeHTML\(validURL\)\}" target="_blank"/,
     "there must not be a bypass link that opens the portal without Final Review");
-  assert.match(review, /const desktopVerified = selectedForm\.autofillVerifiedForDevice === true/,
+  assert.match(review, /const desktopVerified = isSelectedPortalVerified\(selectedForm, "desktop", portal\)/,
     "verified portals must still be identified per device");
   assert.match(review, /const desktopTrialConsent = document\.getElementById\("desktopTrialConsent"\)\?\.checked === true/,
     "unverified desktop Autofill must require explicit applicant consent");
