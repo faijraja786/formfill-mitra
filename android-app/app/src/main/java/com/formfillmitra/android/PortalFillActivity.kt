@@ -312,6 +312,15 @@ class PortalFillActivity : Activity() {
                 const hasPanNumberClue = /(^|_)(pan)_(number|no|id)(_|$)/.test(clues);
                 if (hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue || /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
                 const candidates = [el.name,el.id,el.placeholder,el.getAttribute("aria-label"),label].map(norm).filter(Boolean);
+                // A generic first_name/name attribute must not override a label
+                // identifying the field as a relative's name (father, guardian, etc.).
+                const relativeNameTokens = ["father","mother","guardian","husband","spouse","parent",
+                  "son","daughter","child","nominee","representative"];
+                const applicantNameKeys = new Set(["name","full_name","fullname","applicant_name","name_of_applicant",
+                  "candidate_name","first_name","firstname","middle_name","middlename","last_name","lastname",
+                  "surname","given_name","family_name","fname","mname","lname","pan_first","pan_middle","pan_last"]);
+                const hasRelativeNameClue = relativeNameTokens.some(token => new RegExp("(^|_)" + token + "(_|$)").test(clues));
+                if (hasRelativeNameClue && candidates.some(candidate => applicantNameKeys.has(candidate))) return undefined;
                 for (const key of Object.keys(data)) {
                   if (candidates.some(candidate => matchesField(candidate, key)) && data[key] != null && String(data[key]).trim()) return data[key];
                 }
