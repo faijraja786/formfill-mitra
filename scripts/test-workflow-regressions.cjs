@@ -50,6 +50,8 @@ assert.match(android, /applicant_category:\["applicant_category","applicant_type
 assert.match(android, /is_indian_citizen:\["is_indian_citizen","citizen_of_india","whether_citizen_of_india","indian_citizen"\]/, "Android must map the official citizenship selector");
 assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields excluded from Autofill");
 assert.match(android, /candidate === normalizedKey/, "Android field matching must be exact to avoid filling relatives' names into applicant fields");
+assert.match(android, /relativeNameTokens = \["father","mother","guardian","husband","spouse","parent"/, "Android WebView must detect relative-name labels");
+assert.match(android, /hasRelativeNameClue && candidates\.some\(candidate => applicantNameKeys\.has\(candidate\)\)/, "Android WebView must block generic applicant-name attributes on relative-name fields");
 assert.match(extension, /candidate === normalizedKey/, "Desktop field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(background, /pending\.portalSupport === "manual_only"/, "Desktop background must never auto-inject for manual-only forms");
 assert.match(background, /pending\.autofillVerifiedForDevice !== true && pending\.allowUnverifiedAttempt !== true/, "Desktop background must require device verification or explicit test consent");
