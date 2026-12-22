@@ -93,7 +93,7 @@ assert.doesNotMatch(android, /optionClues\.includes\(item\)/, "Android WebView m
 assert.doesNotMatch(android, /norm\(o\.text\)\.includes\(wanted\)/, "Android WebView select choices must not use substring matching");
 assert.match(android, /const negative = \[false, "false", "no", "0"/, "Android WebView must recognize explicit false checkbox values");
 assert.match(android, /booleanChoice \? affirmative/, "Android WebView must not check a checkbox for a false value");
-const normalizeOption = value => String(value ?? "").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+const normalizeOption = value => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 const exactOptionValues = values => values.map(normalizeOption).filter(Boolean);
 assert.equal(exactOptionValues(["F", "Female"]).includes(normalizeOption("Male")), false, "Female must never match Male by substring");
 assert.equal(exactOptionValues(["M", "Male"]).includes(normalizeOption("Male")), true, "Male must match its exact label");
