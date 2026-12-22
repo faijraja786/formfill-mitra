@@ -52,7 +52,7 @@ assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields e
 assert.match(android, /candidate === normalizedKey/, "Android field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(android, /relativeNameTokens = \["father","mother","guardian","husband","spouse","parent"/, "Android WebView must detect relative-name labels");
 assert.match(android, /hasRelativeNameClue && candidates\.some\(candidate => applicantNameKeys\.has\(candidate\)\)/, "Android WebView must block generic applicant-name attributes on relative-name fields");
-const relativeGuard = android.match(/const relativeNameTokens = \[[\\s\\S]*?if \(hasRelativeNameClue && candidates\\.some\\(candidate => applicantNameKeys\\.has\\(candidate\\)\\)\) return undefined;/);
+const relativeGuard = android.match(/const relativeNameTokens = \[[\s\S]*?if \(hasRelativeNameClue && candidates\.some\(candidate => applicantNameKeys\.has\(candidate\)\)\) return undefined;/);
 assert.ok(relativeGuard, "Android WebView relative-name guard must be extractable for behavior tests");
 const relativeGuardBody = relativeGuard[0].replace(
   /if \(hasRelativeNameClue && candidates\.some\(candidate => applicantNameKeys\.has\(candidate\)\)\) return undefined;/,
