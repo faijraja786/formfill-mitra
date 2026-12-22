@@ -176,8 +176,10 @@ class FormFillAutofillService : AutofillService() {
         val aadhaarOnlyClue = (hasTokenPhrase(clues, "aadhaar") || hasTokenPhrase(clues, "aadhar")) && !hasNameClue
         val hasPanNumberClue = listOf("pan_number", "pan_no", "pan_id").any { hasTokenPhrase(clues, it) }
         return hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue ||
-            listOf("password", "one_time_code", "otp", "captcha",
-                "ekyc", "e_kyc", "credit_card_number", "cc_number", "cvv")
+            listOf("password", "one_time_code", "otp", "captcha", "security_code", "passcode",
+                "ekyc", "e_kyc", "credit_card_number", "debit_card_number", "cc_number", "cvv",
+                "cardholder", "payment", "bank_account", "account_number", "account_no",
+                "upi_id", "ifsc", "transaction_pin", "e_sign", "esign", "signature")
                 .any { hasTokenPhrase(clues, it) }
     }
 
