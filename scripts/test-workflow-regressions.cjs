@@ -83,6 +83,9 @@ assert.match(extension, /window\.location\.protocol !== "https:"/, "Desktop fill
 assert.ok(manifest.optional_host_permissions.includes("https://*/*"), "Desktop extension must request HTTPS host permissions only");
 assert.ok(!manifest.optional_host_permissions.includes("http://*/*"), "Desktop extension must never request insecure HTTP host permissions");
 assert.match(androidService, /hasPanNumberClue/, "Android system Autofill must also exclude PAN-number fields");
+assert.match(android, /security_code\|password\|passcode[\s\S]*?payment[\s\S]*?upi_id[\s\S]*?signature/, "Android WebView must keep payment, UPI and signature fields manual");
+assert.match(extension, /security_code\|password\|passcode[\s\S]*?payment[\s\S]*?upi_id[\s\S]*?signature/, "Desktop extension must keep payment, UPI and signature fields manual");
+assert.match(androidService, /security_code.*payment.*upi_id.*signature/, "Android system Autofill must keep payment, UPI and signature fields manual");
 assert.match(androidService, /hasRelativeNameClue/, "Android system Autofill must distinguish applicant names from relatives' names");
 assert.match(androidService, /if \(hasRelativeNameClue && isApplicantNameGroup\) continue/, "Android system Autofill must not copy applicant first/last names into relatives' fields");
 assert.ok(server.includes('portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index"'), "PAN must open the official current Form 93 services page, not the legacy registration form");
