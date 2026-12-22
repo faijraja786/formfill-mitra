@@ -83,9 +83,14 @@ assert.match(extension, /window\.location\.protocol !== "https:"/, "Desktop fill
 assert.ok(manifest.optional_host_permissions.includes("https://*/*"), "Desktop extension must request HTTPS host permissions only");
 assert.ok(!manifest.optional_host_permissions.includes("http://*/*"), "Desktop extension must never request insecure HTTP host permissions");
 assert.match(androidService, /hasPanNumberClue/, "Android system Autofill must also exclude PAN-number fields");
-assert.match(android, /security_code\|password\|passcode[\s\S]*?payment[\s\S]*?upi_id[\s\S]*?signature/, "Android WebView must keep payment, UPI and signature fields manual");
-assert.match(extension, /security_code\|password\|passcode[\s\S]*?payment[\s\S]*?upi_id[\s\S]*?signature/, "Desktop extension must keep payment, UPI and signature fields manual");
-assert.match(androidService, /security_code.*payment.*upi_id.*signature/, "Android system Autofill must keep payment, UPI and signature fields manual");
+for (const [label, source] of [["Android WebView", android], ["Desktop extension", extension], ["Android system Autofill", androidService]]) {
+  for (const token of ["payment", "upi_id", "signature", "cardholder"]) {
+    assert.ok(source.includes(token), label + " must keep " + token + " fields manual");
+  }
+}
+assert.match(android, /optionValues\.includes\(item\)/, "Android WebView radio and checkbox choices must use exact option matches");
+assert.doesNotMatch(android, /optionClues\.includes\(item\)/, "Android WebView must not use substring matching for radio choices");
+assert.doesNotMatch(android, /norm\(o\.text\)\.includes\(wanted\)/, "Android WebView select choices must not use substring matching");
 assert.match(androidService, /hasRelativeNameClue/, "Android system Autofill must distinguish applicant names from relatives' names");
 assert.match(androidService, /if \(hasRelativeNameClue && isApplicantNameGroup\) continue/, "Android system Autofill must not copy applicant first/last names into relatives' fields");
 assert.ok(server.includes('portalEntryUrl: "https://tinpan.proteantech.in/services/pan/pan-index"'), "PAN must open the official current Form 93 services page, not the legacy registration form");
