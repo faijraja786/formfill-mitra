@@ -43,7 +43,10 @@ async function run() {
     new HTMLSelectElement({name:"state",label:"State",required:true,options:[{value:"",text:"Please Select"},{value:"BR",text:"Bihar"},{value:"UP",text:"Uttar Pradesh"}]}),
     new HTMLInputElement({name:"panNumber",label:"PAN Number",required:false}),
     new HTMLInputElement({name:"fatherFirstName",label:"Father's First Name",required:false}),
-    new HTMLInputElement({name:"name",label:"Father's First Name",required:false})
+    new HTMLInputElement({name:"name",label:"Father's First Name",required:false}),
+    new HTMLInputElement({name:"full_name",label:"Cardholder Name",required:false}),
+    new HTMLInputElement({name:"mobile",label:"UPI ID",required:false}),
+    new HTMLInputElement({name:"full_name",label:"E-signature",required:false})
   ];
   const panel = new FakePanel();
   const payload = {
@@ -74,6 +77,9 @@ async function run() {
   assert.equal(controls[10].value,"","PAN number must remain untouched by Autofill");
   assert.equal(controls[11].value,"","Father's first name must never be filled with the applicant's first name");
   assert.equal(controls[12].value,"","generic HTML name attribute must not override a relative-name label");
+  assert.equal(controls[13].value,"","cardholder fields must remain manual");
+  assert.equal(controls[14].value,"","UPI fields must remain manual");
+  assert.equal(controls[15].value,"","e-signature fields must remain manual");
   assert.ok(controls[0].events.includes("blur"),"filled controls should receive blur events");
   assert.match(panel.progress.textContent,/Verified: 10/,"all values should be re-read and verified");
   assert.match(panel.progress.textContent,/Unmatched required: 0/,"all required test fields should match");
