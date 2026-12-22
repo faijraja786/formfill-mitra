@@ -310,7 +310,7 @@ class PortalFillActivity : Activity() {
                 const hasAadhaarNumberClue = /(^|_)(aadhaar|aadhar)_(number|no|id)(_|$)|(^|_)(uid|uidai)_(number|no|id)(_|$)/.test(clues);
                 const aadhaarOnlyClue = /(^|_)(aadhaar|aadhar)(_|$)/.test(clues) && !hasNameClue;
                 const hasPanNumberClue = /(^|_)(pan)_(number|no|id)(_|$)/.test(clues);
-                if (hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue || /(^|_)(captcha|otp|one_time_code|password|ekyc|e_kyc|cvv|card_number)(_|$)/.test(clues)) return undefined;
+                if (hasAadhaarNumberClue || aadhaarOnlyClue || hasPanNumberClue || /(^|_)(captcha|otp|one_time_code|security_code|password|passcode|ekyc|e_kyc|cvv|credit_card|debit_card|card_number|cardholder|transaction_pin|payment|bank_account|account_number|account_no|upi_id|ifsc|e_sign|esign|signature)(_|$)/.test(clues)) return undefined;
                 const candidates = [el.name,el.id,el.placeholder,el.getAttribute("aria-label"),label].map(norm).filter(Boolean);
                 // A generic first_name/name attribute must not override a label
                 // identifying the field as a relative's name (father, guardian, etc.).
