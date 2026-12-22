@@ -318,9 +318,9 @@ class MainActivity : Activity() {
             val payload = JSONObject(raw)
             "Ready: " + payload.optString("formName", "Application") +
                 (if (payload.optBoolean("allowUnverifiedAttempt", false))
-                    "\\nTemporary handoff expires in 3 hours. The route is unverified; tap the manual test button after the application page loads."
+                    "\nTemporary handoff expires in 3 hours. The route is unverified; tap the manual test button after the application page loads."
                  else
-                    "\\nTemporary handoff expires in 3 hours. Open the exact verified route inside this app; supported empty fields are checked and filled.")
+                    "\nTemporary handoff expires in 3 hours. Open the exact verified route inside this app; supported empty fields are checked and filled.")
         } catch (_: Exception) {
             "Saved application data could not be read. Clear it and prepare the application again."
         }
