@@ -432,10 +432,13 @@ class PortalFillActivity : Activity() {
                   const wanted = (Array.isArray(value) ? value : [value]).map(norm).filter(Boolean);
                   const optionValues = [el.value, ...(el.labels ? Array.from(el.labels).map(label => label.innerText || label.textContent || "") : []), getLabels(el)]
                     .map(norm).filter(Boolean);
-                  const affirmative = [true, "true", "yes", "1", "हाँ", "हां"].includes(typeof value === "string" ? value.trim().toLowerCase() : value);
+                  const normalizedChoice = typeof value === "string" ? value.trim().toLowerCase() : value;
+                  const affirmative = [true, "true", "yes", "1", "हाँ", "हां"].includes(normalizedChoice);
+                  const negative = [false, "false", "no", "0", "नहीं", "नही"].includes(normalizedChoice);
+                  const booleanChoice = affirmative || negative;
                   const shouldCheck = el.type === "radio"
                     ? wanted.some(item => optionValues.includes(item))
-                    : affirmative || wanted.some(item => optionValues.includes(item));
+                    : (booleanChoice ? affirmative : wanted.some(item => optionValues.includes(item)));
                   if (!shouldCheck) continue;
                   el.checked = true;
                   const win = (el.ownerDocument && el.ownerDocument.defaultView) || window;
