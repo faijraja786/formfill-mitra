@@ -264,6 +264,13 @@ assert.doesNotMatch(server, /serviceId=4630012/, "Residence Certificate service 
 // Required portal-specific fields must be editable in the single applicant review screen.
 assert.match(filling, /const isRequired = field\.required === true \|\| field\.required === "true"/, "All required form-specific fields must be visible");
 assert.match(filling, /return isRequired \|\| isExplicitlyImportant \|\| candidates\.some/, "Required and explicitly important fields must be included in the review UI");
+assert.match(filling, /id="continueToFinalReviewButton"/, "The applicant Continue button must have a stable ID for loading feedback");
+assert.match(filling, /Saving your details securely\. Please wait/, "Continue must immediately show a visible saving state");
+assert.match(filling, /button\.disabled = true[\s\S]*?button\.textContent = "Saving details…"/, "Continue must prevent duplicate submissions and show progress");
+assert.doesNotMatch(filling.match(/async function saveChanges\(\)[\s\S]*?\n\}/)?.[0] || "", /if\s*\(!auth\.currentUser\)/, "Draft saving must not fail just because Firebase auth state has not hydrated yet");
+assert.match(filling, /const saved = await saveChanges\(\);[\s\S]*?if \(!saved\) return;[\s\S]*?localStorage\.setItem\("formFillingCompleted", "true"\)/, "The review step may be marked complete only after the draft is saved");
+assert.match(api, /waitForAuthenticatedUser\(timeoutMs = 12000\)/, "API calls must wait for Firebase's initial authentication state");
+assert.match(api, /setTimeout\(\(\) => \{ timedOut = true; controller\.abort\(\); \}, 45000\)/, "API calls must time out visibly instead of leaving Continue pending forever");
 
 // A professional starting another client's application must not reuse previous draft data.
 assert.match(professionalClients, /A new client\/form pair must never inherit the previous application's answers/);
