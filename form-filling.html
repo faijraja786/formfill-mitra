@@ -252,6 +252,12 @@ button{
     color:#c62828;
 }
 
+.status.info{
+    display:block;
+    background:#eef5ff;
+    color:#174b78;
+}
+
 .captcha-box{
     margin-top:15px;
     padding:15px;
@@ -445,7 +451,7 @@ button{
     <!-- Continue -->
     <div class="card">
         <div class="actions" style="justify-content:flex-end">
-            <button type="button" class="btn-primary" onclick="continueToFinalReview()">
+            <button type="button" class="btn-primary" id="continueToFinalReviewButton" onclick="continueToFinalReview()">
                 Continue →
             </button>
         </div>
@@ -1331,11 +1337,10 @@ async function saveChanges(){
     const data = collectFormData();
     applicant = { ...applicant, ...data };
     try {
-        const [{ auth }, { apiRequest, bootstrapProfile }] = await Promise.all([
-            import("./firebase-init.js"),
-            import("./api-client.js")
-        ]);
-        if (!auth.currentUser) throw new Error("Please sign in again.");
+        // apiRequest waits for Firebase's initial auth-state callback. Do not
+        // read auth.currentUser here: on slower mobile devices it may still be
+        // null for a short time even when the session is valid.
+        const { apiRequest, bootstrapProfile } = await import("./api-client.js");
         const role = localStorage.getItem("loginType") === "professional" ? "professional" : "personal";
         await bootstrapProfile(role, applicant.fullName || applicant.name || "");
         const formId = selectedForm && selectedForm.id;
@@ -1406,77 +1411,50 @@ async function clearFormFields(){
 --------------------------------------------------------- */
 
 async function continueToFinalReview(){
-
-    const errors =
-        validateForm();
-
-
-    if(errors.length > 0){
-
-        showStatus(
-            "Please complete: " +
-            errors.join(", "),
-            "error"
-        );
-
-        window.scrollTo({
-            top:0,
-            behavior:"smooth"
-        });
-
-        return;
+    const button = document.getElementById("continueToFinalReviewButton");
+    if (button && button.disabled) return;
+    const originalText = button ? button.textContent : "Continue →";
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Saving details…";
     }
 
+    try {
+        const errors = validateForm();
+        if (errors.length > 0) {
+            showStatus("Please complete: " + errors.join(", "), "error");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+        }
 
-    /*
-       Save before continuing
-    */
+        showStatus("Saving your details securely. Please wait…", "info", 0);
+        const data = collectFormData();
+        applicant = { ...applicant, ...data };
+        localStorage.setItem("currentApplicant", JSON.stringify(applicant));
+        localStorage.setItem("formData", JSON.stringify(data));
 
-    const data =
-        collectFormData();
+        const verificationElement = document.getElementById("verificationStatus");
+        if (!verificationElement) throw new Error("The verification status field is missing. Refresh this page and try again.");
+        localStorage.setItem("verificationStatus", verificationElement.value || "pending");
 
+        // Mark the step complete only after the backend confirms the draft save.
+        localStorage.removeItem("formFillingCompleted");
+        const saved = await saveChanges();
+        if (!saved) return;
 
-    applicant = {
-        ...applicant,
-        ...data
-    };
-
-
-    localStorage.setItem(
-        "currentApplicant",
-        JSON.stringify(applicant)
-    );
-
-
-    localStorage.setItem(
-        "formData",
-        JSON.stringify(data)
-    );
-
-
-    localStorage.setItem(
-        "formFillingCompleted",
-        "true"
-    );
-
-
-    const verification =
-        document.getElementById(
-            "verificationStatus"
-        ).value;
-
-
-    localStorage.setItem(
-        "verificationStatus",
-        verification
-    );
-
-
-    const saved=await saveChanges();
-    if(!saved)return;
-
-    /* Final Review */
-    window.location.href = "final-review.html";
+        localStorage.setItem("formFillingCompleted", "true");
+        window.location.assign("final-review.html");
+    } catch (error) {
+        console.error("Continue to Final Review failed:", error);
+        localStorage.removeItem("formFillingCompleted");
+        showStatus(error.message || "Your details could not be saved. Please retry.", "error");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
+    }
 }
 
 
@@ -1484,28 +1462,18 @@ async function continueToFinalReview(){
    Status message
 --------------------------------------------------------- */
 
-function showStatus(message,type){
-
-    const box =
-        document.getElementById(
-            "formStatus"
-        );
-
-
-    box.textContent =
-        message;
-
-
-    box.className =
-        "status " + type;
-
-
-    setTimeout(() => {
-
-        box.className =
-            "status";
-
-    },5000);
+let formStatusTimer = null;
+function showStatus(message, type, duration = 5000){
+    const box = document.getElementById("formStatus");
+    if (!box) return;
+    if (formStatusTimer) clearTimeout(formStatusTimer);
+    box.textContent = message;
+    box.className = "status " + type;
+    if (duration > 0) {
+        formStatusTimer = setTimeout(() => {
+            if (box.textContent === message) box.className = "status";
+        }, duration);
+    }
 }
 
 
