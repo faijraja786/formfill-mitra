@@ -8,6 +8,7 @@ const review = read("final-review.html");
 const catalog = read("form-catalog.html");
 const details = read("form-details.html");
 const filling = read("form-filling.html");
+const api = read("api-client.js");
 const ocr = read("ocr-processing.html");
 const android = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
 const androidService = read("android-app/app/src/main/java/com/formfillmitra/android/FormFillAutofillService.kt");
