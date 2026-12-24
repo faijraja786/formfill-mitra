@@ -49,7 +49,7 @@ async function loadAccountSummary(account, user, isAdmin) {
       item.textContent = "No documents saved in this browser yet.";
       docList.appendChild(item);
     } else {
-      mine.sort((a,b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0,8).forEach(doc => {
+      mine.sort((a,b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "") )).slice(0,8).forEach(doc => {
         const item = document.createElement("li");
         const type = documentLabels[doc.documentKey] || "Supporting Document";
         item.textContent = type + " — " + (doc.name || "Untitled file");
