@@ -1685,7 +1685,7 @@ app.delete("/api/applications/:id", requireUser, requireProfile, async (req, res
 app.patch("/api/applications/:id", requireUser, requireProfile, async (req, res) => {
   const body = req.body || {};
   const updates = {};
-  const applicantEdit = body.answers !== undefined || body.applicant !== undefined;
+  const applicantEdit = body.answers !== undefined || body.applicant !== undefined || body.clientId !== undefined;
   const hasStaffFields = body.status !== undefined || body.reviewNotes !== undefined;
   if (body.answers !== undefined) {
     if (!body.answers || typeof body.answers !== "object" || Array.isArray(body.answers) || Object.keys(body.answers).length > 200) return fail(res, 400, "Invalid draft answers.");
@@ -1707,6 +1707,13 @@ app.patch("/api/applications/:id", requireUser, requireProfile, async (req, res)
       if (body.applicant[key] !== undefined) safeApplicant[key] = clean(body.applicant[key]).slice(0, max);
     }
     updates.applicant = safeApplicant;
+  }
+  if (body.clientId !== undefined) {
+    if (req.profile.role !== "professional") return fail(res, 403, "Only Professional applications can be linked to a client.");
+    if (body.clientId !== null && typeof body.clientId !== "string") return fail(res, 400, "Invalid client reference.");
+    const clientId = clean(body.clientId).slice(0, 200);
+    if (body.clientId && !clientId) return fail(res, 400, "Invalid client reference.");
+    updates.clientId = clientId || null;
   }
   if (body.status !== undefined) {
     if (!["preparation", "submitted", "portal_submitted", "under_review", "needs_correction", "approved", "rejected", "completed"].includes(body.status)) return fail(res, 400, "Invalid application status.");
