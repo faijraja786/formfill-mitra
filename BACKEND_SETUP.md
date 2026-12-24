@@ -12,6 +12,9 @@
 - `SUPABASE_URL`: `https://bkstbrwkmmtirfjmtzxs.supabase.co`
 - `SUPABASE_SERVICE_ROLE_KEY`: Supabase server-side secret/service-role key for the dedicated Form Fill Mitra project. Add it directly in Render Environment; never paste it into chat, commit it, or expose it in frontend code. A publishable/anon key is not sufficient for this server-only document workflow.
 
+## Firebase password-reset action handler
+- In Firebase Console, open Authentication → Templates → Password reset and set the custom action URL to `https://form-fill-mitra.web.app/reset-password.html` if using the repository's custom reset page. The page verifies Firebase `oobCode` values with Firebase Auth; it does not call a PHP endpoint.
+
 ## Supabase Storage
 - Dedicated project: `Form Fill Mitra` (`bkstbrwkmmtirfjmtzxs`), region `ap-south-1`.
 - Private bucket: `applicant-documents`.
@@ -24,7 +27,7 @@
 ## Deploy
 1. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the existing Render API service Environment page. Preserve all existing Firebase variables.
 2. Render should deploy automatically after the GitHub commit. Wait for the deploy to finish.
-3. Check `https://form-fill-mitra-api.onrender.com/health`. It must report `firebaseAdminConfigured: true`, `database: "connected"`, and `storage: "connected"`.
+3. Check `https://form-fill-mitra-api-oregon.onrender.com/health`. It must report `firebaseAdminConfigured: true`, `database: "connected"`, and `storage: "connected"`.
 4. Deploy Firebase Hosting only; Firebase Storage is not used:
    `firebase deploy --only hosting`
 5. Test with dummy files and separate verified Personal, Professional, Admin and assigned Staff accounts. Confirm upload, list, download, delete rules, and denial for unrelated accounts.
