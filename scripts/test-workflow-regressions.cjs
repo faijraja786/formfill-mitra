@@ -28,7 +28,7 @@ assert.match(server, /const applicantEdit = body\.answers !== undefined \|\| bod
 assert.match(server, /updates\.clientId = clientId \|\| null/, "Backend must persist the selected client ID when updating a draft");
 assert.match(resetPassword, /verifyPasswordResetCode/ , "Password reset page must verify Firebase action codes");
 assert.match(resetPassword, /confirmPasswordReset/ , "Password reset page must update the password through Firebase Auth");
-assert.doesNotMatch(resetPassword, /api\\/reset-password\\.php/, "Password reset must not call a missing PHP endpoint");
+assert.equal(resetPassword.includes("api/reset-password.php"), false, "Password reset must not call a missing PHP endpoint");
 
 // Keep the seeded catalogue and admin template on the same current ServicePlus IDs.
 assert.match(admin, /\$\("portalEntryUrl"\)\.value="https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013/, "Admin Income template must prefill the exact official RO application URL");
