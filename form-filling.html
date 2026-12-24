@@ -1356,13 +1356,14 @@ async function saveChanges(){
         if (sameDraft) {
             await apiRequest("/api/applications/" + encodeURIComponent(applicationId), {
                 method:"PATCH",
-                body:JSON.stringify({answers:data, applicant:applicantPayload})
+                body:JSON.stringify({answers:data, applicant:applicantPayload, clientId:role === "professional" ? (localStorage.getItem("currentClientId") || "") : ""})
             });
         } else {
             const result = await apiRequest("/api/applications", {
                 method:"POST",
                 body:JSON.stringify({
                     formId,
+                    clientId: role === "professional" ? (localStorage.getItem("currentClientId") || "") : "",
                     applicant:applicantPayload,
                     answers:data
                 })
