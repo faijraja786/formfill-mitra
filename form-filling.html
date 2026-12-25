@@ -294,6 +294,10 @@ button{
 <script src="app-shell.js" defer></script>
 <link rel="stylesheet" href="/professional-ui.css?v=no-green-logout-20261206-2">
 <link rel="stylesheet" href="/ffm-palette.css?v=coolors-34f6f2-20261206-3">
+<style>
+#dynamicForm .autofilled{border-color:#0D9488!important;background-color:#F0FDFA!important}
+#dynamicForm .autofill-badge{color:#115E59!important;background:#CCFBF1;border-radius:999px;padding:3px 9px;font-size:12px;display:inline-block;margin-top:5px}
+</style>
 </head>
 
 <body>
@@ -352,6 +356,9 @@ button{
     <div class="card">
 
         <h2>Key Applicant Details</h2>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px">
+<button type="button" id="smartProfileFill" class="btn-secondary" disabled>Auto-Fill from Profile / Client</button>
+<span id="smartFillStatus" role="status" aria-live="polite" class="help"></span></div>
         <p id="detailsHelper" class="help" style="margin:0 0 16px;line-height:1.6">We have prefilled what we could read. Check these key details and complete only what is missing.</p>
 
         <div id="dynamicForm" class="grid">
@@ -636,6 +643,11 @@ const aliases = {
         "mother",
         "mothers_name"
     ],
+
+    post_office:["post_office","postoffice","po"],
+    block:["block","block_name","anchal"],
+    aadhaar_last4:["aadhaar_last4","aadhar_last4","aadhaar_last_four","aadhar_last_four"],
+    pan_last4:["pan_last4","pan_last_four"],
 
     category:[
         "category",
@@ -935,9 +947,7 @@ function createField(field, index){
             ${
                 finalValue
                 ?
-                `<span class="autofill-badge">
-                    ✓ Autofilled from applicant information
-                </span>`
+                `<span class="autofill-badge">Pre-filled · verify</span>`
                 :
                 ""
             }
@@ -1158,7 +1168,7 @@ function loadForm(){
     // Keep the admin's complete field schema for portal mapping, but ask
     // the applicant only for common identity/contact/address details here.
     // Other portal-specific fields remain available to the official portal.
-    const essentialGroups = ["issuing_level","full_name","father_name","mother_name","dob","gender","mobile","email","state","district","village_city","pin","full_address","category"];
+    const essentialGroups = ["issuing_level","full_name","father_name","mother_name","dob","gender","mobile","email","state","district","village_city","pin","full_address","category","post_office","block","aadhaar_last4","pan_last4"];
     const essentialAliases = essentialGroups.flatMap(group => [group, ...(aliases[group] || [])])
         .map(normalizeKey).filter(alias => alias !== "name" && alias !== "address");
     const visibleFields = fields.filter(field => {
@@ -1199,9 +1209,8 @@ function loadForm(){
                 "input",
                 function(){
 
-                    this.classList.remove(
-                        "autofilled"
-                    );
+                    this.classList.remove("autofilled");
+                    this.parentElement.querySelector(".autofill-badge")?.remove();
                 }
             );
 
@@ -1209,9 +1218,8 @@ function loadForm(){
                 "change",
                 function(){
 
-                    this.classList.remove(
-                        "autofilled"
-                    );
+                    this.classList.remove("autofilled");
+                    this.parentElement.querySelector(".autofill-badge")?.remove();
                 }
             );
 
@@ -1598,6 +1606,134 @@ function loadVerification(){
 }
 
 
+
+/* Smart fill is confined to this website. Preserve existing answers and
+   never derive full identity numbers from documents. */
+const smartGroups = {
+    full_name:["fullName","name","applicantName"],
+    father_name:["fatherName","father","guardianName"],
+    mother_name:["motherName","mother"],
+    dob:["dateOfBirth","birthDate"],
+    gender:["sex"],
+    mobile:["phone","phoneNumber","mobileNumber","contactNumber"],
+    email:["emailAddress"],
+    aadhaar_last4:["aadharLast4","aadhaarLastFour"],
+    pan_last4:["panLastFour"],
+    full_address:["address","fullAddress","permanentAddress","presentAddress"],
+    village_city:["village","town","city","villageOrCity"],
+    post_office:["postOffice","po"],
+    block:["blockName","anchal"],
+    district:["districtName"],
+    state:["stateName"],
+    pin:["pinCode","pincode","postalCode"],
+    category:["casteCategory"]
+};
+const smartNorm = value => normalizeKey(value).replace(/_/g,"");
+function smartGroup(value){
+    const key=smartNorm(value);
+    for(const [group,names] of Object.entries(smartGroups)){
+        if([group,...(aliases[group]||[]),...names].some(n=>smartNorm(n)===key)) return group;
+    }
+    return "";
+}
+function smartValues(record){
+    const values={};
+    if(!record || typeof record!=="object" || Array.isArray(record)) return values;
+    for(const [key,value] of Object.entries(record)){
+        const group=smartGroup(key);
+        if(!group || (typeof value!=="string" && typeof value!=="number")) continue;
+        const text=String(value).trim();
+        if(!text || ((group==="aadhaar_last4"||group==="pan_last4") && !/^\d{4}$/.test(text))) continue;
+        if(!values[group]) values[group]=text;
+    }
+    return values;
+}
+function applySmartValues(values,source){
+    let count=0;
+    document.querySelectorAll("#dynamicForm [data-field-key]").forEach(el=>{
+        if(el.value.trim() || el.disabled || el.readOnly) return;
+        const label=el.labels && el.labels[0] ? el.labels[0].textContent.replace(/\*/g,"").trim() : "";
+        const group=smartGroup(el.dataset.fieldKey) || smartGroup(label);
+        if(!group || !values[group]) return;
+        let value=values[group];
+        if(el.type==="date") value=normalizeDateForInput(value);
+        if(!value) return;
+        if(el.tagName==="SELECT"){
+            const option=Array.from(el.options).find(o=>o.value.trim().toLowerCase()===value.toLowerCase());
+            if(!option) return;
+            value=option.value;
+        }
+        el.value=value;
+        if(!el.value) return;
+        el.dispatchEvent(new Event("input",{bubbles:true}));
+        el.dispatchEvent(new Event("change",{bubbles:true}));
+        el.classList.add("autofilled");
+        let badge=el.parentElement.querySelector(".autofill-badge");
+        if(!badge){badge=document.createElement("span");badge.className="autofill-badge";el.insertAdjacentElement("afterend",badge);}
+        badge.textContent="Auto-filled · "+source+" · verify";
+        count++;
+    });
+    return count;
+}
+async function loadSmartProfile(){
+    const button=document.getElementById("smartProfileFill");
+    const status=document.getElementById("smartFillStatus");
+    if(!button || !status || !selectedForm) return;
+    button.disabled=true;
+    try{
+        const [{auth},{apiRequest}]=await Promise.all([import("./firebase-init.js"),import("./api-client.js")]);
+        if(!auth.currentUser) throw new Error("Sign in to load your saved profile.");
+        const uid=auth.currentUser.uid;
+        let record;
+        if(localStorage.getItem("loginType")==="professional"){
+            const id=localStorage.getItem("currentClientId");
+            if(!id) throw new Error("Select a client first.");
+            const db=await new Promise((resolve,reject)=>{
+                const request=indexedDB.open("FormFillMitraDB",1);
+                request.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains("documents")) d.createObjectStore("documents",{keyPath:"id"});};
+                request.onsuccess=()=>resolve(request.result);
+                request.onerror=()=>reject(request.error);
+            });
+            record=await new Promise((resolve,reject)=>{
+                const tx=db.transaction("documents","readonly");
+                const req=tx.objectStore("documents").get(id);
+                req.onsuccess=()=>resolve(req.result);
+                req.onerror=()=>reject(req.error);
+                tx.oncomplete=()=>db.close();
+                tx.onerror=()=>{db.close();reject(tx.error);};
+            });
+            if(!record || record.ownerUid!==uid || !String(record.id).startsWith("client_") || record.status==="archived") throw new Error("Selected client record is unavailable.");
+        }else{
+            const result=await apiRequest("/api/me");
+            record=result.profile;
+        }
+        if(!record) throw new Error("No saved profile found.");
+        const values=smartValues(record);
+        const fill=()=>{
+            const count=applySmartValues(values,"profile / client");
+            status.textContent=count+" empty field(s) filled from profile / client. Review all details and complete remaining fields manually.";
+        };
+        button.onclick=fill;
+        button.disabled=false;
+        fill();
+    }catch(error){
+        status.textContent=error.message||"Could not load saved profile / client.";
+        button.disabled=false;
+        button.onclick=loadSmartProfile;
+    }
+}
+function fillSmartOCR(){
+    const values=smartValues(getJSON("ocrApplicantSuggestions",{}));
+    const results=getJSON("ocrResults",{});
+    for(const result of Object.values(results||{})){
+        const extracted=smartValues(result && result.extracted);
+        for(const [key,value] of Object.entries(extracted)) if(!values[key]) values[key]=value;
+    }
+    const count=applySmartValues(values,"document OCR");
+    const status=document.getElementById("smartFillStatus");
+    if(status && count) status.textContent=count+" field(s) filled from document OCR. Verify against the original.";
+}
+
 /* ---------------------------------------------------------
    Initial load
 --------------------------------------------------------- */
@@ -1609,6 +1745,8 @@ document.addEventListener(
         loadMode();
 
         loadForm();
+        fillSmartOCR();
+        loadSmartProfile();
 
         loadVerification();
 
