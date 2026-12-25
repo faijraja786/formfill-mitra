@@ -1102,3 +1102,16 @@ body :is(input,select,textarea){background-color:#EEF8FF!important;border-color:
 body :is(.badge,.tag,.chip,.pill,.status,.status-badge){background-color:#D1F5FF!important;border-color:#78E3FD!important;color:#000000!important}
 body :is(.progress-fill,.progress-bar){background-color:#34F6F2!important}
 ::selection{background:#34F6F2!important;color:#000000!important}
+
+/* Shared workspace controls: light surfaces, accessible focus and touch targets. */
+@layer ffm-citizen {
+  body :is(.ffm-app-header,.ffm-admin-header,.drawer-heading) {border-color:#CBD5E1!important}
+  body :is(.menu-toggle,.drawer-close,.back-arrow-btn) {min-height:44px!important;min-width:44px!important}
+  body :is(.security-notice,.form-info,.notice,.ffm-process-banner) {background-color:#EFF6FF!important;color:#0F4C81!important;border-color:#BFDBFE!important;border-radius:12px!important}
+  body :is(.loading,.empty-state,.no-results) {color:#334155!important}
+  @media(max-width:768px) {
+    body :is(.header-inner,.ffm-app-header,.ffm-admin-header) {gap:8px!important}
+    body :is(.modal-content,.dialog) {max-width:calc(100vw - 24px);box-sizing:border-box}
+    body :is(.form-row,.button-row,.actions) {flex-wrap:wrap!important}
+  }
+}

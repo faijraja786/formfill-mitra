@@ -400,3 +400,43 @@ html body .ffm-app-header .ffm-dashboard-brand{display:flex!important;align-item
 html body .ffm-app-header .ffm-dashboard-brand img{display:block!important;width:clamp(150px,22vw,225px)!important;height:58px!important;object-fit:contain!important;object-position:left center!important}
 html body.ffm-auth-page .auth-brand img{max-width:290px!important;max-height:78px!important}
 @media(max-width:560px){html body .ffm-app-header .ffm-dashboard-brand{max-width:48vw!important}html body .ffm-app-header .ffm-dashboard-brand img{width:clamp(130px,43vw,180px)!important;height:48px!important}}
+
+/* Unified light citizen workspace design. Important layer supersedes legacy palette overrides. */
+@layer ffm-citizen {
+:root {
+  color-scheme: light !important;
+  --ffm-bg:#F8FAFC !important; --ffm-paper:#F8FAFC !important;
+  --ffm-surface:#FFFFFF !important; --ffm-white:#FFFFFF !important;
+  --ffm-primary:#1D4ED8 !important; --ffm-primary-dark:#0F4C81 !important;
+  --ffm-cyan:#0D9488 !important; --ffm-green:#0D9488 !important; --ffm-green-2:#0D9488 !important;
+  --ffm-forest:#0F172A !important; --ffm-ink:#0F172A !important; --ffm-text:#0F172A !important;
+  --ffm-muted:#334155 !important; --ffm-sub:#334155 !important;
+  --ffm-line:#CBD5E1 !important; --ffm-border:#CBD5E1 !important; --ffm-stroke:#CBD5E1 !important;
+  --ffm-sky:#DBEAFE !important; --ffm-pale:#EFF6FF !important; --ffm-gold:#0D9488 !important;
+  --ffm-radius:16px !important; --ffm-shadow:0 4px 20px rgba(15,23,42,.06) !important;
+}
+html, body {background:#F8FAFC!important;color:#0F172A!important;color-scheme:light!important}
+body {font-family:Inter,"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif!important;line-height:1.55}
+body :is(h1,h2,h3,h4,h5,h6,legend,th) {color:#0F172A!important}
+body :is(p,small,label,td,.muted,.subtitle,.description,.sub) {color:#334155!important}
+body :is(header,.header,.topbar,.navbar,.app-header,.sidebar,.drawer,.admin-drawer,.modal,.modal-content,.dialog,.dropdown-menu,.account-menu) {background-color:#FFFFFF!important;border-color:#CBD5E1!important;color:#0F172A!important}
+body :is(.card,.panel,.stat,.nav-card,.mode-card,.application,.task,.document,.content-card,.feature-card,.quick-card,.form-card,.catalog-card,.workspace-card,.client-card,.review-card,.summary-card,.metric-card,.step-card,.result-card,.settings-card,.upload-card,.document-card,.section,.workspace,.step,.feature,.cta,.box) {background-color:#FFFFFF!important;border-color:#CBD5E1!important;border-radius:16px!important;box-shadow:0 4px 20px rgba(15,23,42,.06)!important;color:#0F172A!important}
+body a {color:#1D4ED8!important}
+body :is(button,input[type=submit],input[type=button],.btn,.btn-primary,.primary-btn,.submit-btn,.primary,.continue,.add) {background-color:#1D4ED8!important;background-image:none!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid #1D4ED8!important;border-radius:12px!important;min-height:44px!important}
+body :is(.btn-secondary,.secondary,.secondary-btn,.btn-outline,.filter,.icon-btn,.google,.btn-ghost,.back-arrow-btn) {background-color:#FFFFFF!important;color:#0F4C81!important;-webkit-text-fill-color:#0F4C81!important;border:1px solid #CBD5E1!important}
+body :is(input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=hidden]),select,textarea) {background-color:#FFFFFF!important;color:#0F172A!important;-webkit-text-fill-color:#0F172A!important;border:1px solid #94A3B8!important;border-radius:12px!important;min-height:44px!important;max-width:100%;box-sizing:border-box}
+body :is(input,select,textarea)[aria-invalid=true],body :is(input,select,textarea).error {border-color:#B91C1C!important}
+body :is(.error,.field-error,.error-message) {color:#B91C1C!important}
+body :is(.badge,.tag,.chip,.pill,.status-badge,.catalog-tag) {background:#E0F2FE!important;color:#0F4C81!important;border-color:#BAE6FD!important;border-radius:999px!important}
+body :is(.progress-fill,.progress-bar) {background:#0D9488!important}
+body :is(.ffm-page-eyebrow,.stat-value,.stat-number,.builder-title,.quick-icon) {color:#0F4C81!important}
+body :is(a,button,input,select,textarea,summary):focus-visible {outline:3px solid #0D9488!important;outline-offset:3px!important}
+body :is(.table-wrap,.table-responsive,.table-container) {max-width:100%;overflow-x:auto}
+body :is(.container,.page,.workspace,.panel,.card,.grid,.form-grid,.content,.main-content) {min-width:0;box-sizing:border-box}
+@media(max-width:768px) {
+  body :is(.toolbar,.page-head,.header-inner,.form-row,.actions,.button-row) {flex-wrap:wrap!important}
+  body :is(.form-grid,.cards-grid,.stats-grid,.catalog-grid) {grid-template-columns:minmax(0,1fr)!important}
+  body :is(.table-wrap,.table-responsive,.table-container) {overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+  body :is(.container,.page,.main-content) {max-width:100%;box-sizing:border-box}
+}
+}

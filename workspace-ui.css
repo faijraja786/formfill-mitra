@@ -474,3 +474,14 @@ body :is(input,select,textarea){background-color:#EEF8FF!important;border-color:
 body :is(.badge,.tag,.chip,.pill,.status,.status-badge){background-color:#D1F5FF!important;border-color:#78E3FD!important;color:#000000!important}
 body :is(.progress-fill,.progress-bar){background-color:#34F6F2!important}
 ::selection{background:#34F6F2!important;color:#000000!important}
+
+/* Responsive citizen workspace refinements; preserve visibility and application state. */
+@layer ffm-citizen {
+  body :is(.table-wrap,.table-responsive,.table-container) {max-width:100%;overflow-x:auto}
+  body :is(.form-grid,.cards-grid,.stats-grid,.catalog-grid,.workspace-grid) > * {min-width:0}
+  @media(max-width:768px) {
+    body :is(.toolbar,.page-head,.button-row,.actions) {flex-wrap:wrap!important}
+    body :is(.container,.page,.main-content) {max-width:100%;box-sizing:border-box}
+    body :is(.table-wrap,.table-responsive,.table-container) table {min-width:560px}
+  }
+}

@@ -18,7 +18,17 @@ const popup = read("browser-extension/popup.js");
 const manifest = JSON.parse(read("browser-extension/manifest.json"));
 const professionalClients = read("professional-clients.js");
 const shell = read("app-shell.js");
+const resetPassword = read("reset-password.html");
 assert.match(shell, /\.ffm-menu-bars i\{[^}]*background:#fff\}/, "Hamburger bars must contrast against the black menu button");
+
+// Professional client association must survive both draft creation and draft updates.
+assert.match(filling, /clientId: role === "professional" \? \(localStorage\.getItem\("currentClientId"\) \|\| ""\) : ""/, "Professional draft create/update must carry the selected client ID");
+assert.match(review, /clientId: localStorage\.getItem\("loginType"\) === "professional" \? \(localStorage\.getItem\("currentClientId"\) \|\| ""\) : ""/, "Final Review must preserve the selected Professional client ID");
+assert.match(server, /const applicantEdit = body\.answers !== undefined \|\| body\.applicant !== undefined \|\| body\.clientId !== undefined/, "Client association changes must follow draft-owner edit rules");
+assert.match(server, /updates\.clientId = clientId \|\| null/, "Backend must persist the selected client ID when updating a draft");
+assert.match(resetPassword, /verifyPasswordResetCode/ , "Password reset page must verify Firebase action codes");
+assert.match(resetPassword, /confirmPasswordReset/ , "Password reset page must update the password through Firebase Auth");
+assert.equal(resetPassword.includes("api/reset-password.php"), false, "Password reset must not call a missing PHP endpoint");
 
 // Keep the seeded catalogue and admin template on the same current ServicePlus IDs.
 assert.match(admin, /\$\("portalEntryUrl"\)\.value="https:\/\/serviceonline\.bihar\.gov\.in\/renderApplicationForm\.do\?serviceId=4640013/, "Admin Income template must prefill the exact official RO application URL");

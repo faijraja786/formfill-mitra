@@ -1685,7 +1685,7 @@ app.delete("/api/applications/:id", requireUser, requireProfile, async (req, res
 app.patch("/api/applications/:id", requireUser, requireProfile, async (req, res) => {
   const body = req.body || {};
   const updates = {};
-  const applicantEdit = body.answers !== undefined || body.applicant !== undefined;
+  const applicantEdit = body.answers !== undefined || body.applicant !== undefined || body.clientId !== undefined;
   const hasStaffFields = body.status !== undefined || body.reviewNotes !== undefined;
   if (body.answers !== undefined) {
     if (!body.answers || typeof body.answers !== "object" || Array.isArray(body.answers) || Object.keys(body.answers).length > 200) return fail(res, 400, "Invalid draft answers.");
@@ -1707,6 +1707,13 @@ app.patch("/api/applications/:id", requireUser, requireProfile, async (req, res)
       if (body.applicant[key] !== undefined) safeApplicant[key] = clean(body.applicant[key]).slice(0, max);
     }
     updates.applicant = safeApplicant;
+  }
+  if (body.clientId !== undefined) {
+    if (req.profile.role !== "professional") return fail(res, 403, "Only Professional applications can be linked to a client.");
+    if (body.clientId !== null && typeof body.clientId !== "string") return fail(res, 400, "Invalid client reference.");
+    const clientId = clean(body.clientId).slice(0, 200);
+    if (body.clientId && !clientId) return fail(res, 400, "Invalid client reference.");
+    updates.clientId = clientId || null;
   }
   if (body.status !== undefined) {
     if (!["preparation", "submitted", "portal_submitted", "under_review", "needs_correction", "approved", "rejected", "completed"].includes(body.status)) return fail(res, 400, "Invalid application status.");
@@ -2687,7 +2694,7 @@ app.post("/api/ai/document-read", documentAiLimiter, requireUser, requireProfile
 
 
 /**
- * Create a short-lived, single-use Android Autofill handoff.
+ * Create a short-lived, single-use manual Android Quick Copy handoff.
  * Applicant data is never placed in the app-link URL; only a random token is.
  */
 app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) => {
@@ -2701,7 +2708,7 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
     }
     const serialized = JSON.stringify(payload);
     if (Buffer.byteLength(serialized, "utf8") > 20000) {
-      return fail(res, 413, "This application is too large for Android Autofill. Use the website's mobile copy assistant.");
+      return fail(res, 413, "This application is too large for Android Quick Copy. Use the website's mobile copy assistant.");
     }
     if (!payload.applicant || typeof payload.applicant !== "object" || Array.isArray(payload.applicant) ||
         !payload.answers || typeof payload.answers !== "object" || Array.isArray(payload.answers) ||
@@ -2717,11 +2724,6 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
       return fail(res, 404, "This form is no longer published. Refresh Browse Forms and try again.");
     }
     const form = formSnapshot.data() || {};
-    const verifiedAndroidRoute = isVerifiedPortalUrlForDevice(form, "android", payload.portalEntryUrl);
-    const consentedUnverifiedAndroidTrial = payload.allowUnverifiedAttempt === true && payload.androidHandoffConsent === true && clean(form.portalSupport).toLowerCase() !== "manual_only";
-    if (!verifiedAndroidRoute && !consentedUnverifiedAndroidTrial && !isAutofillSandboxForm(form)) {
-      return fail(res, 403, "Android Autofill is not verified for this exact route. Explicitly consent to a one-time trial on an approved HTTPS portal or complete a device test first.");
-    }
     const trustedUrls = [
       form.officialLink, form.portalEntryUrl,
       ...Object.values(form.portalRoutes && typeof form.portalRoutes === "object" ? form.portalRoutes : {}),
@@ -2753,6 +2755,9 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
     }
     // The allowlist is derived from the published server-side form record, never trusted from browser input.
     payload.allowedDomains = trustedHosts;
+    // Consent is for manual copying only; it does not verify or authorize autofill.
+    payload.handoffMode = "manual_quick_copy";
+    payload.allowUnverifiedAttempt = false;
 
     const token = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
@@ -2763,7 +2768,7 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
       expiresAt,
       createdAt: now()
     });
-    writeAudit(req.profile, "mobile_autofill.handoff_created", "mobile_handoff", tokenHash, {
+    writeAudit(req.profile, "mobile_quick_copy.handoff_created", "mobile_handoff", tokenHash, {
       formName: clean(payload.formName).slice(0, 120),
       expiresInSeconds: 180
     }).catch(error => console.error("Mobile handoff audit failed:", error.message));
@@ -2771,7 +2776,7 @@ app.post("/api/mobile-handoffs", requireUser, requireProfile, async (req, res) =
     return res.status(201).json({ token, expiresInSeconds: 180 });
   } catch (error) {
     console.error("Mobile handoff creation failed:", error.message);
-    return fail(res, 500, "Could not prepare the Android Autofill handoff. Please try again.");
+    return fail(res, 500, "Could not prepare the Android Quick Copy handoff. Please try again.");
   }
 });
 
@@ -2803,12 +2808,34 @@ app.post("/api/mobile-handoffs/exchange", async (req, res) => {
     const formId = clean(payload.formId);
     const formSnapshot = formId ? await db.collection("forms").doc(formId).get() : null;
     const exchangeForm = formSnapshot && formSnapshot.exists ? (formSnapshot.data() || {}) : {};
-    const verifiedAndroidRoute = isVerifiedPortalUrlForDevice(exchangeForm, "android", payload.portalEntryUrl);
-    const consentedUnverifiedAndroidTrial = payload.allowUnverifiedAttempt === true && payload.androidHandoffConsent === true && clean(exchangeForm.portalSupport).toLowerCase() !== "manual_only";
     if (!formSnapshot || !formSnapshot.exists || exchangeForm.status !== "published" ||
-        (!verifiedAndroidRoute && !consentedUnverifiedAndroidTrial && !isAutofillSandboxForm(exchangeForm))) {
-      return fail(res, 403, "Android Autofill verification or explicit trial consent is no longer valid. Return to Browse Forms.");
+        payload.reviewConfirmed !== true || payload.androidHandoffConsent !== true ||
+        payload.handoffMode !== "manual_quick_copy") {
+      return fail(res, 403, "Manual Quick Copy consent or the published form is no longer valid. Return to Final Review.");
     }
+    // Recheck the portal against the current published form before releasing data.
+    const exchangeUrls = [
+      exchangeForm.officialLink, exchangeForm.portalEntryUrl,
+      ...Object.values(exchangeForm.portalRoutes && typeof exchangeForm.portalRoutes === "object" ? exchangeForm.portalRoutes : {}),
+      ...(Array.isArray(exchangeForm.approvedRedirectDomains) ? exchangeForm.approvedRedirectDomains.map(host => "https://" + host) : [])
+    ];
+    const exchangeHosts = new Set(exchangeUrls.map(value => {
+      try {
+        const url = new URL(clean(value));
+        return url.protocol === "https:" && !url.username && !url.password ? url.hostname.toLowerCase() : "";
+      } catch (_) { return ""; }
+    }).filter(Boolean));
+    for (const value of [payload.officialLink, payload.portalEntryUrl]) {
+      let url;
+      try { url = new URL(clean(value)); } catch (_) {
+        return fail(res, 403, "The selected portal is no longer approved.");
+      }
+      if (url.protocol !== "https:" || url.username || url.password ||
+          !exchangeHosts.has(url.hostname.toLowerCase())) {
+        return fail(res, 403, "The selected portal is no longer approved.");
+      }
+    }
+    payload.allowedDomains = [...exchangeHosts];
     return res.json({ payload });
   } catch (error) {
     console.error("Mobile handoff exchange failed:", error.message);
