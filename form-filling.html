@@ -1426,9 +1426,9 @@ function showInlineErrors(){
         let message = "";
         if (field && (field.required === true || field.required === "true") && !value) {
             message = (field.label || key.replace(/_/g, " ")) + " is required.";
-        } else if (key === "mobile" && value && !/^\\d{10}$/.test(value)) {
+        } else if (key === "mobile" && value && !/^\d{10}$/.test(value)) {
             message = "Mobile Number must contain 10 digits.";
-        } else if (key === "pin" && value && !/^\\d{6}$/.test(value)) {
+        } else if (key === "pin" && value && !/^\d{6}$/.test(value)) {
             message = "PIN Code must contain 6 digits.";
         }
         if (!message) return;
