@@ -445,7 +445,7 @@ button{
     <!-- Continue -->
     <div class="card">
         <div class="actions" style="justify-content:flex-end">
-            <button type="button" class="btn-primary" onclick="continueToFinalReview()">
+            <button type="button" class="btn-primary" id="continueReviewButton" onclick="continueToFinalReview()">
                 Continue →
             </button>
         </div>
@@ -1406,78 +1406,86 @@ async function clearFormFields(){
    Continue
 --------------------------------------------------------- */
 
+let continuingToReview = false;
+
+function clearInlineErrors(){
+    document.querySelectorAll("#dynamicForm .inline-field-error").forEach(node => node.remove());
+    document.querySelectorAll("#dynamicForm [data-field-key]").forEach(el => {
+        el.removeAttribute("aria-invalid");
+        el.removeAttribute("aria-describedby");
+    });
+}
+
+function showInlineErrors(){
+    clearInlineErrors();
+    let first = null;
+    document.querySelectorAll("#dynamicForm [data-field-key]").forEach(el => {
+        const key = el.dataset.fieldKey;
+        const field = (fields || []).find(item => normalizeKey(item.key || item.name) === key);
+        const value = String(el.value || "").trim();
+        let message = "";
+        if (field && (field.required === true || field.required === "true") && !value) {
+            message = (field.label || key.replace(/_/g, " ")) + " is required.";
+        } else if (key === "mobile" && value && !/^\\d{10}$/.test(value)) {
+            message = "Mobile Number must contain 10 digits.";
+        } else if (key === "pin" && value && !/^\\d{6}$/.test(value)) {
+            message = "PIN Code must contain 6 digits.";
+        }
+        if (!message) return;
+        const error = document.createElement("div");
+        error.className = "inline-field-error";
+        error.id = el.id + "_error";
+        error.textContent = message;
+        error.style.cssText = "color:#b42318;font-size:14px;margin-top:5px";
+        el.setAttribute("aria-invalid","true");
+        el.setAttribute("aria-describedby",error.id);
+        el.insertAdjacentElement("afterend",error);
+        if (!first) first = el;
+    });
+    if (first) {
+        first.focus();
+        first.scrollIntoView({block:"center",behavior:"smooth"});
+    }
+}
+
 async function continueToFinalReview(){
-
-    const errors =
-        validateForm();
-
-
-    if(errors.length > 0){
-
-        showStatus(
-            "Please complete: " +
-            errors.join(", "),
-            "error"
-        );
-
-        window.scrollTo({
-            top:0,
-            behavior:"smooth"
-        });
-
+    if (continuingToReview) return;
+    const button = document.getElementById("continueReviewButton");
+    const errors = validateForm();
+    if (errors.length) {
+        showInlineErrors();
+        showStatus("Please correct the highlighted fields: " + errors.join(", "), "error");
         return;
     }
-
-
-    /*
-       Save before continuing
-    */
-
-    const data =
-        collectFormData();
-
-
-    applicant = {
-        ...applicant,
-        ...data
-    };
-
-
-    localStorage.setItem(
-        "currentApplicant",
-        JSON.stringify(applicant)
-    );
-
-
-    localStorage.setItem(
-        "formData",
-        JSON.stringify(data)
-    );
-
-
-    localStorage.setItem(
-        "formFillingCompleted",
-        "true"
-    );
-
-
-    const verification =
-        document.getElementById(
-            "verificationStatus"
-        ).value;
-
-
-    localStorage.setItem(
-        "verificationStatus",
-        verification
-    );
-
-
-    const saved=await saveChanges();
-    if(!saved)return;
-
-    /* Final Review */
-    window.location.href = "final-review.html";
+    clearInlineErrors();
+    continuingToReview = true;
+    const originalLabel = button ? button.textContent : "Continue →";
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Saving…";
+    }
+    localStorage.removeItem("formFillingCompleted");
+    try {
+        showStatus("Saving your application. Please wait…", "info");
+        const saved = await saveChanges();
+        if (!saved) {
+            showStatus("Save failed. Check the message or your connection, then press Continue to retry.", "error");
+            return;
+        }
+        const verification = document.getElementById("verificationStatus").value;
+        localStorage.setItem("verificationStatus", verification);
+        localStorage.setItem("formFillingCompleted", "true");
+        window.location.href = "final-review.html";
+    } catch (error) {
+        localStorage.removeItem("formFillingCompleted");
+        showStatus("Could not continue. Please try again.", "error");
+    } finally {
+        continuingToReview = false;
+        if (button) {
+            button.disabled = false;
+            button.textContent = originalLabel;
+        }
+    }
 }
 
 
