@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="#F5FAFF">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:id="@+id/quick_service" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Quick Copy Helper"
+            android:textSize="24sp" android:textStyle="bold" android:textColor="#123A63" />
+        <TextView android:id="@+id/quick_status" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:paddingTop="12dp" android:paddingBottom="12dp"
+            android:accessibilityLiveRegion="polite" android:textColor="#334155" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Form Fill Mitra is an independent assistance platform, not a government service. Copy each field manually. CAPTCHA, OTP, payment, e-Sign and final submission remain manual. Return to this app to copy another field."
+            android:textColor="#334155" android:paddingBottom="12dp" />
+        <Button android:id="@+id/quick_open" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Open Official Portal" />
+        <Button android:id="@+id/quick_clear" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Clear Temporary Data" />
+        <LinearLayout android:id="@+id/quick_rows" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>
