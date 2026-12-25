@@ -1682,6 +1682,8 @@ async function loadSmartProfile(){
     button.disabled=true;
     try{
         const [{auth},{apiRequest}]=await Promise.all([import("./firebase-init.js"),import("./api-client.js")]);
+        // Wait for Firebase to restore the existing session on a fresh page load.
+        if (typeof auth.authStateReady === "function") await auth.authStateReady();
         if(!auth.currentUser) throw new Error("Sign in to load your saved profile.");
         const uid=auth.currentUser.uid;
         let record;
