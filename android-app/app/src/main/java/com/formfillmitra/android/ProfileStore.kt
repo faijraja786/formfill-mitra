@@ -15,6 +15,10 @@ data class UserProfile(
 )
 
 class ProfileStore(context: Context) {
+    companion object {
+        const val HANDOFF_MAX_AGE_MS = 3 * 60 * 60 * 1000L
+    }
+
     private val prefs = EncryptedSharedPreferences.create(
         context,
         "ffm_private_profile",
