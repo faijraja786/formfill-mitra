@@ -150,7 +150,8 @@ assert.equal(shouldBlockSensitiveClue("OTP"), true, "OTP must never be autofille
 assert.match(review, /androidButton\.addEventListener\("click",\s*\(\)\s*=>\s*completeReview\(\)\)/, "Android CTA must use the common reviewed confirmation flow");
 assert.match(review, /if\(!checkbox\.checked\)[\s\S]*?Please confirm that you have reviewed all information/, "Final Review must require applicant confirmation");
 assert.match(review, /if \(device === "android" && !document\.getElementById\("androidHandoffConsent"\)\.checked\)/, "Every Android handoff must require explicit consent");
-assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
+assert.ok(review.includes('window.location.href = "formfillmitra://handoff?token="'), "Android handoff must open the app with its token");
+assert.ok(review.includes("The Android app did not open"), "Failed app launch must show a manual recovery message");
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
 assert.match(server, /payload\.reviewConfirmed !== true \|\| payload\.androidHandoffConsent !== true/, "Backend must reject handoffs without explicit review and consent");
 assert.match(server, /payload\.allowUnverifiedAttempt === true && payload\.androidHandoffConsent === true/, "Backend unverified trial must require explicit user consent");
