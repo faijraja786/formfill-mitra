@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
 import android.view.View
+import android.widget.CheckBox
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -24,6 +25,12 @@ class QuickCopyActivity : Activity() {
     private lateinit var open: Button
     private lateinit var clear: Button
     private var portal: String? = null
+    private var reviewed = false
+    private lateinit var consent: CheckBox
+    private lateinit var review: Button
+    private lateinit var summary: LinearLayout
+    private lateinit var copyFull: Button
+    private lateinit var chips: LinearLayout
     private val expiryCheck = object : Runnable {
         override fun run() {
             refresh()
@@ -39,6 +46,35 @@ class QuickCopyActivity : Activity() {
         rows = findViewById(R.id.quick_rows)
         open = findViewById(R.id.quick_open)
         clear = findViewById(R.id.quick_clear)
+        consent = findViewById(R.id.quick_consent)
+        review = findViewById(R.id.quick_review)
+        summary = findViewById(R.id.quick_summary)
+        copyFull = findViewById(R.id.quick_copy_full)
+        chips = findViewById(R.id.quick_chips)
+        consent.setOnCheckedChangeListener { _, checked ->
+            if (!checked) {
+                reviewed = false
+                summary.visibility = View.GONE
+            }
+            review.isEnabled = checked && hasActiveApplication()
+        }
+        review.setOnClickListener {
+            if (consent.isChecked && hasActiveApplication()) {
+                reviewed = true
+                summary.visibility = View.VISIBLE
+                refresh()
+            }
+        }
+        copyFull.setOnClickListener {
+            if (!reviewed || !consent.isChecked || !hasActiveApplication()) { refresh(); return@setOnClickListener }
+            val lines = mutableListOf<String>()
+            for (i in 0 until rows.childCount) {
+                val row = rows.getChildAt(i) as? LinearLayout ?: continue
+                val label = row.getChildAt(0) as? TextView ?: continue
+                lines.add(label.text.toString())
+            }
+            if (lines.isNotEmpty()) copyText("Full summary", lines.joinToString("\n"))
+        }
         open.setOnClickListener {
             val url = validPortal() ?: run { refresh(); return@setOnClickListener }
             try {
@@ -66,6 +102,25 @@ class QuickCopyActivity : Activity() {
         super.onPause()
     }
 
+    private fun hasActiveApplication(): Boolean {
+        val saved = store.pendingApplicationSavedAt()
+        val now = System.currentTimeMillis()
+        return store.pendingApplication().isNotBlank() && saved > 0 && now >= saved &&
+            now - saved < ProfileStore.HANDOFF_MAX_AGE_MS
+    }
+
+    private fun copyText(label: String, value: String) {
+        if (!reviewed || !consent.isChecked || !hasActiveApplication()) { refresh(); return }
+        val clip = ClipData.newPlainText(label, value)
+        if (Build.VERSION.SDK_INT >= 33) {
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+        }
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+        Toast.makeText(this, "Copied $label", Toast.LENGTH_SHORT).show()
+    }
+
     private fun validPortal(): String? {
         val saved = store.pendingApplicationSavedAt()
         val now = System.currentTimeMillis()
@@ -88,6 +143,11 @@ class QuickCopyActivity : Activity() {
         if (raw.isBlank() || expired) {
             if (raw.isNotBlank()) store.clearPendingApplication()
             portal = null
+            reviewed = false
+            consent.isChecked = false
+            review.isEnabled = false
+            summary.visibility = View.GONE
+            chips.removeAllViews()
             rows.removeAllViews()
             open.isEnabled = false
             clear.isEnabled = false
@@ -102,6 +162,7 @@ class QuickCopyActivity : Activity() {
             return
         }
         portal = validPortal()
+        review.isEnabled = consent.isChecked
         open.isEnabled = portal != null
         clear.isEnabled = true
         val minutes = ((ProfileStore.HANDOFF_MAX_AGE_MS - (now - saved) + 59999) / 60000)
@@ -111,6 +172,7 @@ class QuickCopyActivity : Activity() {
         if (service.text.toString() == name && rows.childCount > 0) return
         service.text = name
         rows.removeAllViews()
+        chips.removeAllViews()
         val applicant = payload.optJSONObject("applicant") ?: JSONObject()
         val answers = payload.optJSONObject("answers") ?: JSONObject()
         val fields = payload.optJSONArray("fields")
@@ -143,18 +205,25 @@ class QuickCopyActivity : Activity() {
                 text = "Copy"
                 contentDescription = "Copy $label"
                 setOnClickListener {
-                    if (validPortal() == null) { refresh(); return@setOnClickListener }
-                    val clip = ClipData.newPlainText(label, value)
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        clip.description.extras = PersistableBundle().apply {
-                            putBoolean("android.content.extra.IS_SENSITIVE", true)
-                        }
-                    }
-                    (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-                    Toast.makeText(this@QuickCopyActivity, "Copied $label", Toast.LENGTH_SHORT).show()
+                    copyText(label, value)
                 }
             })
             rows.addView(row)
         }
+        val important = listOf(
+            "Name" to listOf("fullname", "applicantname", "name"),
+            "Father's Name" to listOf("fathername", "guardianname"),
+            "Address" to listOf("address", "fulladdress"),
+            "Mobile" to listOf("mobile", "phone", "mobilenumber")
+        )
+        fun normalize(s: String) = s.lowercase().replace(Regex("[^a-z0-9]"), "")
+        for ((label, keys) in important) {
+            val value = values.entries.firstOrNull { entry -> keys.any { normalize(it) == normalize(entry.key) } }?.value ?: continue
+            chips.addView(Button(this).apply {
+                text = "Copy $label"
+                setOnClickListener { copyText(label, value) }
+            })
+        }
+        copyFull.isEnabled = values.isNotEmpty()
     }
 }

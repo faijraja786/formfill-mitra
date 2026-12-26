@@ -298,6 +298,16 @@ button{
 #dynamicForm .autofilled{border-color:#0D9488!important;background-color:#F0FDFA!important}
 #dynamicForm .autofill-badge{color:#115E59!important;background:#CCFBF1;border-radius:999px;padding:3px 9px;font-size:12px;display:inline-block;margin-top:5px}
 </style>
+<style>
+@media(max-width: 480px) {
+  .container{padding:0 10px;margin:14px auto}
+  .card{padding:14px;min-width:0}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .field, .field input, .field select, .field textarea{min-width:0;max-width:100%}
+  #smartProfileFill{width:100%;white-space:normal;min-height:44px}
+  #smartFillStatus{overflow-wrap:anywhere}
+}
+</style>
 </head>
 
 <body>
@@ -357,7 +367,7 @@ button{
 
         <h2>Key Applicant Details</h2>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px">
-<button type="button" id="smartProfileFill" class="btn-secondary" disabled>Auto-Fill from Profile / Client</button>
+<button type="button" id="smartProfileFill" class="btn-secondary" disabled>One-Tap Auto-Fill from Profile / Client / OCR</button>
 <span id="smartFillStatus" role="status" aria-live="polite" class="help"></span></div>
         <p id="detailsHelper" class="help" style="margin:0 0 16px;line-height:1.6">We have prefilled what we could read. Check these key details and complete only what is missing.</p>
 
@@ -1713,7 +1723,8 @@ async function loadSmartProfile(){
         const values=smartValues(record);
         const fill=()=>{
             const count=applySmartValues(values,"profile / client");
-            status.textContent=count+" empty field(s) filled from profile / client. Review all details and complete remaining fields manually.";
+            const ocrCount=fillSmartOCR();
+            status.textContent=count+" field(s) filled from profile / client; "+ocrCount+" from OCR. Existing answers were kept. Review all details.";
         };
         button.onclick=fill;
         button.disabled=false;
@@ -1734,6 +1745,7 @@ function fillSmartOCR(){
     const count=applySmartValues(values,"document OCR");
     const status=document.getElementById("smartFillStatus");
     if(status && count) status.textContent=count+" field(s) filled from document OCR. Verify against the original.";
+    return count;
 }
 
 /* ---------------------------------------------------------

@@ -1436,7 +1436,7 @@ async function completeReview(){
                 if (!mobileHandoff || !/^[a-f0-9]{64}$/.test(mobileHandoff.token || "")) {
                     throw new Error("Secure Android handoff could not be created. Please use the mobile copy assistant below.");
                 }
-                showStatus("Preparation saved. Opening Android Quick Copy Helper. Copy individual fields and open the official portal manually. CAPTCHA, OTP, payment, e-Sign and final submission remain manual.", "success");
+                showStatus("Preparation saved. Opening the app to review the summary, copy details or open the official portal. Portal entry, CAPTCHA, OTP, payment, e-Sign and submission remain manual.", "success");
                 launchAndroidHandoff(mobileHandoff.token, portal);
                 return;
             }

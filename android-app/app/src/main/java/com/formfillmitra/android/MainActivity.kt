@@ -93,7 +93,7 @@ class MainActivity : Activity() {
                 store.savePendingApplication(decoded)
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
-                        status.text = "Reviewed application received. Copy fields manually in Quick Copy Helper."
+                        status.text = "Reviewed application received. Confirm the details in the app before copying or opening the portal."
                         startActivity(Intent(this, QuickCopyActivity::class.java))
                     }
                 }
@@ -119,7 +119,7 @@ class MainActivity : Activity() {
             textSize = 26f
         })
         root.addView(TextView(this).apply {
-            text = "Independent assistance platform, not a government service. Review your application on the website, then use Quick Copy to copy individual fields manually."
+            text = "Independent assistance platform, not a government service. Review your application on the website, then open the reviewed summary in the app."
             textSize = 16f
         })
         status = TextView(this).apply { text = "Open Final Review to prepare a temporary application." }
@@ -127,7 +127,7 @@ class MainActivity : Activity() {
         root.addView(button("Open Form Fill Mitra Workspace") {
             CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, Uri.parse(WEBSITE_URL))
         })
-        root.addView(button("Open Quick Copy Helper") {
+        root.addView(button("Open Reviewed Application / Copy Helper") {
             startActivity(Intent(this, QuickCopyActivity::class.java))
         })
         root.addView(button("Clear Temporary Application Data") {
