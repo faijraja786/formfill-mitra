@@ -777,6 +777,26 @@ function normalizeDateForInput(value){
    Create field HTML
 --------------------------------------------------------- */
 
+// Native browser autofill hints for applicant fields only.
+function applicantAutocomplete(key, label){
+    const groups = {
+        "name": ["full_name","fullname","name","applicant_name","candidate_name"],
+        "tel": ["mobile","mobile_number","phone","phone_number","contact_number"],
+        "email": ["email","email_address"],
+        "bday": ["dob","date_of_birth","dateofbirth","birth_date","birthdate","birth_day","date_birth"],
+        "sex": ["gender","sex"],
+        "street-address": ["full_address","address","complete_address","permanent_address","present_address"],
+        "address-level2": ["city","town","village_city","village_or_city","village"],
+        "address-level1": ["state","state_name"],
+        "postal-code": ["pin","pincode","pin_code","postal_code","zip"]
+    };
+    const keys = [normalizeKey(key), normalizeKey(label)];
+    for(const [token, aliases] of Object.entries(groups)){
+        if(keys.some(k => aliases.includes(k))) return token;
+    }
+    return "";
+}
+
 function createField(field, index){
 
     const key = normalizeKey(
@@ -831,6 +851,9 @@ function createField(field, index){
         : "";
 
 
+    const autocomplete = applicantAutocomplete(key, label);
+    const autocompleteAttr = autocomplete ? `autocomplete="${autocomplete}"` : "";
+
     const safeKey =
         escapeHTML(key);
 
@@ -871,6 +894,7 @@ function createField(field, index){
                 id="field_${safeKey}"
                 name="${safeKey}"
                 data-field-key="${safeKey}"
+                ${autocompleteAttr}
                 ${required ? "required" : ""}
                 ${finalValue ? "class='autofilled'" : ""}
             >
@@ -910,6 +934,7 @@ function createField(field, index){
                 id="field_${safeKey}"
                 name="${safeKey}"
                 data-field-key="${safeKey}"
+                ${autocompleteAttr}
                 placeholder="${safePlaceholder}"
                 ${required ? "required" : ""}
                 class="${finalValue ? "autofilled" : ""}"
@@ -935,6 +960,7 @@ function createField(field, index){
                 id="field_${safeKey}"
                 name="${safeKey}"
                 data-field-key="${safeKey}"
+                ${autocompleteAttr}
                 value="${safeValue}"
                 placeholder="${safePlaceholder}"
                 ${required ? "required" : ""}
