@@ -55,36 +55,15 @@ assert.match(server, /systemSeed: "bihar-rtps-v14"/, "The route correction must 
 assert.ok(["pan_application_type","applicant_category"].every(key => server.includes('key: "' + key + '"')), "PAN preparation must capture the official application type and individual applicant category");
 assert.match(server, /key: "pan_application_type"[^\n]*options: \["Form 93 — Individual \(Citizen of India\)"\]/, "PAN preparation must use the current Form 93 route, not the retired generic New option");
 assert.match(server, /form\.id === "pan-card-application"[\s\S]*?panFields/, "Existing PAN records must receive the new application-choice fields during migration");
-assert.match(android, /pan_application_type:\["pan_application_type","application_type","pan_type"\]/, "Android must map the PAN application-type selector");
-assert.match(android, /applicant_category:\["applicant_category","applicant_type","pan_applicant_category"\]/, "Android must map the individual applicant-category selector");
-assert.match(android, /is_indian_citizen:\["is_indian_citizen","citizen_of_india","whether_citizen_of_india","indian_citizen"\]/, "Android must map the official citizenship selector");
-assert.match(android, /hasPanNumberClue/, "Android must keep PAN-number fields excluded from Autofill");
-assert.match(android, /candidate === normalizedKey/, "Android field matching must be exact to avoid filling relatives' names into applicant fields");
-assert.match(android, /relativeNameTokens = \["father","mother","guardian","husband","spouse","parent"/, "Android WebView must detect relative-name labels");
-assert.match(android, /hasRelativeNameClue && candidates\.some\(candidate => applicantNameKeys\.has\(candidate\)\)/, "Android WebView must block generic applicant-name attributes on relative-name fields");
-const relativeGuard = android.match(/const relativeNameTokens = \[[\s\S]*?if \(hasRelativeNameClue && candidates\.some\(candidate => applicantNameKeys\.has\(candidate\)\)\) return undefined;/);
-assert.ok(relativeGuard, "Android WebView relative-name guard must be extractable for behavior tests");
-const relativeGuardBody = relativeGuard[0].replace(
-  /if \(hasRelativeNameClue && candidates\.some\(candidate => applicantNameKeys\.has\(candidate\)\)\) return undefined;/,
-  "return hasRelativeNameClue && candidates.some(candidate => applicantNameKeys.has(candidate));"
-);
-const relativeGuardBlocks = new Function("clues", "candidates", relativeGuardBody);
-assert.equal(relativeGuardBlocks("father_s_first_name", ["first_name"]), true, "generic first_name must be blocked for a father's first-name field");
-assert.equal(relativeGuardBlocks("mother_s_given_name", ["given_name"]), true, "generic given_name must be blocked for a mother's name field");
-assert.equal(relativeGuardBlocks("applicant_first_name", ["first_name"]), false, "applicant first-name field must remain eligible");
-assert.equal(relativeGuardBlocks("father_name", ["father_name"]), false, "the correct father_name field must remain eligible");
 assert.match(extension, /candidate === normalizedKey/, "Desktop field matching must be exact to avoid filling relatives' names into applicant fields");
 assert.match(background, /pending\.portalSupport === "manual_only"/, "Desktop background must never auto-inject for manual-only forms");
 assert.match(background, /pending\.autofillVerifiedForDevice !== true && pending\.allowUnverifiedAttempt !== true/, "Desktop background must require device verification or explicit test consent");
 assert.match(background, /canonical\(parsed\.href\) !== canonical\(target\.href\)/, "Desktop background must inject only on the exact verified route, not any same-origin page");
 assert.match(popup, /canonical\(current\.href\) !== canonical\(intended\.href\)/, "Desktop popup must reject same-origin route changes");
 assert.match(extension, /current\.toString\(\) !== intended\.toString\(\)/, "Desktop filler must independently reject unverified route redirects");
-assert.match(android, /return allowedDomains\.any \{ host == it \}/, "Android WebView must trust only exact administrator-approved hosts");
 assert.match(androidService, /allowed\.any \{ domain == it \}/, "Android Autofill service must trust only exact administrator-approved hosts");
 assert.match(mainActivity, /allowed\.isNotBlank\(\) && host == allowed/, "Android handoff must trust only exact administrator-approved hosts");
 assert.ok(!mainActivity.includes('host.endsWith(".$allowed")'), "Android handoff must not accept unapproved subdomains");
-assert.match(android, /private fun isVerifiedRoute\(raw: String\)/, "Android must compare every page against the exact verified route");
-assert.match(android, /isVerifiedRoute\(webView\.url\.orEmpty\(\)\)/, "Android fill action must re-check the exact current route");
 assert.match(extension, /payload\.portalSupport === "manual_only"/, "Desktop filler must independently block manual-only forms");
 assert.match(extension, /payload\.autofillVerifiedForDevice !== true && payload\.allowUnverifiedAttempt !== true/, "Desktop filler must independently require verification or explicit test consent");
 assert.match(background, /parsed\.protocol !== "https:"/, "Desktop background must refuse insecure HTTP pages");
@@ -93,16 +72,11 @@ assert.match(extension, /window\.location\.protocol !== "https:"/, "Desktop fill
 assert.ok(manifest.optional_host_permissions.includes("https://*/*"), "Desktop extension must request HTTPS host permissions only");
 assert.ok(!manifest.optional_host_permissions.includes("http://*/*"), "Desktop extension must never request insecure HTTP host permissions");
 assert.match(androidService, /hasPanNumberClue/, "Android system Autofill must also exclude PAN-number fields");
-for (const [label, source] of [["Android WebView", android], ["Desktop extension", extension], ["Android system Autofill", androidService]]) {
+for (const [label, source] of [["Desktop extension", extension], ["Android system Autofill", androidService]]) {
   for (const token of ["payment", "upi_id", "signature", "cardholder"]) {
     assert.ok(source.includes(token), label + " must keep " + token + " fields manual");
   }
 }
-assert.match(android, /optionValues\.includes\(item\)/, "Android WebView radio and checkbox choices must use exact option matches");
-assert.doesNotMatch(android, /optionClues\.includes\(item\)/, "Android WebView must not use substring matching for radio choices");
-assert.doesNotMatch(android, /norm\(o\.text\)\.includes\(wanted\)/, "Android WebView select choices must not use substring matching");
-assert.match(android, /const negative = \[false, "false", "no", "0"/, "Android WebView must recognize explicit false checkbox values");
-assert.match(android, /booleanChoice \? affirmative/, "Android WebView must not check a checkbox for a false value");
 const normalizeOption = value => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 const exactOptionValues = values => values.map(normalizeOption).filter(Boolean);
 assert.equal(exactOptionValues(["F", "Female"]).includes(normalizeOption("Male")), false, "Female must never match Male by substring");
@@ -142,20 +116,13 @@ assert.match(filling, /essentialGroups = \["issuing_level"/, "Issuing level must
 assert.match(filling, /fields\.unshift\(levelField\)/, "Issuing-level selector must appear first");
 
 // Never show an Autofill action on a ServicePlus description page with no applicant fields.
-assert.match(android, /private fun isServiceDescriptionPage/, "Android must identify ServicePlus service-description pages");
-assert.match(android, /fillButton\.isEnabled = pageReady && !isServiceDescriptionPage\(webView\.url\.orEmpty\(\)\)/, "Android Fill must stay disabled on ServicePlus description pages");
-assert.match(android, /Tap Apply \/ Apply Online/, "Android must explain how to reach the application form");
-assert.match(android, /ACTION_REQUEST_SET_AUTOFILL_SERVICE/, "Android must offer a system Autofill service setup action");
-assert.ok(android.includes('setPackage("com.android.chrome")'), "Android must provide an explicit Chrome handoff for embedded portal fields");
-assert.match(android, /official Form 93 application for an Indian citizen/, "PAN landing pages must direct users to current Form 93");
 assert.match(mainActivity, /connectTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
 assert.match(mainActivity, /readTimeout = 45000/, "Android handoff must tolerate Render cold-start latency");
-assert.match(android, /Some embedded fields are outside WebView access/, "Cross-origin embedded form limitations must have a usable fallback");
 
 
 // Aadhaar-referenced name labels are ordinary name fields, not Aadhaar-number
 // credentials. Keep Aadhaar numbers, OTPs and other security fields blocked.
-for (const source of [androidService, android, extension]) {
+for (const source of [androidService, extension]) {
   assert.match(source, /hasNameClue/, "Autofill must recognize name labels that mention Aadhaar");
   assert.match(source, /hasAadhaarNumberClue/, "Autofill must continue blocking Aadhaar-number identifiers");
   assert.match(source, /aadhaarOnlyClue/, "Aadhaar-only labels must remain protected without blocking name fields");
@@ -183,8 +150,6 @@ assert.equal(shouldBlockSensitiveClue("OTP"), true, "OTP must never be autofille
 assert.match(review, /androidButton\.addEventListener\("click",\s*\(\)\s*=>\s*completeReview\(\)\)/, "Android CTA must use the common reviewed confirmation flow");
 assert.match(review, /if\(!checkbox\.checked\)[\s\S]*?Please confirm that you have reviewed all information/, "Final Review must require applicant confirmation");
 assert.match(review, /if \(device === "android" && !document\.getElementById\("androidHandoffConsent"\)\.checked\)/, "Every Android handoff must require explicit consent");
-assert.match(review, /canAttemptAndroidTrial = selectedForm\.portalSupport !== "manual_only" && androidTrialConsent/, "Unverified Android trial must require explicit consent and must exclude manual-only forms");
-assert.match(review, /reviewConfirmed: true,[\s\S]*?androidHandoffConsent: androidTrialConsent,[\s\S]*?allowUnverifiedAttempt: !androidVerified && !sandboxTest && canAttemptAndroidTrial/, "Android handoff payload must include review, consent and explicit trial state");
 assert.match(review, /window\.location\.assign\(fallbackUrl\)/);
 assert.match(review, /localStorage\.setItem\("finalReviewCompleted", "false"\)/);
 assert.match(server, /payload\.reviewConfirmed !== true \|\| payload\.androidHandoffConsent !== true/, "Backend must reject handoffs without explicit review and consent");
@@ -210,10 +175,7 @@ assert.match(server, /function isAutofillSandboxForm\(form\)/, "Only the fixed t
 assert.match(server, /isAutofillVerifiedForDevice\(form, device\)/, "Exact-route verification must still require device-specific verification");
 assert.match(server, /function normalizePortalVerificationUrl\(value\)/, "Portal verification hashes must use canonical HTTPS URLs");
 assert.match(server, /function isVerifiedPortalUrlForDevice\(form, device, requestedUrl\)/, "Backend must bind device verification to the requested application route");
-assert.match(server, /const verifiedAndroidRoute = isVerifiedPortalUrlForDevice\(form, "android", payload\.portalEntryUrl\)/, "Android handoff creation must check exact-route verification");
-assert.match(server, /const verifiedAndroidRoute = isVerifiedPortalUrlForDevice\(exchangeForm, "android", payload\.portalEntryUrl\)/, "Android token exchange must recheck the exact route");
 assert.match(review, /function isSelectedPortalVerified\(form, device, portalUrl\)/, "Final Review must verify the selected route before showing Autofill as available");
-assert.match(review, /isSelectedPortalVerified\(selectedForm, "android", portal\)/, "Android handoff must use the selected route verification");
 assert.match(review, /isSelectedPortalVerified\(selectedForm, "desktop", portal\)/, "Desktop handoff must use the selected route verification");
 const normalizePortalTestUrl = input => {
   const url = new URL(input);
@@ -236,9 +198,6 @@ assert.notEqual(
   normalizePortalTestUrl("https://example.gov.in/form?choice=second&choice=first"),
   "Repeated query parameter order must remain significant"
 );
-assert.match(server, /const verifiedAndroidRoute = isVerifiedPortalUrlForDevice\(exchangeForm, "android", payload\.portalEntryUrl\)/, "One-time token exchange must recheck the exact Android route");
-assert.match(server, /const consentedUnverifiedAndroidTrial = payload\.allowUnverifiedAttempt === true && payload\.androidHandoffConsent === true/, "One-time token exchange must revalidate explicit unverified-trial consent");
-assert.match(server, /!verifiedAndroidRoute && !consentedUnverifiedAndroidTrial && !isAutofillSandboxForm\(exchangeForm\)/, "One-time token exchange must reject unverified routes without explicit consent");
 assert.match(catalog, /No published forms are currently available/);
 assert.match(catalog, /forms=\(data\.forms\|\|\[\]\)\.filter\(f=>f\.status==="published"\)/, "All published forms, including manual-only forms, must be listed");
 assert.match(catalog, /Start guided application/, "Manual-only forms must have a guided preparation path");
@@ -321,7 +280,14 @@ assert.equal(radioOptionMatches("No", "No", "true"), false, "Boolean true must n
 
 console.log("PASS: verified-only catalogue, device gates, Android handoff revalidation, Bihar schema migration, required review fields, professional client isolation, ServicePlus routes, and retry fallback");
 
-const androidPortal = read("android-app/app/src/main/java/com/formfillmitra/android/PortalFillActivity.kt");
-assert.match(androidPortal, /unverifiedTrialAllowed = payload\.optBoolean\("allowUnverifiedAttempt", false\)/, "Android must require the explicit trial flag");
-assert.match(androidPortal, /Try filling supported fields \(unverified\)/, "Unverified route filling must be manually triggered");
-assert.match(androidPortal, /isServiceDescriptionPage\(currentUrl\)/, "Service description pages must never be filled");
+
+ // The Android app now reviews and copies data locally; the legacy WebView
+ // field-selector tests above no longer apply to its stub activity.
+const quickCopy = read("android-app/app/src/main/java/com/formfillmitra/android/QuickCopyActivity.kt");
+const quickLayout = read("android-app/app/src/main/res/layout/activity_quick_copy.xml");
+assert.match(mainActivity, /startActivity\(Intent\(this, QuickCopyActivity::class.java\)\)/, "Reviewed handoff must open the in-app summary");
+assert.match(quickCopy, /hasActiveApplication\(\)/, "Review and copy must check the temporary application lifetime");
+assert.match(quickCopy, /consent\.isChecked/, "Review requires consent");
+assert.match(quickLayout, /quick_copy_full/, "Full summary copy must be available");
+assert.match(server, /payload\.handoffMode = "manual_quick_copy"/, "External portal entry remains manual");
+assert.match(server, /payload\.handoffMode !== "manual_quick_copy"/, "Exchange must require manual handoff mode");
