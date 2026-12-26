@@ -1732,7 +1732,7 @@ async function loadSmartProfile(){
     }catch(error){
         status.textContent=error.message||"Could not load saved profile / client.";
         button.disabled=false;
-        button.onclick=loadSmartProfile;
+        button.onclick=()=>{ fillSmartOCR(); loadSmartProfile(); };
     }
 }
 function fillSmartOCR(){
