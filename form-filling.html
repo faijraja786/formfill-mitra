@@ -1690,6 +1690,8 @@ async function loadSmartProfile(){
     const status=document.getElementById("smartFillStatus");
     if(!button || !status || !selectedForm) return;
     button.disabled=true;
+    button.textContent="Loading saved profile…";
+    status.textContent="Loading profile / client details…";
     try{
         const [{auth},{apiRequest}]=await Promise.all([import("./firebase-init.js"),import("./api-client.js")]);
         // Wait for Firebase to restore the existing session on a fresh page load.
@@ -1733,6 +1735,8 @@ async function loadSmartProfile(){
         status.textContent=error.message||"Could not load saved profile / client.";
         button.disabled=false;
         button.onclick=()=>{ fillSmartOCR(); loadSmartProfile(); };
+    }finally{
+        button.textContent="One-Tap Auto-Fill from Profile / Client / OCR";
     }
 }
 function fillSmartOCR(){
