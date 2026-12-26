@@ -303,6 +303,16 @@ button:disabled{
 <script src="app-shell.js" defer></script>
 <link rel="stylesheet" href="/professional-ui.css?v=no-green-logout-20261206-2">
 <link rel="stylesheet" href="/ffm-palette.css?v=coolors-34f6f2-20261206-3">
+<style>
+#copyPortalDetails.copied,[data-copy-index].copied{background:#166534!important;color:white!important}
+@media(max-width:600px){
+ .ffm-portal-actions{position:sticky;bottom:0;z-index:8;display:grid!important;grid-template-columns:1fr;gap:8px;background:#fff;padding:10px 8px;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 -3px 14px #0002}
+ .ffm-portal-actions button{width:100%;min-height:48px;font-size:16px}
+ .ffm-copy-row{min-height:56px;padding:10px 4px;gap:10px}
+ .ffm-copy-row button{min-height:48px;min-width:88px}
+ .ffm-copy-details summary{min-height:48px;display:flex;align-items:center;cursor:pointer}
+}
+</style>
 </head>
 
 <body>
@@ -967,10 +977,10 @@ function loadPortal(){
         </div>
         <div class="ffm-portal-actions">
             <button type="button" id="sendToAndroidApp" class="btn-success" style="display:none">Open Form Fill Mitra App</button>
-            <button type="button" id="copyPortalDetails" class="btn-secondary">Copy all details</button>
-            <button type="button" id="openOfficialPortal" class="btn-secondary">Continue to official portal</button>
+            <button type="button" id="copyPortalDetails" class="btn-secondary">1. Copy All Reviewed Details</button>
+            <button type="button" id="openOfficialPortal" class="btn-secondary">2. Open Official Portal</button>
         </div>
-        <details class="ffm-copy-details">
+        <details class="ffm-copy-details" ${window.matchMedia("(max-width: 600px)").matches ? "open" : ""}>
             <summary>Copy individual details (if a field is not filled)</summary>
             <p>Open the official portal and paste only the missing details.</p>
             <div id="mobileCopyFields">
@@ -995,7 +1005,9 @@ function loadPortal(){
         const lines = mobileRows.map(item => item.label + ": " + item.value);
         try {
             await navigator.clipboard.writeText(lines.join("\n"));
-            copyButton.textContent = "All details copied — paste into the official form";
+            copyButton.textContent = "Copied! ✓";
+            copyButton.classList.add("copied");
+            setTimeout(() => { copyButton.textContent = "1. Copy All Reviewed Details"; copyButton.classList.remove("copied"); }, 2000);
         } catch (_) {
             copyButton.textContent = "Clipboard unavailable. Copy individual fields below.";
         }
@@ -1005,8 +1017,9 @@ function loadPortal(){
         if (!item) return;
         try {
             await navigator.clipboard.writeText(item.value);
-            button.textContent = "Copied";
-            setTimeout(() => { button.textContent = "Copy"; }, 1800);
+            button.textContent = "Copied ✓";
+            button.classList.add("copied");
+            setTimeout(() => { button.textContent = "Copy"; button.classList.remove("copied"); }, 2000);
         } catch (_) {
             button.textContent = "Select value";
         }
