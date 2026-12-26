@@ -146,12 +146,14 @@ class QuickCopyActivity : Activity() {
             reviewed = false
             consent.isChecked = false
             review.isEnabled = false
+            copyFull.isEnabled = false
+            consent.isEnabled = false
             summary.visibility = View.GONE
             chips.removeAllViews()
             rows.removeAllViews()
             open.isEnabled = false
             clear.isEnabled = false
-            status.text = if (raw.isBlank()) "No temporary application. Return to Final Review to prepare it." else "Temporary data expired. Return to Final Review and try again."
+            status.text = if (raw.isBlank()) "No temporary application. Return to Final Review to prepare it." else "Temporary data expired. Refresh your application from the FormFill Mitra website."
             findViewById<TextView>(R.id.quick_service).text = "Quick Copy Helper"
             return
         }
@@ -161,6 +163,7 @@ class QuickCopyActivity : Activity() {
             refresh()
             return
         }
+        consent.isEnabled = true
         portal = validPortal()
         review.isEnabled = consent.isChecked
         open.isEnabled = portal != null
